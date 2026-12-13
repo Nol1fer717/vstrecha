@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#dfe4d8">
+  <title>До встречи — Открытка</title>
+  <link rel="stylesheet" href="base.css">
+  <style>
+    :root {
+      --bg: #dfe4d8;
+      --paper: #fbf7ee;
+      --ink: #26302a;
+      --muted: #7d877c;
+      --line: rgba(38, 48, 42, 0.16);
+      --accent: #a4513c;
+      --sage: #87947f;
+      --sky-1: #d9b7a0;
+      --sky-2: #e8d8c4;
+      --sky-3: #8f9f9a;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 14% 18%, rgba(255, 255, 255, 0.52), transparent 24rem),
+        radial-gradient(circle at 86% 84%, rgba(135, 148, 127, 0.22), transparent 26rem),
+        var(--bg);
+      color: var(--ink);
+      font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    .page {
+      position: relative;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      gap: 22px;
+      padding: clamp(22px, 5vw, 64px);
+      overflow: hidden;
+    }
+
+    .back {
+      position: absolute;
+      top: clamp(18px, 3vw, 34px);
+      left: clamp(18px, 3vw, 34px);
+      z-index: 2;
+      color: #6e796d;
+      font-size: 13px;
+      text-decoration: none;
+      transition: color 160ms ease;
+    }
+
+    .back:hover {
+      color: var(--ink);
+    }
+
+    .postcard {
+      position: relative;
+      width: min(760px, 100%);
+      padding: clamp(12px, 2vw, 18px);
+      background: var(--paper);
+      border-radius: 7px;
+      box-shadow:
+        0 30px 70px rgba(38, 48, 42, 0.18),
+        0 1px 0 rgba(255, 255, 255, 0.8) inset;
+      transform: rotate(-1.1deg);
+    }
+
+    .postcard::before {
+      content: "";
+      position: absolute;
+      inset: 8px;
+      border: 1px solid rgba(38, 48, 42, 0.08);
+      border-radius: 3px;
+      pointer-events: none;
+    }
+
+    .photo {
+      position: relative;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      border-radius: 3px;
+      background:
+        radial-gradient(circle at 68% 30%, rgba(255, 246, 224, 0.95) 0 7%, rgba(255, 246, 224, 0.4) 8% 14%, transparent 30%),
+        linear-gradient(180deg, var(--sky-1) 0%, var(--sky-2) 46%, var(--sky-3) 100%);
+    }
+
+    .photo::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 34%;
+      background:
+        radial-gradient(ellipse at 22% 100%, rgba(70, 88, 82, 0.42), transparent 56%),
+        radial-gradient(ellipse at 82% 100%, rgba(56, 70, 66, 0.35), transparent 48%),
+        linear-gradient(180deg, transparent, rgba(52, 68, 64, 0.28));
+    }
+
+    .photo::after {
+      content: "";
+      position: absolute;
+      left: 8%;
+      right: 8%;
+      top: 58%;
+      height: 1px;
+      background: rgba(255, 255, 255, 0.4);
+      box-shadow: 0 8px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .photo__caption {
+      position: absolute;
+      left: 18px;
+      bottom: 14px;
+      z-index: 1;
+      color: rgba(255, 255, 255, 0.9);
+      font-family: "SFMono-Regular", Consolas, monospace;
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .postmark {
+      position: absolute;
+      top: clamp(20px, 4vw, 34px);
+      right: clamp(18px, 4vw, 34px);
+      z-index: 1;
+      width: clamp(84px, 12vw, 108px);
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(164, 81, 60, 0.72);
+      border-radius: 50%;
+      color: rgba(164, 81, 60, 0.92);
+      font-family: "SFMono-Regular", Consolas, monospace;
+      font-size: clamp(6px, 1.1vw, 8px);
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      line-height: 1.6;
+      text-align: center;
+      text-transform: uppercase;
+      transform: rotate(9deg);
+      opacity: 0.85;
+    }
+
+    .postmark::before {
+      content: "";
+      position: absolute;
+      inset: 6px;
+      border: 1px solid rgba(164, 81, 60, 0.36);
+      border-radius: 50%;
+    }
+
+    .content {
+      padding: clamp(22px, 4vw, 38px) clamp(10px, 3vw, 28px) clamp(16px, 3vw, 26px);
+      display: grid;
+      gap: 18px;
+    }
+
+    .content__top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .kicker {
+      margin: 0 0 9px;
+      color: var(--accent);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: 400;
+      font-size: clamp(36px, 6vw, 64px);
+      line-height: 0.95;
+      letter-spacing: -0.045em;
+    }
+
+    h1 em {
+      font-weight: 400;
+      color: var(--accent);
+    }
+
+    .letter {
+      max-width: 28ch;
+      margin: 0;
+      color: var(--muted);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(15px, 1.8vw, 18px);
+      font-style: italic;
+      line-height: 1.5;
+      text-align: right;
+    }
+
+    .clock {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      padding: 16px 0;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .unit {
+      display: grid;
+      gap: 3px;
+      text-align: center;
+    }
+
+    .unit + .unit {
+      border-left: 1px solid var(--line);
+    }
+
+    .unit [data-unit] {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: clamp(22px, 3.8vw, 36px);
+      font-weight: 400;
+      line-height: 1;
+      letter-spacing: -0.05em;
+    }
+
+    .unit [data-label] {
+      color: var(--muted);
+      font-size: 8px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .bottom {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px 20px;
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: 0.06em;
+    }
+
+    .bottom strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .ps {
+      margin: 0;
+      color: var(--muted);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(15px, 1.8vw, 18px);
+      font-style: italic;
+      line-height: 1.45;
+    }
+
+    .arrived {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(34px, 6vw, 58px);
+      line-height: 1;
+      letter-spacing: -0.04em;
+      color: var(--accent);
+    }
+
+    .is-here .clock {
+      display: none;
+    }
+
+    @media (max-width: 620px) {
+      .page {
+        place-items: start center;
+        padding-top: 74px;
+      }
+
+      .postcard {
+        transform: none;
+      }
+
+      .content__top {
+        display: grid;
+        gap: 10px;
+      }
+
+      .letter {
+        text-align: left;
+      }
+
+      .postmark {
+        width: 74px;
+        font-size: 6px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <a class="back" href="index.html">← все эскизы</a>
+
+    <article class="postcard" aria-labelledby="title">
+      <div class="photo" role="img" aria-label="Светлое небо, море и самолёт где-то за кадром">
+        <span class="photo__caption">Moscow · 01.01.2027</span>
+        <span class="postmark" aria-hidden="true">Москва<br>01.01.2027<br>до встречи</span>
+      </div>
+
+      <div class="content">
+        <div class="content__top">
+          <div>
+            <p class="kicker" data-config-title>До встречи</p>
+            <h1 id="title">Скоро <em>увидимся</em></h1>
+          </div>
+          <p class="letter" data-config-note>Я считаю каждую секунду</p>
+        </div>
+
+        <div class="clock" data-countdown role="timer" aria-live="off">
+          <div class="unit">
+            <span data-unit="days">--</span>
+            <span data-label="days">дней</span>
+          </div>
+          <div class="unit">
+            <span data-unit="hours">--</span>
+            <span data-label="hours">часов</span>
+          </div>
+          <div class="unit">
+            <span data-unit="minutes">--</span>
+            <span data-label="minutes">минут</span>
+          </div>
+          <div class="unit">
+            <span data-unit="seconds">--</span>
+            <span data-label="seconds">секунд</span>
+          </div>
+        </div>
+
+        <p class="arrived" data-arrived hidden data-config-arrived>Встретились. Наконец-то.</p>
+
+        <div class="bottom">
+          <span><strong data-config-subtitle>1 января 2027 · Москва</strong></span>
+          <span>с любовью, из Москвы</span>
+        </div>
+
+        <p class="ps">P.S. Я уже придумал, куда пойдём. Осталось только дождаться.</p>
+        <p class="sr-only" data-sr-status aria-live="polite"></p>
+      </div>
+    </article>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="countdown.js"></script>
+</body>
+</html>

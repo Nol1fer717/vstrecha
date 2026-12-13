@@ -1,0 +1,22 @@
+[Unit]
+Description=Countdown meeting time API
+After=network.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/opt/countdown-api
+ExecStart=/usr/bin/python3 /opt/countdown-api/meeting_api.py
+Environment=MEETING_STORE=/var/lib/countdown/meeting.json
+Environment=TARGET_ISO=2027-01-01T06:00:00+03:00
+Restart=always
+RestartSec=2
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/countdown
+
+[Install]
+WantedBy=multi-user.target

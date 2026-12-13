@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e7ebf0">
+  <title>До встречи — Посадочный талон</title>
+  <link rel="stylesheet" href="base.css">
+  <style>
+    :root {
+      --desk: #e7ebf0;
+      --paper: #fbf8f1;
+      --ink: #14212c;
+      --muted: #6f7b87;
+      --line: rgba(20, 33, 44, 0.16);
+      --accent: #cf4b3a;
+      --board: #101820;
+      --board-ink: #f7f0df;
+      --board-muted: #8796a6;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 18% 12%, rgba(255, 255, 255, 0.9), transparent 26rem),
+        radial-gradient(circle at 82% 88%, rgba(207, 75, 58, 0.06), transparent 28rem),
+        var(--desk);
+      color: var(--ink);
+      font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    .page {
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      gap: 26px;
+      padding: clamp(20px, 4vw, 56px);
+      position: relative;
+    }
+
+    .back {
+      position: absolute;
+      top: clamp(18px, 3vw, 34px);
+      left: clamp(18px, 3vw, 34px);
+      color: var(--muted);
+      font-size: 13px;
+      text-decoration: none;
+      transition: color 160ms ease;
+    }
+
+    .back:hover {
+      color: var(--ink);
+    }
+
+    .ticket {
+      position: relative;
+      width: min(980px, 100%);
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(220px, 0.72fr);
+      background: var(--paper);
+      border-radius: 18px;
+      box-shadow:
+        0 28px 70px rgba(20, 33, 44, 0.14),
+        0 2px 0 rgba(255, 255, 255, 0.7) inset;
+      overflow: hidden;
+    }
+
+    .ticket::after {
+      content: "";
+      position: absolute;
+      inset: 8px;
+      border: 1px solid rgba(20, 33, 44, 0.06);
+      border-radius: 12px;
+      pointer-events: none;
+    }
+
+    .ticket__main {
+      padding: clamp(24px, 4vw, 46px);
+    }
+
+    .ticket__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: clamp(24px, 4vw, 38px);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+    }
+
+    .brand__mark {
+      display: grid;
+      place-items: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font-size: 10px;
+      letter-spacing: 0;
+    }
+
+    .type {
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .route {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: clamp(14px, 3vw, 30px);
+      margin-bottom: clamp(24px, 4vw, 36px);
+    }
+
+    .route__city {
+      display: grid;
+      gap: 5px;
+    }
+
+    .route__city--right {
+      text-align: right;
+    }
+
+    .route__code {
+      font-family: "Arial Narrow", "Segoe UI", system-ui, sans-serif;
+      font-size: clamp(34px, 5.2vw, 54px);
+      font-weight: 700;
+      line-height: 0.9;
+      letter-spacing: -0.04em;
+    }
+
+    .route__name {
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .route__line {
+      position: relative;
+      height: 1px;
+      background: var(--line);
+    }
+
+    .route__line::before,
+    .route__line::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--ink);
+      transform: translateY(-50%);
+    }
+
+    .route__line::before { left: 0; }
+    .route__line::after { right: 0; }
+
+    .route__plane {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 18px;
+      height: 18px;
+      color: var(--accent);
+      background: var(--paper);
+      padding: 0 6px;
+      transform: translate(-50%, -50%) rotate(0deg);
+    }
+
+    .details {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      padding: 18px 0;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .detail {
+      display: grid;
+      gap: 4px;
+    }
+
+    .detail span {
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .detail strong {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .board {
+      margin-top: clamp(20px, 3.4vw, 30px);
+      padding: clamp(18px, 3vw, 26px);
+      border-radius: 12px;
+      background:
+        radial-gradient(circle at 50% -30%, rgba(79, 112, 148, 0.28), transparent 60%),
+        var(--board);
+      color: var(--board-ink);
+    }
+
+    .board__top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      color: var(--board-muted);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .board__live {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #cfd8e3;
+    }
+
+    .board__live::before {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #8fd3a8;
+      box-shadow: 0 0 10px rgba(143, 211, 168, 0.8);
+    }
+
+    .board__clock {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .board__unit {
+      display: grid;
+      gap: 5px;
+      padding-right: 10px;
+      border-right: 1px solid rgba(247, 240, 223, 0.12);
+    }
+
+    .board__unit:last-child {
+      border-right: 0;
+      padding-right: 0;
+    }
+
+    .board__unit [data-unit] {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: clamp(24px, 4.2vw, 42px);
+      font-weight: 300;
+      line-height: 1;
+      letter-spacing: -0.05em;
+    }
+
+    .board__unit [data-label] {
+      color: var(--board-muted);
+      font-size: 8px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .board__note {
+      margin: 14px 0 0;
+      color: #b9c4d0;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .stub {
+      position: relative;
+      display: grid;
+      align-content: space-between;
+      gap: 22px;
+      padding: clamp(24px, 3.4vw, 38px) clamp(18px, 2.6vw, 28px);
+      border-left: 1px dashed rgba(20, 33, 44, 0.28);
+      background:
+        linear-gradient(180deg, rgba(207, 75, 58, 0.035), transparent 42%),
+        var(--paper);
+    }
+
+    .stub::before,
+    .stub::after {
+      content: "";
+      position: absolute;
+      left: -10px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--desk);
+      box-shadow: inset 0 0 0 1px rgba(20, 33, 44, 0.06);
+    }
+
+    .stub::before { top: -10px; }
+    .stub::after { bottom: -10px; }
+
+    .stub__tag {
+      color: var(--accent);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+    }
+
+    .stub__title {
+      margin: 8px 0 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: 400;
+      font-size: clamp(26px, 3vw, 36px);
+      line-height: 1;
+      letter-spacing: -0.03em;
+    }
+
+    .stub__days {
+      display: grid;
+      gap: 2px;
+      margin-top: 20px;
+    }
+
+    .stub__days [data-unit="days"] {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(64px, 8vw, 92px);
+      line-height: 0.82;
+      letter-spacing: -0.06em;
+    }
+
+    .stub__days [data-label="days"] {
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .stub__bottom {
+      display: grid;
+      gap: 12px;
+    }
+
+    .barcode {
+      height: 42px;
+      background: repeating-linear-gradient(
+        90deg,
+        var(--ink) 0 2px,
+        transparent 2px 5px,
+        var(--ink) 5px 6px,
+        transparent 6px 11px,
+        var(--ink) 11px 14px,
+        transparent 14px 17px,
+        var(--ink) 17px 18px,
+        transparent 18px 24px
+      );
+      opacity: 0.8;
+    }
+
+    .stub__meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      color: var(--muted);
+      font-family: "SFMono-Regular", Consolas, monospace;
+      font-size: 9px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .caption {
+      margin: max(-6px, -1vw) 0 0;
+      color: var(--muted);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(16px, 2vw, 20px);
+      font-style: italic;
+      text-align: center;
+    }
+
+    .arrived {
+      margin: 20px 0 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(32px, 5vw, 54px);
+      line-height: 1;
+      letter-spacing: -0.04em;
+      color: var(--accent);
+    }
+
+    .is-here .board__clock,
+    .is-here .stub__days {
+      display: none;
+    }
+
+    @media (max-width: 720px) {
+      .page {
+        place-items: start center;
+        padding-top: 76px;
+      }
+
+      .ticket {
+        grid-template-columns: 1fr;
+      }
+
+      .stub {
+        border-left: 0;
+        border-top: 1px dashed rgba(20, 33, 44, 0.28);
+      }
+
+      .stub::before,
+      .stub::after {
+        top: -10px;
+        bottom: auto;
+      }
+
+      .stub::before { left: -10px; }
+      .stub::after { left: auto; right: -10px; }
+
+      .details {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .board__clock {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px 10px;
+      }
+
+      .board__unit:nth-child(2) {
+        border-right: 0;
+        padding-right: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <a class="back" href="index.html">← все эскизы</a>
+
+    <article class="ticket" aria-labelledby="title">
+      <div class="ticket__main">
+        <header class="ticket__head">
+          <span class="brand"><span class="brand__mark">♥</span> LOVE AIR</span>
+          <span class="type">Посадочный талон</span>
+        </header>
+
+        <div class="route" aria-label="Омск — Москва">
+          <div class="route__city">
+            <span class="route__code">OMS</span>
+            <span class="route__name">Омск</span>
+          </div>
+          <div class="route__line" aria-hidden="true">
+            <svg class="route__plane" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 3 3 10.5l6.2 2.3L11.5 19 15 13.5 21 3Z"/>
+              <path d="m9.2 12.8 4.3-4.3"/>
+            </svg>
+          </div>
+          <div class="route__city route__city--right">
+            <span class="route__code">MOW</span>
+            <span class="route__name">Москва</span>
+          </div>
+        </div>
+
+        <div class="details">
+          <div class="detail"><span>Пассажир</span><strong>К. · Ю.</strong></div>
+          <div class="detail"><span>Рейс</span><strong>LOVE 0101</strong></div>
+          <div class="detail"><span>Дата</span><strong data-config-date>01 JAN 2027</strong></div>
+          <div class="detail"><span>Время</span><strong data-config-time>08:00 MSK</strong></div>
+        </div>
+
+        <div class="board">
+          <div class="board__top">
+            <span>Табло до встречи</span>
+            <span class="board__live">live</span>
+          </div>
+          <div class="board__clock" data-countdown role="timer" aria-live="off">
+            <div class="board__unit">
+              <span data-unit="days">--</span>
+              <span data-label="days">дней</span>
+            </div>
+            <div class="board__unit">
+              <span data-unit="hours">--</span>
+              <span data-label="hours">часов</span>
+            </div>
+            <div class="board__unit">
+              <span data-unit="minutes">--</span>
+              <span data-label="minutes">минут</span>
+            </div>
+            <div class="board__unit">
+              <span data-unit="seconds">--</span>
+              <span data-label="seconds">секунд</span>
+            </div>
+          </div>
+          <p class="board__note" data-config-note>Я считаю каждую секунду</p>
+          <p class="arrived" data-arrived hidden data-config-arrived>Встретились. Наконец-то.</p>
+        </div>
+      </div>
+
+      <aside class="stub" aria-label="Корешок билета">
+        <div>
+          <span class="stub__tag">До встречи</span>
+          <h1 class="stub__title" id="title">Скоро<br>увидимся</h1>
+        </div>
+
+        <div class="stub__days" data-countdown aria-hidden="true">
+          <span data-unit="days">--</span>
+          <span data-label="days">дней</span>
+        </div>
+
+        <div class="stub__bottom">
+          <div class="barcode" aria-hidden="true"></div>
+          <div class="stub__meta">
+            <span>MOW · 01.01.2027</span>
+            <span>Рядом</span>
+          </div>
+        </div>
+      </aside>
+    </article>
+
+    <p class="caption">Найди меня в аэропорту. Я буду с кофе.</p>
+    <p class="sr-only" data-sr-status aria-live="polite"></p>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="countdown.js"></script>
+</body>
+</html>

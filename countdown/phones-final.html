@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Финальный экран на телефонах</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 36px;
+      background: #080808;
+      color: #f2eee7;
+      font-family: "Segoe UI", system-ui, sans-serif;
+    }
+    header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 28px;
+    }
+    h1 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: 400;
+      font-size: 26px;
+      letter-spacing: -0.02em;
+    }
+    .note { color: #7f8794; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+    .grid {
+      display: grid;
+      grid-template-columns: 430px 428px;
+      gap: 44px;
+      align-items: start;
+    }
+    figure { margin: 0; }
+    figcaption {
+      margin-bottom: 10px;
+      color: #b7bfcb;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .phone {
+      position: relative;
+      padding: 8px;
+      background: #141414;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+    .phone--iphone {
+      width: 430px;
+      height: 912px;
+      border-radius: 48px;
+    }
+    .phone--iphone::before {
+      content: "";
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      z-index: 3;
+      width: 150px;
+      height: 26px;
+      border-radius: 0 0 16px 16px;
+      background: #080808;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+    .phone--oneplus {
+      width: 428px;
+      height: 931px;
+      border-radius: 40px;
+    }
+    .phone--oneplus::before {
+      content: "";
+      position: absolute;
+      top: 18px;
+      left: 24px;
+      z-index: 3;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #050505;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.04);
+      pointer-events: none;
+    }
+    iframe {
+      display: block;
+      border: 0;
+      background: #080b12;
+    }
+    .phone--iphone iframe {
+      width: 414px;
+      height: 896px;
+      border-radius: 40px;
+    }
+    .phone--oneplus iframe {
+      width: 412px;
+      height: 915px;
+      border-radius: 32px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Финальный экран на телефонах</h1>
+    <span class="note">iPhone 11 · OnePlus 10 Pro</span>
+  </header>
+  <div class="grid">
+    <figure>
+      <figcaption>iPhone 11 · 414 × 896</figcaption>
+      <div class="phone phone--iphone">
+        <iframe src="v2-midnight.html?preview=final&v=6" title="Финальный экран на iPhone 11"></iframe>
+      </div>
+    </figure>
+    <figure>
+      <figcaption>OnePlus 10 Pro · 412 × 915</figcaption>
+      <div class="phone phone--oneplus">
+        <iframe src="v2-midnight.html?preview=final&v=6" title="Финальный экран на OnePlus 10 Pro"></iframe>
+      </div>
+    </figure>
+  </div>
+</body>
+</html>

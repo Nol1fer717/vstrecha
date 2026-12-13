@@ -1,0 +1,995 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080b12">
+  <title>До встречи — Полночь</title>
+  <link rel="stylesheet" href="base.css">
+  <style>
+    :root {
+      --bg: #080b12;
+      --bg-soft: #0e1420;
+      --ink: #f2eee7;
+      --muted: #8e98aa;
+      --line: rgba(242, 238, 231, 0.12);
+      --gold: #e5c48b;
+      --gold-soft: rgba(229, 196, 139, 0.16);
+      --violet: rgba(101, 92, 160, 0.22);
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 50% -12%, rgba(82, 101, 148, 0.26), transparent 42rem),
+        radial-gradient(circle at 82% 88%, rgba(108, 76, 126, 0.18), transparent 36rem),
+        linear-gradient(180deg, #0a0e17 0%, var(--bg) 55%, #070910 100%);
+      color: var(--ink);
+      font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .sky {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      pointer-events: none;
+    }
+
+    .sky::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 50%, transparent 0%, rgba(4, 6, 10, 0.18) 58%, rgba(4, 6, 10, 0.72) 100%);
+    }
+
+    .star {
+      position: absolute;
+      left: var(--x);
+      top: var(--y);
+      width: var(--s, 2px);
+      height: var(--s, 2px);
+      border-radius: 50%;
+      background: #f7f0df;
+      opacity: var(--o, 0.55);
+      box-shadow: 0 0 8px rgba(247, 240, 223, 0.55);
+      animation: twinkle var(--t, 6s) ease-in-out infinite alternate;
+      animation-delay: var(--d, 0s);
+    }
+
+    @keyframes twinkle {
+      0% { opacity: calc(var(--o, 0.55) * 0.35); transform: scale(0.75); }
+      100% { opacity: var(--o, 0.55); transform: scale(1.15); }
+    }
+
+    .page {
+      position: relative;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      padding: clamp(22px, 5vw, 64px);
+    }
+
+    .back {
+      position: absolute;
+      top: clamp(18px, 3vw, 34px);
+      left: clamp(18px, 3vw, 34px);
+      z-index: 2;
+      color: var(--muted);
+      font-size: 13px;
+      text-decoration: none;
+      transition: color 160ms ease;
+    }
+
+    .back:hover {
+      color: var(--ink);
+    }
+
+    .panel {
+      width: min(860px, 100%);
+      padding: clamp(28px, 5vw, 64px);
+      border: 1px solid var(--line);
+      border-radius: clamp(22px, 3vw, 34px);
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.018));
+      box-shadow:
+        0 40px 120px rgba(0, 0, 0, 0.42),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    .topline {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 clamp(26px, 4vw, 44px);
+      color: var(--gold);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 0 6px var(--gold-soft), 0 0 22px rgba(229, 196, 139, 0.7);
+    }
+
+    h1 {
+      margin: 0;
+      max-width: 14ch;
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: 400;
+      font-size: clamp(38px, 6.6vw, 74px);
+      line-height: 0.98;
+      letter-spacing: -0.045em;
+    }
+
+    h1 .accent {
+      color: var(--gold);
+    }
+
+    .live-title > span {
+      display: block;
+    }
+
+    .clock {
+      margin: clamp(34px, 6vw, 58px) 0 0;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: clamp(8px, 2vw, 26px);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .unit {
+      display: grid;
+      gap: 8px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+    }
+
+    .unit [data-unit] {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: clamp(26px, 5.6vw, 58px);
+      font-weight: 300;
+      line-height: 1;
+      letter-spacing: -0.06em;
+      color: var(--ink);
+    }
+
+    .unit [data-label] {
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .progress {
+      margin: clamp(28px, 4vw, 40px) 0 0;
+      padding-top: 2px;
+    }
+
+    .progress__track {
+      position: relative;
+      height: 1px;
+      background: var(--line);
+      overflow: visible;
+    }
+
+    .progress__bar {
+      position: relative;
+      width: 0%;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(229, 196, 139, 0.25), var(--gold));
+      transition: width 900ms ease;
+    }
+
+    .progress__bar::after {
+      content: "";
+      position: absolute;
+      right: -3px;
+      top: 50%;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--gold);
+      transform: translateY(-50%);
+      box-shadow: 0 0 18px rgba(229, 196, 139, 0.8);
+    }
+
+    .expectation {
+      display: grid;
+      gap: 10px;
+      margin: clamp(28px, 4vw, 40px) 0 0;
+    }
+
+    .expectation__top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .expectation__top strong {
+      color: var(--gold);
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: 14px;
+      font-weight: 400;
+      letter-spacing: 0.04em;
+    }
+
+    .expectation__track {
+      position: relative;
+      height: 3px;
+      border-radius: 999px;
+      background: var(--line);
+      overflow: visible;
+    }
+
+    .expectation__fill {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, rgba(229, 196, 139, 0.18), var(--gold));
+      box-shadow: 0 0 18px rgba(229, 196, 139, 0.32);
+    }
+
+    .expectation__fill::after {
+      content: "";
+      position: absolute;
+      right: -3px;
+      top: 50%;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--gold);
+      transform: translateY(-50%);
+      box-shadow: 0 0 20px rgba(229, 196, 139, 0.75);
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px 20px;
+      margin: 14px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .meta strong {
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .meeting {
+      display: grid;
+      justify-items: start;
+      gap: 12px;
+      margin-top: clamp(26px, 4vw, 40px);
+    }
+
+    .meeting .expectation {
+      width: 100%;
+      margin: 0 0 6px;
+    }
+
+    .meeting-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      min-height: 48px;
+      padding: 13px 22px;
+      border: 1px solid rgba(229, 196, 139, 0.34);
+      border-radius: 999px;
+      background: rgba(229, 196, 139, 0.08);
+      color: var(--gold);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      cursor: not-allowed;
+      opacity: 0.5;
+      transition: opacity 200ms ease, background 200ms ease, color 200ms ease, transform 200ms ease, box-shadow 200ms ease;
+    }
+
+    .meeting-button:not(:disabled) {
+      cursor: pointer;
+      opacity: 1;
+      background: var(--gold);
+      color: #0a0e17;
+      box-shadow: 0 0 0 1px rgba(229, 196, 139, 0.35), 0 12px 36px rgba(229, 196, 139, 0.22);
+    }
+
+    .meeting-button:not(:disabled):hover {
+      transform: translateY(-1px);
+      box-shadow: 0 0 0 1px rgba(229, 196, 139, 0.5), 0 16px 44px rgba(229, 196, 139, 0.3);
+    }
+
+    .meeting-button:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 4px;
+    }
+
+    .meeting-button__arrow {
+      font-size: 15px;
+      line-height: 1;
+      letter-spacing: 0;
+    }
+
+    .meeting-hint {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .meeting-subhint {
+      margin: -2px 0 0;
+      max-width: 36ch;
+      color: var(--gold);
+      font-size: clamp(14px, 1.8vw, 17px);
+      line-height: 1.45;
+      text-align: center;
+      opacity: 0.9;
+    }
+
+    .is-ready .live .topline {
+      display: none;
+    }
+
+    .is-ready .meeting {
+      justify-items: center;
+      text-align: center;
+      gap: 16px;
+      margin-top: clamp(30px, 5vw, 48px);
+    }
+
+    .is-ready .meeting .expectation {
+      margin-bottom: 10px;
+    }
+
+    .is-ready .meeting-button {
+      width: min(100%, 440px);
+      min-height: 72px;
+      padding: 20px 34px;
+      font-size: 16px;
+      letter-spacing: 0.18em;
+      animation: readyPulse 2.2s ease-in-out infinite;
+    }
+
+    .is-ready .meeting-button__arrow {
+      font-size: 20px;
+    }
+
+    .is-ready .meeting-hint {
+      max-width: 34ch;
+      color: var(--ink);
+      font-size: clamp(18px, 2.4vw, 23px);
+      line-height: 1.4;
+      text-align: center;
+    }
+
+    .is-completing .meeting-button {
+      opacity: 1;
+      cursor: default;
+      background: var(--gold);
+      color: #0a0e17;
+      animation: none;
+      box-shadow: 0 0 0 1px rgba(229, 196, 139, 0.55), 0 16px 48px rgba(229, 196, 139, 0.34);
+    }
+
+    @keyframes readyPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 1px rgba(229, 196, 139, 0.35), 0 12px 36px rgba(229, 196, 139, 0.18);
+      }
+      50% {
+        box-shadow: 0 0 0 1px rgba(229, 196, 139, 0.55), 0 16px 48px rgba(229, 196, 139, 0.34);
+      }
+    }
+
+    .final {
+      display: grid;
+      grid-template-columns: minmax(200px, 280px) minmax(0, 1fr);
+      align-items: center;
+      gap: clamp(20px, 4vw, 42px);
+      padding: clamp(8px, 2vw, 20px) 0;
+    }
+
+    .final .topline {
+      margin-bottom: 0;
+    }
+
+    .final__media {
+      position: relative;
+      align-self: start;
+    }
+
+    .final__media::before {
+      content: "";
+      position: absolute;
+      inset: -14px;
+      z-index: -1;
+      background: radial-gradient(circle, rgba(229, 196, 139, 0.18), transparent 70%);
+      filter: blur(12px);
+    }
+
+    .final__media video {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      display: block;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #000;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+    }
+
+    .final__copy {
+      display: grid;
+      gap: 16px;
+    }
+
+    .final__path {
+      grid-column: 1 / -1;
+      margin: clamp(16px, 2.5vw, 24px) 0 0;
+      padding-top: clamp(16px, 2.5vw, 22px);
+      border-top: 1px solid var(--line);
+    }
+
+    .final__actions {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: center;
+      margin-top: clamp(16px, 2.5vw, 24px);
+    }
+
+    .final__next {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      min-height: 50px;
+      padding: 13px 26px;
+      border: 1px solid rgba(229, 196, 139, 0.38);
+      border-radius: 999px;
+      background: rgba(229, 196, 139, 0.06);
+      color: var(--gold);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 180ms ease, color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+    }
+
+    .final__next:hover {
+      background: var(--gold);
+      color: #0a0e17;
+      transform: translateY(-1px);
+      box-shadow: 0 12px 34px rgba(229, 196, 139, 0.22);
+    }
+
+    .final__next:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 4px;
+    }
+
+    .final__next-arrow {
+      font-size: 15px;
+      line-height: 1;
+      letter-spacing: 0;
+    }
+
+    .final__title {
+      margin: 0;
+      max-width: 12ch;
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: 400;
+      font-size: clamp(64px, 9vw, 104px);
+      line-height: 0.88;
+      letter-spacing: -0.055em;
+      color: var(--gold);
+    }
+
+    .final__emoji {
+      display: inline-block;
+      margin-left: 0.06em;
+      font-size: 0.42em;
+      vertical-align: 0.1em;
+      letter-spacing: 0;
+    }
+
+    .final__subtitle {
+      margin: -4px 0 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(22px, 3vw, 31px);
+      font-style: italic;
+      line-height: 1.2;
+      color: var(--gold);
+    }
+
+    .final__note {
+      margin: 0;
+      max-width: 34ch;
+      color: var(--muted);
+      font-size: clamp(14px, 1.8vw, 17px);
+      line-height: 1.55;
+    }
+
+    .final__meta {
+      margin: 6px 0 0;
+      color: var(--ink);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .final__actual {
+      margin: -4px 0 0;
+      color: var(--gold);
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .is-here .final {
+      animation: finalIn 900ms ease both;
+    }
+
+    @keyframes finalIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    body.is-plan .page {
+      place-items: start center;
+    }
+
+    body.is-plan .panel {
+      width: min(980px, 100%);
+    }
+
+    .plan {
+      display: grid;
+      gap: clamp(24px, 4vw, 38px);
+      padding: clamp(4px, 1vw, 8px) 0;
+    }
+
+    .plan__nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .plan__back {
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 13px;
+      cursor: pointer;
+      transition: color 160ms ease;
+    }
+
+    .plan__back:hover {
+      color: var(--ink);
+    }
+
+    .plan__back:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 4px;
+    }
+
+    .plan__place {
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .plan__head {
+      display: grid;
+      gap: 12px;
+    }
+
+    .plan__title {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: 400;
+      font-size: clamp(48px, 7vw, 84px);
+      line-height: 0.95;
+      letter-spacing: -0.05em;
+      color: var(--ink);
+    }
+
+    .plan__lede {
+      margin: 0;
+      color: var(--gold);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+    }
+
+    .plan__grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: clamp(24px, 4vw, 52px);
+    }
+
+    .plan__col {
+      display: grid;
+      align-content: start;
+      gap: 16px;
+    }
+
+    .plan__col + .plan__col {
+      border-left: 1px solid var(--line);
+      padding-left: clamp(24px, 4vw, 52px);
+    }
+
+    .plan__col-head {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .plan__col-title {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: 400;
+      font-size: clamp(26px, 3.2vw, 36px);
+      letter-spacing: -0.03em;
+    }
+
+    .plan__list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+    }
+
+    .plan__list li {
+      display: grid;
+      grid-template-columns: 2rem minmax(0, 1fr);
+      gap: 10px;
+      padding: 11px 0;
+      border-bottom: 1px solid rgba(242, 238, 231, 0.08);
+      font-size: clamp(14px, 1.6vw, 16px);
+      line-height: 1.4;
+    }
+
+    .plan__list li:last-child {
+      border-bottom: 0;
+    }
+
+    .plan__index {
+      padding-top: 4px;
+      color: var(--gold);
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: 9px;
+      letter-spacing: 0.06em;
+      opacity: 0.65;
+    }
+
+    .plan__name {
+      color: var(--ink);
+    }
+
+    .plan__name small {
+      display: block;
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.35;
+    }
+
+    .plan__list li:hover .plan__name {
+      color: var(--gold);
+    }
+
+    .plan__note {
+      margin: 0;
+      color: var(--muted);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 15px;
+      font-style: italic;
+      text-align: center;
+    }
+
+    @media (max-width: 720px) {
+      .plan__grid {
+        grid-template-columns: 1fr;
+        gap: 28px;
+      }
+
+      .plan__col + .plan__col {
+        border-left: 0;
+        border-top: 1px solid var(--line);
+        padding-top: 28px;
+        padding-left: 0;
+      }
+
+      body.is-plan .page {
+        padding-top: 44px;
+      }
+
+      .final {
+        grid-template-columns: 1fr;
+        gap: 24px;
+      }
+
+      .final__media {
+        width: min(100%, 340px);
+        margin-inline: auto;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .page {
+        place-items: stretch center;
+        padding: 44px 10px 10px;
+      }
+
+      .panel {
+        width: 100%;
+        min-height: calc(100svh - 54px);
+        padding: 24px 20px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+
+      .clock {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px 12px;
+      }
+
+      .unit {
+        padding-top: 16px;
+      }
+
+      .panel > .live {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .panel > .live .meeting {
+        margin-top: auto;
+      }
+
+      .live .topline {
+        margin-bottom: 32px;
+      }
+
+      .live-title {
+        font-size: clamp(48px, 13vw, 64px);
+        line-height: 0.94;
+      }
+
+      .live .clock {
+        margin-top: 40px;
+        gap: 24px 12px;
+      }
+
+      .live .unit [data-unit] {
+        font-size: clamp(36px, 10vw, 48px);
+      }
+
+      .final__copy {
+        justify-items: center;
+        text-align: center;
+      }
+
+      .final .topline {
+        justify-content: center;
+      }
+
+      .final__title,
+      .final__subtitle,
+      .final__note,
+      .final__meta {
+        margin-left: auto;
+        margin-right: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="sky" aria-hidden="true">
+    <span class="star" style="--x:8%;--y:16%;--s:2px;--o:.55;--t:7s;--d:-1s"></span>
+    <span class="star" style="--x:18%;--y:72%;--s:1px;--o:.42;--t:9s;--d:-3s"></span>
+    <span class="star" style="--x:24%;--y:34%;--s:1px;--o:.35;--t:6s;--d:-2s"></span>
+    <span class="star" style="--x:33%;--y:12%;--s:2px;--o:.5;--t:8s;--d:-5s"></span>
+    <span class="star" style="--x:41%;--y:84%;--s:1px;--o:.3;--t:10s;--d:-4s"></span>
+    <span class="star" style="--x:49%;--y:22%;--s:1px;--o:.38;--t:7s;--d:-2s"></span>
+    <span class="star" style="--x:57%;--y:66%;--s:2px;--o:.46;--t:11s;--d:-6s"></span>
+    <span class="star" style="--x:64%;--y:9%;--s:1px;--o:.4;--t:8s;--d:-1s"></span>
+    <span class="star" style="--x:71%;--y:42%;--s:1px;--o:.5;--t:9s;--d:-7s"></span>
+    <span class="star" style="--x:79%;--y:78%;--s:2px;--o:.34;--t:7s;--d:-3s"></span>
+    <span class="star" style="--x:86%;--y:24%;--s:1px;--o:.48;--t:10s;--d:-5s"></span>
+    <span class="star" style="--x:92%;--y:58%;--s:1px;--o:.3;--t:8s;--d:-2s"></span>
+    <span class="star" style="--x:13%;--y:48%;--s:1px;--o:.28;--t:12s;--d:-8s"></span>
+    <span class="star" style="--x:37%;--y:56%;--s:1px;--o:.32;--t:9s;--d:-4s"></span>
+    <span class="star" style="--x:68%;--y:88%;--s:1px;--o:.36;--t:8s;--d:-6s"></span>
+    <span class="star" style="--x:88%;--y:8%;--s:2px;--o:.5;--t:6s;--d:-1s"></span>
+  </div>
+
+  <main class="page">
+    <section class="panel" aria-label="До встречи">
+      <div class="live" data-countdown>
+        <p class="topline"><span class="dot" aria-hidden="true"></span> <span data-config-title>До встречи</span></p>
+        <h1 id="title" class="live-title">
+          <span data-title-waiting>Осталось <span class="accent">совсем немного</span></span>
+          <span data-title-ready hidden>Самолёт <span class="accent">прилетел</span></span>
+        </h1>
+
+        <div class="clock" role="timer" aria-live="off">
+          <div class="unit">
+            <span data-unit="days">--</span>
+            <span data-label="days">дней</span>
+          </div>
+          <div class="unit">
+            <span data-unit="hours">--</span>
+            <span data-label="hours">часов</span>
+          </div>
+          <div class="unit">
+            <span data-unit="minutes">--</span>
+            <span data-label="minutes">минут</span>
+          </div>
+          <div class="unit">
+            <span data-unit="seconds">--</span>
+            <span data-label="seconds">секунд</span>
+          </div>
+        </div>
+
+        <div class="progress" aria-hidden="true">
+          <div class="progress__track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="progress__bar" data-progress></div>
+          </div>
+        </div>
+
+        <p class="meta">
+          <span><strong data-config-subtitle>1 января 2027 · Москва</strong></span>
+          <span><span data-progress-label>0%</span> пути</span>
+        </p>
+
+        <div class="meeting">
+          <div class="expectation" role="img" aria-label="Ожидание встречи — 100 процентов">
+            <div class="expectation__top">
+              <span>Ожидание встречи</span>
+              <strong>100%</strong>
+            </div>
+            <div class="expectation__track" aria-hidden="true">
+              <div class="expectation__fill"></div>
+            </div>
+          </div>
+          <button class="meeting-button" type="button" data-meeting-button disabled aria-disabled="true" aria-describedby="meeting-hint">
+            <span data-meeting-label>Встреча</span>
+            <span class="meeting-button__arrow" aria-hidden="true">→</span>
+          </button>
+          <p class="meeting-hint" id="meeting-hint" data-meeting-hint>Кнопка откроется, когда самолёт прилетит</p>
+          <p class="meeting-subhint" data-meeting-subhint hidden>Не забудь нажать при встрече, раньше не надо 😉</p>
+        </div>
+      </div>
+
+      <div class="final" data-arrived hidden>
+        <div class="final__media">
+          <video src="assets/final.mp4" autoplay loop muted playsinline preload="auto" aria-hidden="true"></video>
+        </div>
+        <div class="final__copy">
+          <p class="topline"><span class="dot" aria-hidden="true"></span> <span data-config-arrived-kicker>Этот день настал</span></p>
+          <h2 class="final__title" tabindex="-1"><span data-config-arrived>УРА!</span> <span class="final__emoji" aria-hidden="true">🥳</span></h2>
+          <p class="final__subtitle" data-config-arrived-subtitle>Даже года не прошло.</p>
+          <p class="final__note" data-config-arrived-note>Встретились. Наконец-то. ❤️✨</p>
+          <p class="final__meta" data-config-final-date>1 января 2027 · Москва</p>
+          <p class="final__actual" data-meeting-actual hidden></p>
+        </div>
+        <div class="expectation final__path" role="img" aria-label="Путь — 100 процентов">
+          <div class="expectation__top">
+            <span>Путь</span>
+            <strong>100%</strong>
+          </div>
+          <div class="expectation__track" aria-hidden="true">
+            <div class="expectation__fill"></div>
+          </div>
+        </div>
+
+        <div class="final__actions">
+          <button class="final__next" type="button" data-plan-open>
+            <span>А что дальше?</span>
+            <span class="final__next-arrow" aria-hidden="true">→</span>
+          </button>
+        </div>
+      </div>
+
+      <section class="plan" data-plan hidden aria-labelledby="plan-title">
+        <div class="plan__nav">
+          <button class="plan__back" type="button" data-plan-back>← назад</button>
+          <span class="plan__place">Москва · 1–11 января</span>
+        </div>
+
+        <header class="plan__head">
+          <h2 class="plan__title" id="plan-title" tabindex="-1">А дальше:</h2>
+          <p class="plan__lede">План на Москву</p>
+        </header>
+
+        <div class="plan__grid">
+          <section class="plan__col" aria-labelledby="food-title">
+            <div class="plan__col-head">
+              <h3 class="plan__col-title" id="food-title">Еда</h3>
+            </div>
+            <ol class="plan__list">
+              <li><span class="plan__index">01</span><span class="plan__name">Даккуазы</span></li>
+              <li><span class="plan__index">02</span><span class="plan__name">Суши</span></li>
+              <li><span class="plan__index">03</span><span class="plan__name">Ильпатио</span></li>
+              <li><span class="plan__index">04</span><span class="plan__name">Мидийное место</span></li>
+              <li><span class="plan__index">05</span><span class="plan__name">Краснодарский парень</span></li>
+              <li><span class="plan__index">06</span><span class="plan__name">Дринкит</span></li>
+              <li><span class="plan__index">07</span><span class="plan__name">Скуратов</span></li>
+              <li><span class="plan__index">08</span><span class="plan__name">Чайная <small>Мясницкая, 19</small></span></li>
+              <li><span class="plan__index">09</span><span class="plan__name">Хачапури</span></li>
+            </ol>
+          </section>
+
+          <section class="plan__col" aria-labelledby="fun-title">
+            <div class="plan__col-head">
+              <h3 class="plan__col-title" id="fun-title">Развлечения</h3>
+            </div>
+            <ol class="plan__list">
+              <li><span class="plan__index">01</span><span class="plan__name">Картинг</span></li>
+              <li><span class="plan__index">02</span><span class="plan__name">ГУМ</span></li>
+              <li><span class="plan__index">03</span><span class="plan__name">Автоматы с билетиками</span></li>
+              <li><span class="plan__index">04</span><span class="plan__name">Тир</span></li>
+              <li><span class="plan__index">05</span><span class="plan__name">Фотобудка</span></li>
+              <li><span class="plan__index">06</span><span class="plan__name">Колесо обозрения</span></li>
+              <li><span class="plan__index">07</span><span class="plan__name">Садовод</span></li>
+              <li><span class="plan__index">08</span><span class="plan__name">Сурикаты, антикафе <small>м. Войковская, Ленинградское шоссе, 9к1</small></span></li>
+              <li><span class="plan__index">09</span><span class="plan__name">ВДНХ</span></li>
+              <li><span class="plan__index">10</span><span class="plan__name">VR</span></li>
+              <li><span class="plan__index">11</span><span class="plan__name">Мастер-класс по созданию духов</span></li>
+            </ol>
+          </section>
+        </div>
+
+        <p class="plan__note">План можно менять по настроению.</p>
+      </section>
+
+      <p class="sr-only" data-sr-status aria-live="polite"></p>
+    </section>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="countdown.js"></script>
+</body>
+</html>

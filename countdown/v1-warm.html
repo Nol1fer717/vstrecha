@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4eee4">
+  <title>До встречи — Тихий рассвет</title>
+  <link rel="stylesheet" href="base.css">
+  <style>
+    :root {
+      --bg: #f4eee4;
+      --paper: #fbf7ef;
+      --ink: #29241f;
+      --muted: #8d7d6c;
+      --line: rgba(41, 36, 31, 0.16);
+      --accent: #ad6042;
+      --accent-soft: rgba(173, 96, 66, 0.12);
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 76% 14%, rgba(226, 178, 140, 0.30), transparent 27rem),
+        radial-gradient(circle at 12% 84%, rgba(173, 96, 66, 0.10), transparent 32rem),
+        var(--bg);
+      color: var(--ink);
+      font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .page {
+      position: relative;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      padding: clamp(24px, 5vw, 72px);
+      isolation: isolate;
+    }
+
+    .grain {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      opacity: 0.18;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.35'/%3E%3C/svg%3E");
+      mix-blend-mode: multiply;
+    }
+
+    .sun {
+      position: fixed;
+      top: clamp(-120px, -8vw, -40px);
+      right: clamp(-120px, -6vw, -20px);
+      width: clamp(280px, 38vw, 560px);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      z-index: -1;
+      background: radial-gradient(circle at 45% 45%, rgba(255, 244, 226, 0.95), rgba(230, 185, 146, 0.35) 46%, transparent 70%);
+      filter: blur(2px);
+    }
+
+    .back {
+      position: absolute;
+      top: clamp(18px, 3vw, 34px);
+      left: clamp(18px, 3vw, 34px);
+      color: var(--muted);
+      font-size: 13px;
+      letter-spacing: 0.02em;
+      text-decoration: none;
+      transition: color 160ms ease;
+    }
+
+    .back:hover {
+      color: var(--ink);
+    }
+
+    .card {
+      width: min(880px, 100%);
+      padding: clamp(26px, 5vw, 64px) 0;
+    }
+
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin: 0 0 clamp(22px, 4vw, 40px);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 38px;
+      height: 1px;
+      background: currentColor;
+      opacity: 0.55;
+    }
+
+    h1 {
+      margin: 0;
+      max-width: 9ch;
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: 400;
+      font-size: clamp(58px, 11vw, 126px);
+      line-height: 0.88;
+      letter-spacing: -0.055em;
+    }
+
+    h1 em {
+      font-weight: 400;
+      color: var(--accent);
+    }
+
+    .clock {
+      margin: clamp(38px, 7vw, 72px) 0 0;
+      display: flex;
+      align-items: flex-end;
+      gap: clamp(18px, 4vw, 52px);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .clock__days {
+      display: grid;
+      gap: 4px;
+    }
+
+    .clock__days [data-unit="days"] {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(78px, 15vw, 154px);
+      line-height: 0.76;
+      letter-spacing: -0.075em;
+      color: var(--ink);
+    }
+
+    .clock__days [data-label="days"] {
+      padding-left: 6px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .clock__rest {
+      display: flex;
+      gap: clamp(16px, 3vw, 34px);
+      padding-bottom: 7px;
+    }
+
+    .clock__rest > div {
+      display: grid;
+      gap: 4px;
+      min-width: 3.2ch;
+    }
+
+    .clock__rest [data-unit] {
+      font-family: "Segoe UI", system-ui, sans-serif;
+      font-size: clamp(30px, 4.6vw, 50px);
+      font-weight: 300;
+      line-height: 1;
+      letter-spacing: -0.035em;
+    }
+
+    .clock__rest [data-label] {
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+
+    .rule {
+      width: 100%;
+      height: 1px;
+      margin: clamp(26px, 4vw, 38px) 0 18px;
+      background: var(--line);
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 26px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .meta strong {
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    .note {
+      margin: 14px 0 0;
+      max-width: 38ch;
+      color: var(--muted);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(17px, 2vw, 21px);
+      font-style: italic;
+      line-height: 1.45;
+    }
+
+    .arrived {
+      margin: clamp(38px, 6vw, 64px) 0 0;
+      max-width: 12ch;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(42px, 7vw, 82px);
+      line-height: 0.95;
+      letter-spacing: -0.045em;
+      color: var(--accent);
+    }
+
+    .is-here .clock,
+    .is-here .rule,
+    .is-here .note {
+      display: none;
+    }
+
+    @media (max-width: 620px) {
+      .page {
+        place-items: start center;
+        padding-top: 72px;
+      }
+
+      .clock {
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 24px 20px;
+      }
+
+      .clock__days {
+        flex: 1 0 100%;
+      }
+
+      .clock__rest {
+        width: 100%;
+        justify-content: space-between;
+        padding-bottom: 0;
+      }
+
+      .clock__rest > div {
+        min-width: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="sun" aria-hidden="true"></div>
+
+  <main class="page">
+    <a class="back" href="index.html">← все эскизы</a>
+
+    <section class="card" aria-labelledby="title">
+      <p class="eyebrow" data-config-title>До встречи</p>
+      <h1 id="title">Совсем <em>скоро</em></h1>
+
+      <div class="clock" data-countdown role="timer" aria-live="off">
+        <div class="clock__days">
+          <span data-unit="days">--</span>
+          <span data-label="days">дней</span>
+        </div>
+        <div class="clock__rest">
+          <div>
+            <span data-unit="hours">--</span>
+            <span data-label="hours">часов</span>
+          </div>
+          <div>
+            <span data-unit="minutes">--</span>
+            <span data-label="minutes">минут</span>
+          </div>
+          <div>
+            <span data-unit="seconds">--</span>
+            <span data-label="seconds">секунд</span>
+          </div>
+        </div>
+      </div>
+
+      <p class="arrived" data-arrived hidden data-config-arrived>Встретились. Наконец-то.</p>
+
+      <div class="rule" aria-hidden="true"></div>
+      <p class="meta">
+        <span><strong data-config-subtitle>1 января 2027 · Москва</strong></span>
+        <span>МСК</span>
+      </p>
+      <p class="note" data-config-note>Я считаю каждую секунду</p>
+      <p class="sr-only" data-sr-status aria-live="polite"></p>
+    </section>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="countdown.js"></script>
+</body>
+</html>

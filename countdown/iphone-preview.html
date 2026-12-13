@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>iPhone 11 preview</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 32px;
+      background: #080808;
+      color: #f2eee7;
+      font-family: "Segoe UI", system-ui, sans-serif;
+    }
+    header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+    h1 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: 400;
+      font-size: 26px;
+      letter-spacing: -0.02em;
+    }
+    .note { color: #7f8794; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, 430px);
+      gap: 24px;
+      align-items: start;
+    }
+    figure { margin: 0; }
+    figcaption {
+      margin-bottom: 10px;
+      color: #b7bfcb;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .phone {
+      position: relative;
+      width: 430px;
+      height: 912px;
+      padding: 8px;
+      border-radius: 48px;
+      background: #141414;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+    .phone::before {
+      content: "";
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      z-index: 3;
+      width: 150px;
+      height: 26px;
+      border-radius: 0 0 16px 16px;
+      background: #080808;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+    iframe {
+      display: block;
+      width: 414px;
+      height: 896px;
+      border: 0;
+      border-radius: 40px;
+      background: #080b12;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>iPhone 11 · как это выглядит</h1>
+    <span class="note">414 × 896 · без масштабирования</span>
+  </header>
+  <div class="grid">
+    <figure>
+      <figcaption>1. Отсчёт</figcaption>
+      <div class="phone"><iframe src="http://201.8.90.176/?v=6" title="Экран отсчёта"></iframe></div>
+    </figure>
+    <figure>
+      <figcaption>2. Встретились</figcaption>
+      <div class="phone"><iframe src="v2-midnight.html?preview=ready&v=7" title="Промежуточный экран"></iframe></div>
+    </figure>
+    <figure>
+      <figcaption>3. Финал</figcaption>
+      <div class="phone"><iframe src="v2-midnight.html?preview=final&v=8" title="Финальный экран"></iframe></div>
+    </figure>
+    <figure>
+      <figcaption>4. План</figcaption>
+      <div class="phone"><iframe src="v2-midnight.html?preview=plan&v=3" title="План на Москву"></iframe></div>
+    </figure>
+  </div>
+</body>
+</html>

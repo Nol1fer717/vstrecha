@@ -1,0 +1,280 @@
+---
+title: Реализация Countdown to Meeting
+aliases:
+  - Как реализован сайт встречи
+tags:
+  - project/countdown-to-meeting
+  - documentation/implementation
+created: 2026-12-13
+updated: 2026-12-13
+---
+
+# Реализация
+
+## Структура проекта
+
+```text
+VPN_server_kit_for_friend/
+├─ countdown/                     # статический сайт, webroot
+│  ├─ index.html                  # выбор эскиза (не корень прода)
+│  ├─ v1-warm.html                # альтернативный эскиз
+│  ├─ v2-midnight.html            # выбранный дизайн, корень прода
+│  ├─ v3-boarding.html            # альтернативный эскиз
+│  ├─ v4-postcard.html            # альтернативный эскиз
+│  ├─ base.css                    # reset, sr-only, reduced motion
+│  ├─ config.js                   # дата, тексты, подписи
+│  ├─ countdown.js                # вся логика
+│  ├─ assets/final.mp4            # видео на финале
+│  ├─ iphone-preview.html         # локальное превью, не деплоится
+│  ├─ oneplus-preview.html        # локальное превью, не деплоится
+│  ├─ phones-final.html           # локальное сравнение, не деплоится
+│  └─ README.md                   # краткая инструкция
+├─ countdown-api/
+│  ├─ meeting_api.py              # API времени нажатия
+│  └─ countdown-meeting.service   # systemd unit
+└─ docs/                          # эта документация (junction в Obsidian)
+```
+
+## Конфиг
+
+`countdown/config.js`:
+
+| Ключ | Назначение |
+|---|---|
+| `targetISO` | Абсолютный момент встречи |
+| `startISO` | Старт полосы «путь» |
+| `title` | Верхняя подпись до встречи |
+| `subtitle` | Дата/время/город на экране отсчёта |
+| `finalDate` | Дата/город на финале, без времени прилёта |
+| `note` | Фраза под отсчётом |
+| `lockedHint` | Подсказка под заблокированной кнопкой |
+| `readyHint` | Подпись после прилёта |
+| `readySubhint` | Дополнительная подпись про нажатие |
+| `buttonWaiting` | Текст кнопки до нажатия |
+| `buttonReady` | Текст кнопки после прилёта |
+| `arrivedKicker` | Верхняя подпись финала |
+| `arrivedText` | Заголовок финала |
+| `arrivedSubtitle` | Подзаголовок финала |
+| `arrivedNote` | Строка под финалом |
+| `locale`, `timeZone` | Локаль и часовой пояс форматирования |
+
+> [!warning] Прод и локальная копия
+> На сервере `targetISO` = `2027-01-01T06:00:00+03:00`.
+> В локальной копии сейчас стоит тестовая цель `2026-12-13T00:00:00+03:00`.
+> Перед деплоем `config.js` верни прод-значение.
+
+## countdown.js
+
+### Время
+
+- `nowDate()` — серверно-синхронизированное «сейчас».
+- `syncServerTime()` — `GET /time`, якорь на `performance.now()`.
+- `updateProgress(now)` — считает процент пути, но ограничивает его 99%.
+- `setProgressPercent(percent)` — обновляет ширину и подпись.
+- `setZero()` — ставит нули и 99%.
+
+### Основные состояния
+
+- `unlockMeeting()` — вызывается при `now >= target`:
+  - `body.is-ready`
+  - нули
+  - путь 99%
+  - заголовок «Самолёт прилетел»
+  - скрывает «До встречи»
+  - включает кнопку
+  - меняет подписи
+- `onMeetingClick()`:
+  - берёт `nowDate()`
+  - вызывает `saveMeetingTime(clickedAt)`
+  - блокирует кнопку
+  - `body.is-completing`
+  - путь 100%
+  - через 950 мс вызывает `showFinal()`
+- `showFinal()`:
+  - `body.is-here`
+  - скрывает `.live`
+  - показывает `.final`
+  - путь 100%
+  - `renderMeetingTime()`
+  - фокус на заголовок финала
+- `showPlan()` / `hidePlan()`:
+  - `body.is-plan`
+  - скрывает финал, показывает план
+  - фокус на заголовок плана
+  - `Esc` возвращает назад
+
+### Время нажатия
+
+- `formatMeetingTime(epoch)` — `HH:MM` в `Europe/Moscow`.
+- `renderMeetingTime()` — пишет «Встретились в HH:MM» в `[data-meeting-actual]`.
+- `loadMeetingTime()` — `GET /api/meeting` при загрузке.
+- `saveMeetingTime(fallbackDate)` — `POST /api/meeting`; если API недоступен, оставляет локальное время.
+
+### Инициализация
+
+`init()`:
+
+1. `setStaticText()`
+2. биндинг кнопок
+3. `syncServerTime()`
+4. `loadMeetingTime()`
+5. интервал пересинхронизации времени
+6. `tick()` и интервал 1 секунда
+7. локальный preview-mode по query-параметру
+
+> [!tip] Почему функция называется `init`, а не `start`
+> В файле уже есть переменная `start` (дата старта пути). Функция `start()` конфликтовала бы с ней и ломала запуск. Это уже было поймано при отладке.
+
+### Preview-режим
+
+Только для локального открытия (`file:`, `oc-preview:`, `localhost`):
+
+```text
+v2-midnight.html?preview=ready
+v2-midnight.html?preview=final
+v2-midnight.html?preview=plan
+```
+
+На проде этот режим не активируется по обычному URL.
+
+## v2-midnight.html
+
+### Структура
+
+- `.sky` — звёзды.
+- `.panel` — стеклянная панель.
+- `.live` — отсчёт и промежуточный экран.
+- `.final` — финал.
+- `.plan` — план на Москву.
+
+### Классы состояний
+
+| Класс | Что делает |
+|---|---|
+| `.is-ready` | Прячет «До встречи», увеличивает кнопку/подписи |
+| `.is-completing` | Держит кнопку золотой, пока путь добивается до 100% |
+| `.is-here` | Показывает финал |
+| `.is-plan` | Показывает план, меняет выравнивание страницы |
+
+### Мобильная вёрстка
+
+- `@media (max-width: 720px)`:
+  - финал в одну колонку;
+  - видео `min(100%, 340px)` по центру;
+  - план в одну колонку.
+- `@media (max-width: 620px)`:
+  - панель почти на весь экран: `min-height: calc(100svh - 54px)`;
+  - внешние отступы `44px 10px 10px` — сверху место под чёлку/камеру;
+  - `.live` растягивается, кнопка уходит вниз;
+  - заголовок `clamp(48px, 13vw, 64px)`;
+  - цифры таймера `clamp(36px, 10vw, 48px)`;
+  - финальный текст центрируется.
+
+### Финальный экран
+
+- видео 320×240, H.264, без звука, loop;
+- первый чёрный кадр удалён;
+- поверх видео в кадре есть «Привет»;
+- текст и путь центрированы на мобильных;
+- фактическое время встречи выводится отдельной строкой.
+
+## API
+
+Файл: `/opt/countdown-api/meeting_api.py`
+
+### Контракт
+
+`GET /api/meeting`:
+
+```json
+{"epoch": null}
+```
+
+или:
+
+```json
+{"epoch": 1798773240.0, "iso": "2027-01-01T03:14:00+00:00"}
+```
+
+`POST /api/meeting`:
+
+- до цели: `403 {"error":"too_early","target":...}`
+- первый клик после цели: `201` + сохранённый timestamp
+- повторный клик: `200` + тот же timestamp
+
+### Хранилище
+
+`/var/lib/countdown/meeting.json`
+
+```json
+{"epoch": 1798773240.0, "iso": "2027-01-01T03:14:00+00:00"}
+```
+
+- запись атомарная: `.tmp` + `os.replace`;
+- `threading.Lock` на чтение/запись;
+- первое нажатие побеждает;
+- БД нет.
+
+### systemd
+
+`countdown-meeting.service`:
+
+- `User=www-data`;
+- слушает `127.0.0.1:8090`;
+- `Restart=always`;
+- `ProtectSystem=strict`;
+- `ReadWritePaths=/var/lib/countdown`.
+
+## nginx
+
+Ключевые location:
+
+```nginx
+location = /api/meeting {
+    proxy_pass http://127.0.0.1:8090;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    add_header Cache-Control "no-store" always;
+}
+
+location = /time {
+    default_type application/json;
+    add_header Cache-Control "no-store, no-cache, must-revalidate";
+    return 200 '{"epoch":$msec}';
+}
+```
+
+Плюс:
+
+- `index v2-midnight.html;`
+- `X-Robots-Tag: noindex, nofollow`;
+- `Referrer-Policy: no-referrer`.
+
+## Что менять и где
+
+| Задача | Файл |
+|---|---|
+| Дата/время встречи | `countdown/config.js` + `TARGET_ISO` в systemd |
+| Тексты | `countdown/config.js` |
+| Списки плана | `v2-midnight.html`, секция `.plan` |
+| Видео | `countdown/assets/final.mp4` |
+| Логика | `countdown/countdown.js` |
+| API | `countdown-api/meeting_api.py` |
+| Деплой | [[deployment|Деплой и эксплуатация]] |
+
+## Ограничения
+
+- HTTPS: Cloudflare перед сайтом; origin — Let's Encrypt на новом VPS. На старом VPN-сервере `443` по-прежнему занят VPN.
+- API без авторизации; защита — только проверка времени цели. Для личного сайта приемлемо.
+- Локальный `file://` не может вызвать API: время нажатия не сохраняется на сервер.
+- Дата цели дублируется в `config.js` и `TARGET_ISO` systemd — менять нужно обе.
+- План статический: изменения только в HTML.
+
+## Связанные документы
+
+- [[architecture|Архитектура]]
+- [[logic|Логика работы]]
+- [[deployment|Деплой и эксплуатация]]
+- [[content|Контент и тексты]]
