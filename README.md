@@ -30,6 +30,14 @@ python meeting_api.py
 
 Кратко: nginx отдаёт статику из `countdown/`, проксирует `/api/meeting` на Python-сервис и отдаёт `/time` с серверным временем. Подробности — в `docs/deployment.md`.
 
+## Ветки
+
+- `main` — production: <https://vstrecha2027.ru/> (новый VPS + Cloudflare).
+- `stage` — staging: <http://201.8.90.176/> (старый VPS, порт 80).
+- Фичи — в отдельных ветках, PR в `stage`, проверка, затем merge в `main`.
+
+Подробнее: `docs/staging.md`.
+
 ## Важно
 
 - В `countdown/config.js` зафиксирована прод-дата `2027-01-01T06:00:00+03:00`. Для локальных тестов её можно временно поменять.
