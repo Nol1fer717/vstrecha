@@ -175,15 +175,49 @@
 
     .progress__track {
       position: relative;
-      height: 1px;
-      background: var(--line);
+      height: 2px;
+      border-radius: 999px;
+      background: repeating-linear-gradient(
+        90deg,
+        rgba(229, 196, 139, 0.28) 0 5px,
+        transparent 5px 10px
+      );
       overflow: visible;
+    }
+
+    .progress__start,
+    .progress__finish {
+      position: absolute;
+      top: 50%;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .progress__start {
+      left: 0;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(229, 196, 139, 0.55);
+      background: #0a0e17;
+      transform: translate(-50%, -50%);
+    }
+
+    .progress__finish {
+      right: 0;
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      background: var(--gold);
+      box-shadow: 0 0 16px rgba(229, 196, 139, 0.8);
+      transform: translate(50%, -50%) rotate(45deg);
     }
 
     .progress__bar {
       position: relative;
       width: 0%;
-      height: 1px;
+      height: 2px;
+      border-radius: 999px;
       background: linear-gradient(90deg, rgba(229, 196, 139, 0.25), var(--gold));
       transition: width 900ms ease;
     }
@@ -191,14 +225,31 @@
     .progress__bar::after {
       content: "";
       position: absolute;
-      right: -3px;
+      right: -4px;
       top: 50%;
-      width: 7px;
-      height: 7px;
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
       background: var(--gold);
       transform: translateY(-50%);
       box-shadow: 0 0 18px rgba(229, 196, 139, 0.8);
+    }
+
+    .progress__value {
+      position: absolute;
+      right: 0;
+      bottom: 13px;
+      transform: translateX(50%);
+      padding: 3px 6px;
+      border: 1px solid rgba(229, 196, 139, 0.3);
+      border-radius: 999px;
+      background: rgba(8, 11, 18, 0.94);
+      color: var(--gold);
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: 10px;
+      line-height: 1;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
     }
 
     .expectation {
@@ -259,7 +310,7 @@
 
     .meta {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr) auto;
       align-items: baseline;
       gap: 8px 12px;
       margin: 14px 0 0;
@@ -274,18 +325,10 @@
       min-width: 0;
     }
 
-    .meta__progress {
-      justify-self: center;
-      color: var(--gold);
-      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-      font-size: 13px;
-      letter-spacing: 0.04em;
-    }
-
     .meta__end {
       justify-self: end;
-      color: var(--ink);
-      font-weight: 500;
+      color: var(--gold);
+      font-weight: 600;
       white-space: nowrap;
     }
 
@@ -300,8 +343,6 @@
         letter-spacing: 0.05em;
         gap: 6px;
       }
-
-      .meta__progress { font-size: 12px; }
     }
 
     .meeting {
@@ -376,6 +417,12 @@
       line-height: 1.45;
       text-align: center;
       opacity: 0.9;
+    }
+
+    body:not(.is-ready) .meeting-button,
+    body:not(.is-ready) .meeting-hint,
+    body:not(.is-ready) .meeting-subhint {
+      display: none;
     }
 
     .is-ready .live .topline {
@@ -968,11 +1015,131 @@
       line-height: 1.5;
     }
 
-    .live-links {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 12px;
+    .calendar-banner {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+      margin: clamp(20px, 3vw, 28px) 0 0;
+      padding: 14px 14px 14px 16px;
+      border: 1px solid rgba(229, 196, 139, 0.24);
+      border-radius: 20px;
+      background:
+        radial-gradient(circle at 0% 50%, rgba(229, 196, 139, 0.16), transparent 46%),
+        linear-gradient(135deg, rgba(255, 255, 255, 0.065), rgba(255, 255, 255, 0.02));
+      color: var(--ink);
+      text-align: left;
+      font-family: inherit;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 14px 36px rgba(0, 0, 0, 0.18);
+      cursor: pointer;
+      transition: border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+    }
+
+    .calendar-banner:hover {
+      border-color: rgba(229, 196, 139, 0.55);
+      transform: translateY(-1px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 18px 44px rgba(0, 0, 0, 0.26);
+    }
+
+    .calendar-banner:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 4px;
+    }
+
+    .calendar-banner__icon {
+      width: 44px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      border: 1px solid rgba(229, 196, 139, 0.32);
+      background: rgba(229, 196, 139, 0.12);
+      color: var(--gold);
+      font-size: 18px;
+      box-shadow: 0 0 24px rgba(229, 196, 139, 0.16);
+    }
+
+    .calendar-banner__copy {
+      display: grid;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .calendar-banner__kicker {
+      color: var(--gold);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+    }
+
+    .calendar-banner__title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: 400;
+      font-size: clamp(18px, 2.2vw, 22px);
+      line-height: 1.1;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .calendar-banner__dots {
+      display: grid;
+      grid-template-columns: repeat(6, 7px);
+      gap: 5px;
+      align-content: center;
+      justify-content: center;
+      padding: 0 6px;
+    }
+
+    .calendar-banner__dots i {
+      display: block;
+      width: 7px;
+      height: 10px;
+      border-radius: 2px;
+      border: 1px solid rgba(229, 196, 139, 0.25);
+      background: rgba(255, 255, 255, 0.035);
+    }
+
+    .calendar-banner__dots i.is-lit {
+      background: rgba(229, 196, 139, 0.78);
+      border-color: rgba(229, 196, 139, 0.85);
+      box-shadow: 0 0 8px rgba(229, 196, 139, 0.35);
+    }
+
+    .calendar-banner__arrow {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 15px;
+      transition: background 180ms ease, color 180ms ease, border-color 180ms ease;
+    }
+
+    .calendar-banner:hover .calendar-banner__arrow {
+      color: #0a0e17;
+      background: var(--gold);
+      border-color: var(--gold);
+    }
+
+    @media (max-width: 620px) {
+      .calendar-banner {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        gap: 12px;
+        padding: 12px;
+      }
+
+      .calendar-banner__icon {
+        width: 40px;
+        height: 40px;
+      }
+
+      .calendar-banner__dots {
+        display: none;
+      }
     }
 
     .link-btn {
@@ -1548,21 +1715,28 @@
 
         <div class="progress" aria-hidden="true">
           <div class="progress__track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-            <div class="progress__bar" data-progress></div>
+            <span class="progress__start"></span>
+            <div class="progress__bar" data-progress>
+              <span class="progress__value" data-progress-label>0%</span>
+            </div>
+            <span class="progress__finish"></span>
           </div>
         </div>
 
         <p class="meta">
           <span class="meta__start"><strong data-config-start>16 февраля 2026</strong></span>
-          <span class="meta__progress"><span data-progress-label>0%</span></span>
           <span class="meta__end">Встреча</span>
         </p>
 
-        <div class="live-links">
-          <button class="link-btn" type="button" data-calendar-open>
-            <span class="link-btn__icon" aria-hidden="true">✦</span> Календарь ожидания
-          </button>
-        </div>
+        <button class="calendar-banner" type="button" data-calendar-open aria-label="Открыть календарь ожидания: 12 окошек">
+          <span class="calendar-banner__icon" aria-hidden="true">✦</span>
+          <span class="calendar-banner__copy">
+            <span class="calendar-banner__kicker">Календарь ожидания</span>
+            <span class="calendar-banner__title" data-calendar-title>12 окошек до встречи</span>
+          </span>
+          <span class="calendar-banner__dots" data-calendar-dots aria-hidden="true"></span>
+          <span class="calendar-banner__arrow" aria-hidden="true">→</span>
+        </button>
 
         <div class="meeting">
           <div class="expectation" role="img" aria-label="Ожидание встречи — 100 процентов">

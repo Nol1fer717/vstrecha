@@ -483,6 +483,27 @@
     }
   }
 
+  function renderCalendarBanner() {
+    var count = calendarItems.length;
+    if (!count) return;
+    var forms = ["окошко", "окошка", "окошек"];
+    var word = plural(count, forms);
+    var title = document.querySelector("[data-calendar-title]");
+    if (title) title.textContent = count + " " + word + " до встречи";
+    var dots = document.querySelector("[data-calendar-dots]");
+    if (dots) {
+      var html = "";
+      for (var i = 0; i < count; i += 1) {
+        html += '<i class="' + (i === count - 1 ? "is-lit" : "") + '"></i>';
+      }
+      dots.innerHTML = html;
+    }
+    var button = document.querySelector("[data-calendar-open]");
+    if (button) {
+      button.setAttribute("aria-label", "Открыть календарь ожидания: " + count + " " + word);
+    }
+  }
+
   function renderCalendar() {
     var grid = document.querySelector("[data-calendar-grid]");
     if (!grid) return;
@@ -1517,6 +1538,7 @@
 
     calendarItems = getCalendarItems();
     loadCalendarOpened();
+    renderCalendarBanner();
     if (!calendarItems.length) {
       document.querySelectorAll("[data-calendar-open]").forEach(function (node) {
         node.hidden = true;

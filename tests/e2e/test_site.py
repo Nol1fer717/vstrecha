@@ -50,6 +50,36 @@ def test_home_meta_and_countdown(page, live_server):
     assert all(unit.strip() and unit.strip() != "--" for unit in units)
 
 
+def test_calendar_banner_route_progress_and_locked_button(page, live_server):
+    route_time(page, "2026-12-20T12:00:00+03:00")
+    page.goto(live_server + "/")
+    page.wait_for_selector('html[data-time-source="server"]')
+
+    banner = page.locator(".calendar-banner")
+    assert banner.is_visible()
+    assert banner.get_attribute("data-calendar-open") is not None
+    text = banner.inner_text()
+    assert "календарь ожидания" in text.lower()
+    assert "12 окошек до встречи" in text
+    assert banner.locator("[data-calendar-dots] i").count() == 12
+    assert banner.locator("[data-calendar-dots] i.is-lit").count() == 1
+
+    assert page.locator(".progress__start").is_visible()
+    assert page.locator(".progress__finish").is_visible()
+    assert page.locator(".progress__bar [data-progress-label]").count() == 1
+    assert re.fullmatch(r"\d+%", page.locator("[data-progress-label]").inner_text().strip())
+    assert page.locator(".meta__progress").count() == 0
+    assert page.locator(".meta__start").inner_text().strip().lower().startswith("16 февраля 2026")
+    assert page.locator(".meta__end").inner_text().strip().lower() == "встреча"
+
+    assert page.locator("[data-meeting-button]").is_hidden()
+    assert page.locator("[data-meeting-hint]").is_hidden()
+
+    banner.click()
+    page.locator("[data-calendar-overlay]").wait_for(state="visible")
+    assert page.url.endswith("#calendar")
+
+
 def test_calendar_locked_and_unlocked(page, live_server):
     route_time(page, "2026-12-22T12:00:00+03:00")
     page.goto(live_server + "/")
@@ -343,7 +373,8 @@ def test_photo_route_before_meeting_is_ignored(page, live_server):
     page.wait_for_function(
         "() => !document.querySelector('[data-photo-overlay]') || document.querySelector('[data-photo-overlay]').hidden"
     )
-    page.locator("[data-meeting-button]").wait_for(state="visible")
+    page.locator(".calendar-banner").wait_for(state="visible")
+    page.locator("[data-meeting-button]").wait_for(state="hidden")
     page.wait_for_function("() => window.location.hash === ''")
 
 
@@ -351,14 +382,15 @@ def test_photo_route_before_meeting_is_ignored(page, live_server):
 def test_mobile_layout(page, live_server, width, height):
     page.set_viewport_size({"width": width, "height": height})
     page.goto(live_server + "/")
-    page.locator("[data-meeting-button]").wait_for(state="visible")
+    page.locator(".calendar-banner").wait_for(state="visible")
 
     metrics = page.evaluate(
         "({scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth})"
     )
     assert metrics["scrollWidth"] <= metrics["innerWidth"] + 1
     assert page.locator("[data-calendar-open]").is_visible()
-    assert page.locator("[data-meeting-button]").is_visible()
+    assert page.locator(".progress__finish").is_visible()
+    assert page.locator("[data-meeting-button]").is_hidden()
 
     page.locator("[data-calendar-open]").click()
     overlay = page.locator("[data-calendar-overlay]")
