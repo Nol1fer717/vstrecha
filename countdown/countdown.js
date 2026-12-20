@@ -493,9 +493,10 @@
     var dots = document.querySelector("[data-calendar-dots]");
     if (dots) {
       var html = "";
-      for (var i = 0; i < count; i += 1) {
-        html += '<i class="' + (i === count - 1 ? "is-lit" : "") + '"></i>';
-      }
+      calendarItems.forEach(function (item, index) {
+        var opened = !!calendarOpened[item.date];
+        html += '<i class="' + (opened ? "is-lit" : "") + '" data-calendar-dot="' + index + '"></i>';
+      });
       dots.innerHTML = html;
     }
     var button = document.querySelector("[data-calendar-open]");
@@ -570,6 +571,7 @@
       delete calendarOpened[date];
     }
     saveCalendarOpened();
+    renderCalendarBanner();
     if (hint) hint.textContent = "";
   }
 

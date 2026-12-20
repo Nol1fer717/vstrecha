@@ -62,7 +62,7 @@ def test_calendar_banner_route_progress_and_locked_button(page, live_server):
     assert "календарь ожидания" in text.lower()
     assert "12 окошек до встречи" in text
     assert banner.locator("[data-calendar-dots] i").count() == 12
-    assert banner.locator("[data-calendar-dots] i.is-lit").count() == 1
+    assert banner.locator("[data-calendar-dots] i.is-lit").count() == 0
 
     assert page.locator(".progress__start").is_visible()
     assert page.locator(".progress__finish").is_visible()
@@ -123,6 +123,33 @@ def test_calendar_preview_all(page, live_server):
     page.wait_for_timeout(650)
     assert "is-open" in (cards.nth(11).get_attribute("class") or "")
     assert "Встретились" in cards.nth(11).locator(".calendar-card__text").inner_text()
+
+
+def test_calendar_banner_progress_matches_opened_cards(page, live_server):
+    page.goto(live_server + "/?preview=calendar&calendar=all")
+    overlay = page.locator("[data-calendar-overlay]")
+    overlay.wait_for(state="visible")
+
+    dots = page.locator("[data-calendar-dots] i")
+    assert dots.count() == 12
+    assert page.locator("[data-calendar-dots] i.is-lit").count() == 0
+
+    cards = overlay.locator("[data-calendar-card]")
+    for index in range(3):
+        cards.nth(index).click()
+        page.wait_for_timeout(60)
+        assert page.locator("[data-calendar-dots] i.is-lit").count() == index + 1
+        assert "is-lit" in (dots.nth(index).get_attribute("class") or "")
+
+    cards.nth(1).click()
+    page.wait_for_timeout(60)
+    assert page.locator("[data-calendar-dots] i.is-lit").count() == 2
+    assert "is-lit" not in (dots.nth(1).get_attribute("class") or "")
+
+    page.reload()
+    overlay = page.locator("[data-calendar-overlay]")
+    overlay.wait_for(state="visible")
+    assert page.locator("[data-calendar-dots] i.is-lit").count() == 2
 
 
 def test_final_plan_and_photo_open(page, live_server):
