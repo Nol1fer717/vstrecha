@@ -131,6 +131,7 @@ server {
     }
 
     location / {
+        add_header Cache-Control "no-store" always;
         try_files $uri $uri/ =404;
     }
 }
