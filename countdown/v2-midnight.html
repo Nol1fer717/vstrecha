@@ -1007,6 +1007,7 @@
     }
 
     .sheet__title span { color: var(--gold); }
+    #calendar-title [data-calendar-days] { color: var(--ink); }
 
     .sheet__lead {
       margin: 0 0 20px;
@@ -1759,7 +1760,7 @@
           <span class="calendar-banner__icon" aria-hidden="true">✦</span>
           <span class="calendar-banner__copy">
             <span class="calendar-banner__kicker">Календарь ожидания</span>
-            <span class="calendar-banner__title" data-calendar-title>12 окошек до встречи</span>
+            <span class="calendar-banner__title" data-calendar-title>12 дней до встречи</span>
           </span>
           <span class="calendar-banner__dots" data-calendar-dots aria-hidden="true"></span>
           <span class="calendar-banner__arrow" aria-hidden="true">
@@ -1892,7 +1893,7 @@
         <span class="kicker">Календарь ожидания</span>
         <button class="icon-btn" type="button" data-overlay-close aria-label="Закрыть">×</button>
       </div>
-      <h2 class="sheet__title" id="calendar-title">12 дней <span>до встречи</span></h2>
+      <h2 class="sheet__title" id="calendar-title"><span data-calendar-days>12 дней</span> <span>до встречи</span></h2>
       <p class="sheet__lead">Каждый день открывается одно окошко. Заглядывай сюда до встречи.</p>
       <div class="calendar__grid" data-calendar-grid></div>
       <p class="calendar__hint" data-calendar-hint aria-live="polite"></p>

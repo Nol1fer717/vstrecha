@@ -92,6 +92,7 @@
 
         document.documentElement.setAttribute("data-time-source", "server");
         document.documentElement.setAttribute("data-time-offset-ms", String(Math.round(serverMs - Date.now())));
+        renderCalendarBannerTitle();
       })
       .catch(function () {
         if (serverAnchorMs === null && fallbackOffsetMs === 0) {
@@ -365,6 +366,7 @@
     updateUnit("minutes", minutes);
     updateUnit("seconds", seconds);
     updateProgress(now);
+    renderCalendarBannerTitle(now);
 
     var readable = "До встречи " + days + " " + plural(days, labels.days) + ", " +
       hours + " " + plural(hours, labels.hours) + " и " +
@@ -483,13 +485,47 @@
     }
   }
 
+  var calendarDaysValue = null;
+
+  function mskDayNumber(date) {
+    try {
+      var parts = new Intl.DateTimeFormat("en-GB", {
+        timeZone: config.timeZone || "Europe/Moscow",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+      }).formatToParts(date);
+      var values = {};
+      parts.forEach(function (part) { values[part.type] = part.value; });
+      return Date.UTC(Number(values.year), Number(values.month) - 1, Number(values.day)) / 86400000;
+    } catch (e) {
+      return Math.floor(date.getTime() / 86400000);
+    }
+  }
+
+  function daysUntilMeeting(date) {
+    var now = date || nowDate();
+    var diff = Math.round(mskDayNumber(target) - mskDayNumber(now));
+    return Math.max(0, diff);
+  }
+
+  function renderCalendarBannerTitle(date) {
+    var days = daysUntilMeeting(date);
+    if (days === calendarDaysValue) return;
+    calendarDaysValue = days;
+    var text = days + " " + plural(days, labels.days);
+    var title = document.querySelector("[data-calendar-title]");
+    if (title) title.textContent = text + " до встречи";
+    var overlayDays = document.querySelector("[data-calendar-days]");
+    if (overlayDays) overlayDays.textContent = text;
+  }
+
   function renderCalendarBanner() {
     var count = calendarItems.length;
     if (!count) return;
+    renderCalendarBannerTitle();
     var forms = ["окошко", "окошка", "окошек"];
     var word = plural(count, forms);
-    var title = document.querySelector("[data-calendar-title]");
-    if (title) title.textContent = count + " " + word + " до встречи";
     var dots = document.querySelector("[data-calendar-dots]");
     if (dots) {
       var html = "";

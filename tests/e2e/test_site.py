@@ -60,7 +60,7 @@ def test_calendar_banner_route_progress_and_locked_button(page, live_server):
     assert banner.get_attribute("data-calendar-open") is not None
     text = banner.inner_text()
     assert "календарь ожидания" in text.lower()
-    assert "12 окошек до встречи" in text
+    assert "12 дней до встречи" in text
     assert banner.locator("[data-calendar-dots] i").count() == 12
     assert banner.locator("[data-calendar-dots] i.is-lit").count() == 0
 
@@ -92,8 +92,41 @@ def test_calendar_banner_route_progress_and_locked_button(page, live_server):
     assert page.locator("[data-meeting-hint]").is_hidden()
 
     banner.click()
-    page.locator("[data-calendar-overlay]").wait_for(state="visible")
+    overlay = page.locator("[data-calendar-overlay]")
+    overlay.wait_for(state="visible")
+    assert " ".join(overlay.locator("#calendar-title").inner_text().split()) == "12 дней до встречи"
+    assert overlay.locator("[data-calendar-days]").inner_text().strip() == "12 дней"
     assert page.url.endswith("#calendar")
+
+
+@pytest.mark.parametrize(
+    "iso_time, expected_days",
+    [
+        ("2026-12-20T12:00:00+03:00", "12 дней"),
+        ("2026-12-21T12:00:00+03:00", "11 дней"),
+        ("2026-12-22T12:00:00+03:00", "10 дней"),
+        ("2026-12-31T12:00:00+03:00", "1 день"),
+        ("2027-01-01T03:00:00+03:00", "0 дней"),
+    ],
+)
+def test_calendar_days_title_changes_with_server_date(page, live_server, iso_time, expected_days):
+    route_time(page, iso_time)
+    page.goto(live_server + "/")
+    page.wait_for_selector('html[data-time-source="server"]')
+    expected = expected_days + " до встречи"
+    page.wait_for_function(
+        "(t) => { const el = document.querySelector('[data-calendar-title]'); return !!el && el.textContent.trim() === t; }",
+        arg=expected,
+    )
+
+    banner = page.locator(".calendar-banner")
+    assert expected in " ".join(banner.inner_text().split())
+
+    banner.click()
+    overlay = page.locator("[data-calendar-overlay]")
+    overlay.wait_for(state="visible")
+    assert " ".join(overlay.locator("#calendar-title").inner_text().split()) == expected
+    assert overlay.locator("[data-calendar-days]").inner_text().strip() == expected_days
 
 
 def test_calendar_locked_and_unlocked(page, live_server):
