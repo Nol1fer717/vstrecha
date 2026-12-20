@@ -46,22 +46,25 @@ updated: 2026-12-20
 |---|---|---|---|---|
 | `TC-PHOTO-001` | Открытие фото-будки | Финальный экран → «Фото-будка» | Оверлей открыт, кнопка «Снять» видима | `tests/e2e/test_site.py::test_final_plan_and_photo_open` |
 | `TC-PHOTO-002` | Выбор фото и пересъёмка | `?preview=photo`, выбрать файл, нажать «Переснять» | Появляется превью; после «Переснять» превью скрыто, снова доступна «Снять» | `tests/e2e/test_site.py::test_photo_retake` |
-| `TC-PHOTO-003` | Сохранение просит код | Выбрать фото → «Сохранить» | Появляется поле кода, без кода загрузка не идёт | `tests/e2e/test_site.py::test_photo_save_first_shot_and_gallery` |
-| `TC-PHOTO-004` | Время первого снимка | Выбрать фото → ввести код → сохранить | Подпись полароида «Встретились в HH:MM», кнопка «Сохранено ✓» | `test_photo_save_first_shot_and_gallery` |
-| `TC-PHOTO-005` | Сервер фиксирует первый снимок один раз | Два `POST /api/photos` с интервалом | `first_shot` одинаковый, `iso` оканчивается на `+03:00` (МСК) | `tests/api/test_meeting_api.py::test_first_shot_is_recorded_once_in_msk` |
+| `TC-PHOTO-003` | Сохранение просит код | Выбрать фото → «Сохранить» | Появляется поле кода, без кода загрузка не идёт | `tests/e2e/test_site.py::test_photo_save_meeting_time_and_gallery` |
+| `TC-PHOTO-004` | Время на фото = время кнопки «Встретились» | Нажать «Встретились», выбрать фото, сохранить | Подпись полароида «Встретились в HH:MM» (МСК кнопки), дата `01.01.2027`, кнопка «Сохранено ✓» | `test_photo_save_meeting_time_and_gallery` |
+| `TC-PHOTO-005` | Сервер отдельно фиксирует первый снимок | Два `POST /api/photos` с интервалом | `first_shot` одинаковый, `iso` оканчивается на `+03:00` (МСК) | `tests/api/test_meeting_api.py::test_first_shot_is_recorded_once_in_msk` |
 | `TC-PHOTO-006` | Валидация загрузки | Битый JSON, неверный data URL, битый base64, неверная сигнатура JPEG/PNG, пустое тело | `400` | `test_photo_validation_errors` |
 | `TC-PHOTO-007` | Лимит размера | Сервер с `MAX_PHOTO_BYTES=32`, загрузить PNG 68 байт | `413`, `error=too_large` | `test_photo_size_limit` |
+| `TC-PHOTO-008` | В галерею сохраняется полный полароид | Сохранить фото → открыть галерею | Картинка в галерее 1080×1440: белая рамка, фото, подпись и дата | `test_photo_save_meeting_time_and_gallery` |
+| `TC-PHOTO-009` | Снимок не пропадает при закрытии фотобудки | Снять/сохранить фото → закрыть фотобудку → открыть снова / перезагрузить | Превью на месте, кнопка «Сохранено ✓» | `tests/e2e/test_site.py::test_photo_persists_after_close_reopen_and_reload` |
 
 ## Галерея и API
 
 | ID | Что проверяем | Шаги | Ожидаемый результат | Автотест |
 |---|---|---|---|---|
-| `TC-GALLERY-001` | Загрузка галереи | Сохранить фото → «Галерея» | Карточка фото, картинка `blob:`, подпись «Встретились в HH:MM» | `tests/e2e/test_site.py::test_photo_save_first_shot_and_gallery` |
-| `TC-GALLERY-002` | Строка первого снимка | Открыть галерею с фото | «Первый снимок: HH:MM МСК» | `test_photo_save_first_shot_and_gallery` |
-| `TC-GALLERY-003` | Удаление фото | Нажать «Удалить», подтвердить | Карточка исчезает, показывается пустое состояние | `test_photo_save_first_shot_and_gallery` |
+| `TC-GALLERY-001` | Загрузка галереи | Сохранить фото → «Галерея» | Карточка фото, картинка `blob:`, подпись «Встретились в HH:MM» | `tests/e2e/test_site.py::test_photo_save_meeting_time_and_gallery` |
+| `TC-GALLERY-002` | Время встречи в галерее | Открыть галерею с фото | «Встретились в HH:MM МСК» — время кнопки «Встретились» | `test_photo_save_meeting_time_and_gallery` |
+| `TC-GALLERY-003` | Удаление фото | Нажать «Удалить», подтвердить | Карточка исчезает, показывается пустое состояние | `test_photo_save_meeting_time_and_gallery` |
 | `TC-API-001` | Доступ к фото без кода | `GET/POST /api/photos` без кода или с неверным кодом | `403` | `test_photos_require_code` |
 | `TC-API-002` | Галерея выключена | Сервер с пустым `PHOTO_CODE` | `503`, `photo_gallery_disabled` | `test_photos_disabled_without_configured_code` |
 | `TC-API-003` | CRUD фото | Загрузить, получить список, скачать, удалить | `201 → 200 → 200 (байты) → 200 (deleted) → 404` | `test_photo_upload_list_fetch_delete` |
+| `TC-API-004` | Список фото отдаёт время встречи | `POST /api/meeting` → загрузить фото → `GET /api/photos` | `meeting.epoch` совпадает с временем кнопки | `test_photos_list_includes_meeting_time` |
 
 ## Stage-тест таймера
 

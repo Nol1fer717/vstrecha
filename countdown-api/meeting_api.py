@@ -263,6 +263,8 @@ class MeetingHandler(BaseHTTPRequestHandler):
     def handle_photos_list(self):
         if not self.check_photo_code():
             return
+        with LOCK:
+            meeting = read_store()
         with PHOTO_LOCK:
             con = photo_db()
             try:
@@ -277,6 +279,7 @@ class MeetingHandler(BaseHTTPRequestHandler):
             {
                 "photos": [photo_public(row) for row in rows],
                 "first_shot": first_shot,
+                "meeting": meeting,
             },
         )
 

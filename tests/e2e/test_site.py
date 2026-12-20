@@ -1,10 +1,20 @@
 import json
 import re
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
 from tests.helpers import PHOTO_CODE
+
+
+def create_meeting(page, live_server):
+    response = page.context.request.post(live_server + "/api/meeting")
+    assert response.ok
+    meeting = response.json()
+    expected_time = datetime.fromtimestamp(
+        meeting["epoch"], timezone(timedelta(hours=3))
+    ).strftime("%H:%M")
+    return meeting, expected_time
 
 
 def route_time(page, iso_time):
@@ -121,13 +131,19 @@ def test_photo_retake(page, live_server, test_png):
     assert page.locator("[data-photo-capture]").is_visible()
 
 
-def test_photo_save_first_shot_and_gallery(page, live_server, test_png):
+def test_photo_save_meeting_time_and_gallery(page, live_server, test_png):
+    _, expected_time = create_meeting(page, live_server)
     page.goto(live_server + "/?preview=photo")
     overlay = page.locator("[data-photo-overlay]")
     overlay.wait_for(state="visible")
+    page.wait_for_function(
+        "(t) => { const el = document.querySelector('[data-photo-time]'); return !!el && el.textContent.includes(t); }",
+        arg=expected_time,
+    )
 
     page.set_input_files("[data-photo-file]", str(test_png))
     page.locator("[data-photo-preview]").wait_for(state="visible")
+    assert page.locator("[data-photo-time]").inner_text().strip() == "Встретились в " + expected_time
     page.locator("[data-photo-save]").click()
 
     page.locator("[data-photo-code-wrap]").wait_for(state="visible")
@@ -138,7 +154,7 @@ def test_photo_save_first_shot_and_gallery(page, live_server, test_png):
     )
 
     caption = page.locator("[data-photo-time]").inner_text().strip()
-    assert re.fullmatch(r"Встретились в \d{2}:\d{2}", caption)
+    assert caption == "Встретились в " + expected_time
     assert page.locator("[data-photo-save]").is_disabled()
     assert "сохранено" in page.locator("[data-photo-save]").inner_text().lower()
 
@@ -148,16 +164,51 @@ def test_photo_save_first_shot_and_gallery(page, live_server, test_png):
     card = gallery.locator(".gallery-card")
     card.wait_for(state="visible")
     assert gallery.locator(".gallery-card").count() == 1
-    assert "Первый снимок" in gallery.locator("[data-gallery-first]").inner_text()
-    assert re.search(r"Встретились в \d{2}:\d{2}", card.locator("strong").inner_text())
-    page.wait_for_function(
-        "() => { const img = document.querySelector('.gallery-card__media img'); return !!img && img.src.startsWith('blob:'); }"
+    assert (
+        gallery.locator("[data-gallery-first]").inner_text().strip()
+        == "Встретились в " + expected_time + " МСК"
     )
+    assert card.locator("strong").inner_text().strip() == "Встретились в " + expected_time
+    dims = page.wait_for_function(
+        "() => { const img = document.querySelector('.gallery-card__media img'); return img && img.src.startsWith('blob:') && img.naturalWidth ? {w: img.naturalWidth, h: img.naturalHeight} : null; }"
+    ).json_value()
+    assert dims == {"w": 1080, "h": 1440}
 
     page.once("dialog", lambda dialog: dialog.accept())
     card.locator(".gallery-card__delete").click()
     page.wait_for_function("document.querySelectorAll('.gallery-card').length === 0")
     gallery.locator("[data-gallery-empty]").wait_for(state="visible")
+
+
+def test_photo_persists_after_close_reopen_and_reload(page, live_server, test_png):
+    create_meeting(page, live_server)
+    page.goto(live_server + "/?preview=photo")
+    overlay = page.locator("[data-photo-overlay]")
+    overlay.wait_for(state="visible")
+
+    page.set_input_files("[data-photo-file]", str(test_png))
+    page.locator("[data-photo-preview]").wait_for(state="visible")
+    page.locator("[data-photo-save]").click()
+    page.locator("[data-photo-code-wrap]").wait_for(state="visible")
+    page.locator("[data-photo-code]").fill(PHOTO_CODE)
+    page.locator("[data-photo-code-apply]").click()
+    page.wait_for_function(
+        "document.querySelector('[data-photo-hint]').textContent.includes('Сохранено в галерею')"
+    )
+
+    overlay.locator("button[data-overlay-close]").click()
+    overlay.wait_for(state="hidden")
+    page.locator("[data-photo-open]").click()
+    overlay.wait_for(state="visible")
+    page.locator("[data-photo-preview]").wait_for(state="visible")
+    assert page.locator("[data-photo-save]").is_disabled()
+
+    page.reload()
+    overlay = page.locator("[data-photo-overlay]")
+    overlay.wait_for(state="visible")
+    page.locator("[data-photo-preview]").wait_for(state="visible")
+    assert page.locator("[data-photo-save]").is_disabled()
+    assert "сохранено" in page.locator("[data-photo-save]").inner_text().lower()
 
 
 def test_stage_tools_reset_and_restore(page, live_server):

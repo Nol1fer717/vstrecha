@@ -205,3 +205,29 @@ def test_stage_reset_clears_meeting(api_factory):
     status, raw = http_request(base, "/api/meeting")
     assert status == 200
     assert json_body(raw) == {"epoch": None}
+
+
+def test_photos_list_includes_meeting_time(api_factory):
+    base = api_factory(
+        {
+            "TARGET_ISO": "2020-01-01T00:00:00+03:00",
+            "ALLOW_EARLY": "1",
+        }
+    )
+    status, raw = http_request(base, "/api/meeting", method="POST")
+    assert status == 201
+    meeting = json_body(raw)
+    status, raw = http_request(
+        base,
+        "/api/photos",
+        method="POST",
+        headers={"X-Photo-Code": PHOTO_CODE},
+        body={"image": PNG_DATA_URL, "width": 1080, "height": 1440},
+    )
+    assert status == 201
+    status, raw = http_request(base, "/api/photos", headers={"X-Photo-Code": PHOTO_CODE})
+    assert status == 200
+    listing = json_body(raw)
+    assert listing["meeting"] == meeting
+    assert listing["photos"][0]["width"] == 1080
+    assert listing["photos"][0]["height"] == 1440
