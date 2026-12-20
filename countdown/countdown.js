@@ -18,6 +18,7 @@
   };
 
   var unlocked = false;
+  var arrived = false;
   var intervalId = null;
   var timeSyncIntervalId = null;
   var serverAnchorMs = null;
@@ -35,6 +36,7 @@
   var firstShotEpoch = null;
   var firstShotIso = null;
   var previewAllowed = false;
+  var suppressRoutePush = false;
   var calendarForceOpen = false;
   var calendarItems = [];
   var calendarOpened = {};
@@ -131,9 +133,18 @@
   }
 
   function loadMeetingTime() {
-    if (typeof window.fetch !== "function") return;
-    if (window.location.protocol !== "http:" && window.location.protocol !== "https:") return;
-    window.fetch("/api/meeting", { cache: "no-store" })
+    if (typeof window.fetch !== "function") return Promise.resolve();
+    if (window.location.protocol !== "http:" && window.location.protocol !== "https:") return Promise.resolve();
+    var options = { cache: "no-store" };
+    var timer = null;
+    if (typeof window.AbortController === "function") {
+      var controller = new AbortController();
+      options.signal = controller.signal;
+      timer = window.setTimeout(function () {
+        try { controller.abort(); } catch (e) {}
+      }, 2500);
+    }
+    return window.fetch("/api/meeting", options)
       .then(function (response) {
         if (!response.ok) throw new Error("meeting " + response.status);
         return response.json();
@@ -142,15 +153,20 @@
         if (data && data.epoch !== null && isFinite(Number(data.epoch))) {
           meetingEpoch = Number(data.epoch);
           renderMeetingTime();
+          renderPhotoTime();
         }
       })
-      .catch(function () {});
+      .catch(function () {})
+      .then(function () {
+        if (timer) window.clearTimeout(timer);
+      });
   }
 
   function saveMeetingTime(fallbackDate) {
     if (meetingEpoch === null && fallbackDate) {
       meetingEpoch = fallbackDate.getTime() / 1000;
       renderMeetingTime();
+      renderPhotoTime();
     }
     if (typeof window.fetch !== "function") return;
     if (window.location.protocol !== "http:" && window.location.protocol !== "https:") return;
@@ -163,6 +179,7 @@
         if (data && data.epoch !== null && isFinite(Number(data.epoch))) {
           meetingEpoch = Number(data.epoch);
           renderMeetingTime();
+          renderPhotoTime();
         }
       })
       .catch(function () {});
@@ -205,8 +222,13 @@
   }
 
   function showFinal() {
+    arrived = true;
     document.body.classList.add("is-here");
     document.body.classList.remove("is-plan");
+    if (intervalId) {
+      window.clearInterval(intervalId);
+      intervalId = null;
+    }
     if (timeSyncIntervalId) {
       window.clearInterval(timeSyncIntervalId);
       timeSyncIntervalId = null;
@@ -317,7 +339,10 @@
     button.setAttribute("aria-disabled", "true");
     document.body.classList.add("is-completing");
     setProgressPercent(100);
-    window.setTimeout(showFinal, 950);
+    window.setTimeout(function () {
+      showFinal();
+      setRoute("final", true);
+    }, 950);
   }
 
   function tick() {
@@ -527,6 +552,118 @@
     if (hint) hint.textContent = "";
   }
 
+  // ----- Routes ----------------------------------------------------------
+
+  function normalizeRoute(value) {
+    var raw = String(value || "").replace(/^#\/?/, "").toLowerCase();
+    if (raw === "final" || raw === "plan" || raw === "photo" || raw === "gallery" || raw === "calendar") {
+      return raw;
+    }
+    return "";
+  }
+
+  function currentLocationRoute() {
+    return normalizeRoute(window.location.hash);
+  }
+
+  function currentStateRoute() {
+    if (activeOverlay) {
+      if (activeOverlay.matches("[data-photo-overlay]")) return "photo";
+      if (activeOverlay.matches("[data-gallery-overlay]")) return "gallery";
+      if (activeOverlay.matches("[data-calendar-overlay]")) return "calendar";
+    }
+    if (arrived) {
+      return document.body.classList.contains("is-plan") ? "plan" : "final";
+    }
+    return "";
+  }
+
+  function setRoute(route, replace) {
+    if (suppressRoutePush) return;
+    route = normalizeRoute(route);
+    var hash = route ? "#" + route : "";
+    if (window.location.hash === hash) return;
+    var url = window.location.pathname + window.location.search + hash;
+    try {
+      if (window.history && typeof window.history.pushState === "function") {
+        if (replace && typeof window.history.replaceState === "function") {
+          window.history.replaceState(null, "", url);
+        } else {
+          window.history.pushState(null, "", url);
+        }
+        return;
+      }
+    } catch (e) {}
+    try {
+      if (replace && typeof window.location.replace === "function") {
+        window.location.replace(hash || "#");
+      } else {
+        window.location.hash = route || "";
+      }
+    } catch (error) {}
+  }
+
+  function resolveTargetRoute(route, options) {
+    route = normalizeRoute(route);
+    if (options && options.initial && !route) {
+      return currentStateRoute();
+    }
+    if (route === "calendar") {
+      if (calendarItems.length) return "calendar";
+      return arrived ? "final" : "";
+    }
+    if (route === "plan" || route === "photo" || route === "gallery") {
+      return arrived ? route : "";
+    }
+    if (route === "final") {
+      return arrived ? "final" : "";
+    }
+    return arrived ? "final" : "";
+  }
+
+  function applyTargetRoute(target) {
+    if (target === "calendar") {
+      if (arrived && document.body.classList.contains("is-plan")) hidePlan();
+      var calendarOverlay = document.querySelector("[data-calendar-overlay]");
+      if (calendarOverlay && calendarOverlay.hidden) openCalendar();
+      return;
+    }
+    if (!arrived) {
+      getVisibleOverlays().forEach(function (el) {
+        hideOverlay(el);
+      });
+      return;
+    }
+    if (target === "plan") {
+      if (activeOverlay) hideOverlay(activeOverlay);
+      if (!document.body.classList.contains("is-plan")) showPlan();
+      return;
+    }
+    if (target === "photo") {
+      if (document.body.classList.contains("is-plan")) hidePlan();
+      if (activeOverlay && activeOverlay.matches("[data-photo-overlay]")) return;
+      openPhotoBooth();
+      return;
+    }
+    if (target === "gallery") {
+      if (document.body.classList.contains("is-plan")) hidePlan();
+      if (activeOverlay && activeOverlay.matches("[data-gallery-overlay]")) return;
+      openGallery();
+      return;
+    }
+    if (activeOverlay) hideOverlay(activeOverlay);
+    if (document.body.classList.contains("is-plan")) hidePlan();
+  }
+
+  function applyRoute(route, options) {
+    var target = resolveTargetRoute(route, options);
+    applyTargetRoute(target);
+    var stateRoute = currentStateRoute();
+    if (stateRoute !== normalizeRoute(window.location.hash)) {
+      setRoute(stateRoute, true);
+    }
+  }
+
   // ----- Overlays --------------------------------------------------------
 
   function getVisibleOverlays() {
@@ -566,6 +703,18 @@
       }
       previousFocus = null;
     }
+  }
+
+  function dismissOverlay(overlay) {
+    if (!overlay) return;
+    var wasGallery = overlay.matches("[data-gallery-overlay]");
+    hideOverlay(overlay);
+    if (wasGallery && arrived) {
+      openPhotoBooth();
+      setRoute("photo", true);
+      return;
+    }
+    setRoute(arrived ? "final" : "", true);
   }
 
   // ----- Photo booth -----------------------------------------------------
@@ -1389,18 +1538,39 @@
     var button = document.querySelector("[data-meeting-button]");
     if (button) button.addEventListener("click", onMeetingClick);
     var planOpen = document.querySelector("[data-plan-open]");
-    if (planOpen) planOpen.addEventListener("click", showPlan);
+    if (planOpen) {
+      planOpen.addEventListener("click", function () {
+        showPlan();
+        setRoute("plan");
+      });
+    }
     var planBack = document.querySelector("[data-plan-back]");
-    if (planBack) planBack.addEventListener("click", hidePlan);
+    if (planBack) {
+      planBack.addEventListener("click", function () {
+        hidePlan();
+        setRoute("final", true);
+      });
+    }
 
     document.querySelectorAll("[data-calendar-open]").forEach(function (node) {
-      node.addEventListener("click", openCalendar);
+      node.addEventListener("click", function () {
+        openCalendar();
+        if (activeOverlay && activeOverlay.matches("[data-calendar-overlay]")) {
+          setRoute("calendar");
+        }
+      });
     });
     document.querySelectorAll("[data-photo-open]").forEach(function (node) {
-      node.addEventListener("click", openPhotoBooth);
+      node.addEventListener("click", function () {
+        openPhotoBooth();
+        setRoute("photo");
+      });
     });
     document.querySelectorAll("[data-gallery-open]").forEach(function (node) {
-      node.addEventListener("click", openGallery);
+      node.addEventListener("click", function () {
+        openGallery();
+        setRoute("gallery");
+      });
     });
 
     var calendarGrid = document.querySelector("[data-calendar-grid]");
@@ -1446,21 +1616,23 @@
     document.querySelectorAll("[data-overlay-close]").forEach(function (node) {
       node.addEventListener("click", function () {
         var overlay = node.closest ? node.closest(".overlay") : null;
-        if (overlay) hideOverlay(overlay);
+        if (overlay) dismissOverlay(overlay);
       });
     });
 
     document.addEventListener("keydown", function (event) {
       if (event.key !== "Escape") return;
       if (activeOverlay) {
-        hideOverlay(activeOverlay);
+        dismissOverlay(activeOverlay);
         return;
       }
-      if (document.body.classList.contains("is-plan")) hidePlan();
+      if (document.body.classList.contains("is-plan")) {
+        hidePlan();
+        setRoute("final", true);
+      }
     });
 
     syncServerTime();
-    loadMeetingTime();
     timeSyncIntervalId = window.setInterval(syncServerTime, 5 * 60 * 1000);
     document.addEventListener("visibilitychange", function () {
       if (!document.hidden) syncServerTime();
@@ -1475,29 +1647,48 @@
     previewAllowed = stageToolsAllowed;
     calendarForceOpen = previewAllowed && params.get("calendar") === "all";
     var preview = previewAllowed ? params.get("preview") : null;
-    if (preview) {
-      window.setTimeout(function () {
-        if (preview === "ready") {
-          unlockMeeting();
-        } else if (preview === "final") {
-          unlockMeeting();
-          showFinal();
-        } else if (preview === "plan") {
-          unlockMeeting();
-          showFinal();
-          showPlan();
-        } else if (preview === "photo") {
-          unlockMeeting();
-          showFinal();
-          openPhotoBooth();
-        } else if (preview === "gallery") {
-          unlockMeeting();
-          showFinal();
-          openGallery();
-        } else if (preview === "calendar") {
-          openCalendar();
-        }
-      }, 60);
+    if (preview) applyPreviewState(preview);
+
+    loadMeetingTime().then(function () {
+      if (meetingEpoch !== null && !arrived) {
+        showFinal();
+      }
+      applyRoute(currentLocationRoute(), { initial: true });
+    });
+
+    window.addEventListener("popstate", function () {
+      applyRoute(currentLocationRoute(), {});
+    });
+    window.addEventListener("hashchange", function () {
+      applyRoute(currentLocationRoute(), {});
+    });
+  }
+
+  function applyPreviewState(preview) {
+    suppressRoutePush = true;
+    try {
+      if (preview === "ready") {
+        unlockMeeting();
+      } else if (preview === "final") {
+        unlockMeeting();
+        showFinal();
+      } else if (preview === "plan") {
+        unlockMeeting();
+        showFinal();
+        showPlan();
+      } else if (preview === "photo") {
+        unlockMeeting();
+        showFinal();
+        openPhotoBooth();
+      } else if (preview === "gallery") {
+        unlockMeeting();
+        showFinal();
+        openGallery();
+      } else if (preview === "calendar") {
+        openCalendar();
+      }
+    } finally {
+      suppressRoutePush = false;
     }
   }
 

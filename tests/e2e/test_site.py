@@ -233,6 +233,120 @@ def test_stage_tools_reset_and_restore(page, live_server):
     assert "обычный" in page.locator("[data-stage-status]").inner_text().lower()
 
 
+def test_meeting_final_persists_on_reload_and_root(page, live_server):
+    page.goto(live_server + "/")
+    page.locator("[data-stage-reset]").click()
+    page.wait_for_function(
+        "() => { const b = document.querySelector('[data-meeting-button]'); return !!b && !b.disabled; }"
+    )
+    page.locator("[data-meeting-button]").click()
+    page.locator("[data-arrived]").wait_for(state="visible")
+    assert page.url.endswith("#final")
+
+    page.reload()
+    page.locator("[data-arrived]").wait_for(state="visible")
+    page.locator("[data-countdown]").wait_for(state="hidden")
+    assert page.url.endswith("#final")
+
+    page.goto(live_server + "/")
+    page.locator("[data-arrived]").wait_for(state="visible")
+    page.locator("[data-countdown]").wait_for(state="hidden")
+    assert page.url.endswith("#final")
+
+
+def test_plan_route_persists_on_reload(page, live_server):
+    create_meeting(page, live_server)
+    page.goto(live_server + "/")
+    final = page.locator("[data-arrived]")
+    final.wait_for(state="visible")
+
+    final.locator("[data-plan-open]").click()
+    plan = page.locator("[data-plan]")
+    plan.wait_for(state="visible")
+    assert page.url.endswith("#plan")
+
+    page.reload()
+    plan = page.locator("[data-plan]")
+    plan.wait_for(state="visible")
+    assert page.locator("[data-arrived]").is_hidden()
+    assert page.url.endswith("#plan")
+
+    plan.locator("[data-plan-back]").click()
+    page.locator("[data-arrived]").wait_for(state="visible")
+    assert page.url.endswith("#final")
+
+
+def test_photo_and_gallery_routes_persist_on_reload(page, live_server):
+    create_meeting(page, live_server)
+    page.goto(live_server + "/")
+    final = page.locator("[data-arrived]")
+    final.wait_for(state="visible")
+
+    final.locator("[data-photo-open]").click()
+    photo = page.locator("[data-photo-overlay]")
+    photo.wait_for(state="visible")
+    assert page.url.endswith("#photo")
+
+    page.reload()
+    photo = page.locator("[data-photo-overlay]")
+    photo.wait_for(state="visible")
+    assert page.locator("[data-photo-capture]").is_visible()
+    assert page.url.endswith("#photo")
+
+    page.locator("[data-gallery-open]").click()
+    gallery = page.locator("[data-gallery-overlay]")
+    gallery.wait_for(state="visible")
+    assert page.url.endswith("#gallery")
+
+    page.reload()
+    gallery = page.locator("[data-gallery-overlay]")
+    gallery.wait_for(state="visible")
+    assert page.url.endswith("#gallery")
+
+    gallery.locator("button[data-overlay-close]").click()
+    photo = page.locator("[data-photo-overlay]")
+    photo.wait_for(state="visible")
+    assert page.url.endswith("#photo")
+
+    photo.locator("button[data-overlay-close]").click()
+    page.locator("[data-arrived]").wait_for(state="visible")
+    assert page.url.endswith("#final")
+    page.reload()
+    page.locator("[data-arrived]").wait_for(state="visible")
+    assert page.locator("[data-photo-overlay]").is_hidden()
+
+
+def test_calendar_route_persists_on_reload(page, live_server):
+    route_time(page, "2026-12-22T12:00:00+03:00")
+    page.goto(live_server + "/")
+    page.wait_for_selector('html[data-time-source="server"]')
+
+    page.locator("[data-calendar-open]").click()
+    overlay = page.locator("[data-calendar-overlay]")
+    overlay.wait_for(state="visible")
+    assert page.url.endswith("#calendar")
+
+    page.reload()
+    overlay = page.locator("[data-calendar-overlay]")
+    overlay.wait_for(state="visible")
+    assert page.url.endswith("#calendar")
+
+    overlay.locator("button[data-overlay-close]").click()
+    overlay.wait_for(state="hidden")
+    assert page.url == live_server + "/"
+
+
+def test_photo_route_before_meeting_is_ignored(page, live_server):
+    route_time(page, "2026-12-22T12:00:00+03:00")
+    page.goto(live_server + "/#photo")
+    page.wait_for_selector('html[data-time-source="server"]')
+    page.wait_for_function(
+        "() => !document.querySelector('[data-photo-overlay]') || document.querySelector('[data-photo-overlay]').hidden"
+    )
+    page.locator("[data-meeting-button]").wait_for(state="visible")
+    page.wait_for_function("() => window.location.hash === ''")
+
+
 @pytest.mark.parametrize("width,height", [(390, 844), (412, 915)])
 def test_mobile_layout(page, live_server, width, height):
     page.set_viewport_size({"width": width, "height": height})
