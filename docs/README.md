@@ -39,6 +39,8 @@ status: active
 - [[implementation|Реализация]] — файлы, функции, CSS, API, ключевые решения.
 - [[deployment|Деплой и эксплуатация]] — VPS, nginx, systemd, команды, диагностика.
 - [[staging|Staging на старом VPS]] — ветка `stage` и проверка на `201.8.90.176`.
+- [[test-cases|Тест-кейсы]] — реестр проверок и привязка к автотестам.
+- [[testing|Тестирование и CI/CD]] — pytest, Playwright, GitHub Actions, деплой stage.
 - [[content|Контент и тексты]] — все подписи, списки еды и развлечений.
 - [[agents/obsidian|Интеграция с Obsidian]] — как репозиторий связан с vault.
 

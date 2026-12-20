@@ -20,3 +20,8 @@ meeting.json.tmp
 
 # Node
 node_modules/
+
+# Tests
+.pytest_cache/
+test-results/
+playwright-report/

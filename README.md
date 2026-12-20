@@ -32,6 +32,19 @@ cd countdown-api
 python meeting_api.py
 ```
 
+## Тесты
+
+```bash
+pip install -r requirements-test.txt
+playwright install chromium
+pytest tests/api
+pytest tests/e2e
+```
+
+- реестр тест-кейсов: `docs/test-cases.md`;
+- как устроены тесты и CI/CD: `docs/testing.md`;
+- workflow: `.github/workflows/ci.yml` — тесты на push/PR, деплой stage на push в `stage`.
+
 ## Деплой
 
 Кратко: nginx отдаёт статику из `countdown/`, проксирует `/api/meeting` на Python-сервис и отдаёт `/time` с серверным временем. Подробности — в `docs/deployment.md`.

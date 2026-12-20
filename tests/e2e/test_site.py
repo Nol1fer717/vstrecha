@@ -1,0 +1,184 @@
+import json
+import re
+from datetime import datetime
+
+import pytest
+
+from tests.helpers import PHOTO_CODE
+
+
+def route_time(page, iso_time):
+    epoch = datetime.fromisoformat(iso_time).timestamp()
+
+    def handler(route):
+        route.fulfill(
+            status=200,
+            content_type="application/json",
+            body=json.dumps({"epoch": epoch}),
+        )
+
+    page.route("**/time", handler)
+
+
+def test_home_meta_and_countdown(page, live_server):
+    route_time(page, "2026-12-20T12:00:00+03:00")
+    page.goto(live_server + "/")
+    page.wait_for_selector('html[data-time-source="server"]')
+
+    start_text = page.locator("[data-config-start]").text_content()
+    assert "16 февраля 2026" in start_text.lower()
+
+    percent = page.locator("[data-progress-label]").inner_text().strip()
+    assert re.fullmatch(r"\d+%", percent)
+    assert 0 <= int(percent.rstrip("%")) <= 99
+
+    assert page.locator(".meta__end").inner_text().strip().lower() == "встреча"
+    assert page.locator("[data-calendar-open]").is_visible()
+
+    units = page.locator("[data-unit]").all_inner_texts()
+    assert len(units) == 4
+    assert all(unit.strip() and unit.strip() != "--" for unit in units)
+
+
+def test_calendar_locked_and_unlocked(page, live_server):
+    route_time(page, "2026-12-22T12:00:00+03:00")
+    page.goto(live_server + "/")
+    page.wait_for_selector('html[data-time-source="server"]')
+
+    page.locator("[data-calendar-open]").click()
+    overlay = page.locator("[data-calendar-overlay]")
+    overlay.wait_for(state="visible")
+
+    cards = overlay.locator("[data-calendar-card]")
+    assert cards.count() == 12
+    assert "is-locked" not in (cards.nth(0).get_attribute("class") or "")
+    assert "is-locked" not in (cards.nth(1).get_attribute("class") or "")
+    assert "is-locked" in (cards.nth(2).get_attribute("class") or "")
+
+    cards.nth(2).click()
+    page.wait_for_timeout(100)
+    assert "is-open" not in (cards.nth(2).get_attribute("class") or "")
+    assert "откроется" in overlay.locator("[data-calendar-hint]").inner_text().lower()
+
+    cards.nth(0).click()
+    page.wait_for_timeout(650)
+    assert "is-open" in (cards.nth(0).get_attribute("class") or "")
+    assert "До встречи 11 дней" in cards.nth(0).locator(".calendar-card__text").inner_text()
+
+    overlay.locator("button[data-overlay-close]").click()
+    overlay.wait_for(state="hidden")
+
+
+def test_calendar_preview_all(page, live_server):
+    page.goto(live_server + "/?preview=calendar&calendar=all")
+    overlay = page.locator("[data-calendar-overlay]")
+    overlay.wait_for(state="visible")
+
+    cards = overlay.locator("[data-calendar-card]")
+    assert cards.count() == 12
+    for index in range(12):
+        assert "is-locked" not in (cards.nth(index).get_attribute("class") or "")
+
+    cards.nth(11).click()
+    page.wait_for_timeout(650)
+    assert "is-open" in (cards.nth(11).get_attribute("class") or "")
+    assert "Встретились" in cards.nth(11).locator(".calendar-card__text").inner_text()
+
+
+def test_final_plan_and_photo_open(page, live_server):
+    page.goto(live_server + "/?preview=final")
+    final = page.locator("[data-arrived]")
+    final.wait_for(state="visible")
+    assert "УРА!" in final.locator(".final__title").inner_text()
+    assert final.locator("[data-photo-open]").is_visible()
+
+    final.locator("[data-plan-open]").click()
+    plan = page.locator("[data-plan]")
+    plan.wait_for(state="visible")
+    assert "А дальше:" in plan.locator(".plan__title").inner_text()
+
+    plan.locator("[data-plan-back]").click()
+    final.wait_for(state="visible")
+
+    final.locator("[data-photo-open]").click()
+    page.locator("[data-photo-overlay]").wait_for(state="visible")
+    assert page.locator("[data-photo-capture]").is_visible()
+
+
+def test_photo_retake(page, live_server, test_png):
+    page.goto(live_server + "/?preview=photo")
+    overlay = page.locator("[data-photo-overlay]")
+    overlay.wait_for(state="visible")
+
+    page.set_input_files("[data-photo-file]", str(test_png))
+    page.locator("[data-photo-preview]").wait_for(state="visible")
+    assert page.locator("[data-photo-retake]").is_visible()
+    assert page.locator("[data-photo-save]").is_visible()
+    assert page.locator("[data-photo-capture]").is_hidden()
+
+    page.locator("[data-photo-retake]").click()
+    page.locator("[data-photo-preview]").wait_for(state="hidden")
+    assert page.locator("[data-photo-capture]").is_visible()
+
+
+def test_photo_save_first_shot_and_gallery(page, live_server, test_png):
+    page.goto(live_server + "/?preview=photo")
+    overlay = page.locator("[data-photo-overlay]")
+    overlay.wait_for(state="visible")
+
+    page.set_input_files("[data-photo-file]", str(test_png))
+    page.locator("[data-photo-preview]").wait_for(state="visible")
+    page.locator("[data-photo-save]").click()
+
+    page.locator("[data-photo-code-wrap]").wait_for(state="visible")
+    page.locator("[data-photo-code]").fill(PHOTO_CODE)
+    page.locator("[data-photo-code-apply]").click()
+    page.wait_for_function(
+        "document.querySelector('[data-photo-hint]').textContent.includes('Сохранено в галерею')"
+    )
+
+    caption = page.locator("[data-photo-time]").inner_text().strip()
+    assert re.fullmatch(r"Встретились в \d{2}:\d{2}", caption)
+    assert page.locator("[data-photo-save]").is_disabled()
+    assert "сохранено" in page.locator("[data-photo-save]").inner_text().lower()
+
+    page.locator("[data-gallery-open]").click()
+    gallery = page.locator("[data-gallery-overlay]")
+    gallery.wait_for(state="visible")
+    card = gallery.locator(".gallery-card")
+    card.wait_for(state="visible")
+    assert gallery.locator(".gallery-card").count() == 1
+    assert "Первый снимок" in gallery.locator("[data-gallery-first]").inner_text()
+    assert re.search(r"Встретились в \d{2}:\d{2}", card.locator("strong").inner_text())
+    page.wait_for_function(
+        "() => { const img = document.querySelector('.gallery-card__media img'); return !!img && img.src.startsWith('blob:'); }"
+    )
+
+    page.once("dialog", lambda dialog: dialog.accept())
+    card.locator(".gallery-card__delete").click()
+    page.wait_for_function("document.querySelectorAll('.gallery-card').length === 0")
+    gallery.locator("[data-gallery-empty]").wait_for(state="visible")
+
+
+@pytest.mark.parametrize("width,height", [(390, 844), (412, 915)])
+def test_mobile_layout(page, live_server, width, height):
+    page.set_viewport_size({"width": width, "height": height})
+    page.goto(live_server + "/")
+    page.locator("[data-meeting-button]").wait_for(state="visible")
+
+    metrics = page.evaluate(
+        "({scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth})"
+    )
+    assert metrics["scrollWidth"] <= metrics["innerWidth"] + 1
+    assert page.locator("[data-calendar-open]").is_visible()
+    assert page.locator("[data-meeting-button]").is_visible()
+
+    page.locator("[data-calendar-open]").click()
+    overlay = page.locator("[data-calendar-overlay]")
+    overlay.wait_for(state="visible")
+    box = overlay.locator(".sheet").bounding_box()
+    assert box is not None
+    assert box["width"] <= width + 1
+
+    overlay.locator("button[data-overlay-close]").click()
+    overlay.wait_for(state="hidden")

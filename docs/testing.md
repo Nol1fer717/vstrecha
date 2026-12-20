@@ -1,0 +1,110 @@
+---
+title: Тестирование и CI/CD
+aliases:
+  - Testing vstrecha
+tags:
+  - project/countdown-to-meeting
+  - documentation/testing
+created: 2026-12-20
+updated: 2026-12-20
+---
+
+# Тестирование и CI/CD
+
+## Структура тестов
+
+```text
+tests/
+  helpers.py              # общие константы и HTTP-хелперы
+  conftest.py             # api_factory: временный API на свободном порту
+  api/
+    test_meeting_api.py   # pytest: /api/meeting и /api/photos
+  e2e/
+    conftest.py           # live_server: статика + прокси к API; page errors
+    test_site.py          # pytest-playwright: UI, календарь, фото-будка, галерея
+```
+
+- **API-тесты** поднимают настоящий `countdown-api/meeting_api.py` отдельным процессом с временными `MEETING_STORE`, `PHOTO_DIR`, `PHOTO_DB` и тестовым `PHOTO_CODE=testcode`.
+- **E2E-тесты** поднимают временный API и локальный сервер, который отдаёт `countdown/` и проксирует `/api/*`. `/time` можно подменить через `page.route`, чтобы проверять календарь в нужную дату.
+- В E2E используется файловый fallback выбора фото (`input[type=file]`) — он же работает на stage по HTTP. Встроенная камера проверяется вручную на HTTPS.
+- `pageerror` в E2E автоматически валит тест.
+
+## Локальный запуск
+
+```bash
+python -m venv .venv
+# Windows:
+.venv\Scripts\activate
+# Linux/macOS:
+# source .venv/bin/activate
+
+pip install -r requirements-test.txt
+playwright install chromium
+
+pytest tests/api
+pytest tests/e2e
+```
+
+На Windows можно использовать `py` вместо `python`.
+
+## CI: GitHub Actions
+
+Файл: `.github/workflows/ci.yml`.
+
+- `push` в `stage` и `feature/**` — запускаются тесты; для `stage` после тестов идёт деплой.
+- `pull_request` в `stage` и `main` — только тесты.
+- `workflow_dispatch` — ручной запуск тестов.
+- Джобы:
+  - `api-tests` — `py_compile` + `pytest tests/api`;
+  - `e2e-tests` — установка Chromium + `pytest tests/e2e`;
+  - `deploy-stage` — только для `push` в `stage`, после успешных тестов.
+
+## CD: деплой stage
+
+Stage-сервер: `201.8.90.176`, пользователь `deploy`, SSH-ключ `~/.ssh/vstrecha_stage_deploy`.
+
+На сервере:
+
+- `deploy` имеет права на `/var/www/countdown` и `/opt/countdown-api`;
+- sudoers разрешает только `systemctl restart countdown-meeting`, `systemctl reload nginx`, `systemctl daemon-reload`, `nginx -t`;
+- `rsync` установлен.
+
+В GitHub:
+
+- Repository secret **`STAGE_SSH_KEY`** — приватный ключ деплоя (содержимое `~/.ssh/vstrecha_stage_deploy`). В репозиторий и документацию ключ не попадает.
+
+Что делает `deploy-stage`:
+
+1. `rsync -az --delete countdown/` → `/var/www/countdown/`;
+2. `rsync -az countdown-api/meeting_api.py` → `/opt/countdown-api/meeting_api.py`;
+3. `sudo -n systemctl restart countdown-meeting && sudo -n nginx -t && sudo -n systemctl reload nginx`;
+4. smoke: `/`, `/time`, `/api/meeting` отвечают, `/api/photos` без кода — `403`.
+
+Секрет `PHOTO_CODE` в GitHub не хранится: он лежит на сервере в `/etc/countdown/photo.env` (`chmod 600`). Для production его нужно задать отдельно на новом VPS.
+
+## Production
+
+Пока production-деплой не автоматизирован: `main` обновляется вручную после проверки на stage. При автоматизации нужно:
+
+- отдельный SSH-ключ для `143.246.41.175`;
+- GitHub Environment `production` с подтверждением;
+- те же тесты + деплой на новый VPS;
+- nginx на новом VPS: `location ^~ /api/` и `client_max_body_size 8m`.
+
+## Правила для новых фич
+
+1. Обновить `docs/test-cases.md`.
+2. Добавить/обновить автотесты в `tests/`.
+3. Локально прогнать `pytest tests/api` и `pytest tests/e2e`.
+4. PR в `stage`; CI должен быть зелёным.
+5. После merge в `stage` проверить деплой и stage-URL.
+6. Только потом `stage` → `main`.
+
+## Stage preview
+
+- Календарь (все двери открыты): `http://201.8.90.176/?preview=calendar&calendar=all`
+- Фото-будка: `http://201.8.90.176/?preview=photo`
+- Финал: `http://201.8.90.176/?preview=final`
+- Галерея: `http://201.8.90.176/?preview=gallery`
+
+Код галереи для stage задаётся в `/etc/countdown/photo.env` и не хранится в git.
