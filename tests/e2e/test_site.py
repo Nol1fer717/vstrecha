@@ -64,6 +64,22 @@ def test_calendar_banner_route_progress_and_locked_button(page, live_server):
     assert banner.locator("[data-calendar-dots] i").count() == 12
     assert banner.locator("[data-calendar-dots] i.is-lit").count() == 0
 
+    arrow_svg = page.locator(".calendar-banner__arrow svg")
+    assert arrow_svg.is_visible()
+    arrow_center = page.evaluate(
+        """() => {
+          const button = document.querySelector('.calendar-banner__arrow');
+          const svg = button.querySelector('svg');
+          const a = button.getBoundingClientRect();
+          const s = svg.getBoundingClientRect();
+          return {
+            dx: Math.abs((a.left + a.width / 2) - (s.left + s.width / 2)),
+            dy: Math.abs((a.top + a.height / 2) - (s.top + s.height / 2)),
+          };
+        }"""
+    )
+    assert arrow_center["dx"] < 1 and arrow_center["dy"] < 1
+
     assert page.locator(".progress__start").is_visible()
     assert page.locator(".progress__finish").is_visible()
     assert page.locator(".progress__bar [data-progress-label]").count() == 1
@@ -405,7 +421,7 @@ def test_photo_route_before_meeting_is_ignored(page, live_server):
     page.wait_for_function("() => window.location.hash === ''")
 
 
-@pytest.mark.parametrize("width,height", [(390, 844), (412, 915)])
+@pytest.mark.parametrize("width,height", [(390, 844), (412, 915), (414, 896)])
 def test_mobile_layout(page, live_server, width, height):
     page.set_viewport_size({"width": width, "height": height})
     page.goto(live_server + "/")
@@ -416,6 +432,22 @@ def test_mobile_layout(page, live_server, width, height):
     )
     assert metrics["scrollWidth"] <= metrics["innerWidth"] + 1
     assert page.locator("[data-calendar-open]").is_visible()
+    assert page.locator("[data-calendar-dots]").is_visible()
+    assert page.locator("[data-calendar-dots] i").count() == 12
+    assert page.locator("[data-calendar-dots] i").first.is_visible()
+    arrow_center = page.evaluate(
+        """() => {
+          const button = document.querySelector('.calendar-banner__arrow');
+          const svg = button.querySelector('svg');
+          const a = button.getBoundingClientRect();
+          const s = svg.getBoundingClientRect();
+          return {
+            dx: Math.abs((a.left + a.width / 2) - (s.left + s.width / 2)),
+            dy: Math.abs((a.top + a.height / 2) - (s.top + s.height / 2)),
+          };
+        }"""
+    )
+    assert arrow_center["dx"] < 1 and arrow_center["dy"] < 1
     assert page.locator(".progress__finish").is_visible()
     assert page.locator("[data-meeting-button]").is_hidden()
 

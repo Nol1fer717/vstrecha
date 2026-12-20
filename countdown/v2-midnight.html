@@ -1115,8 +1115,13 @@
       border-radius: 50%;
       border: 1px solid var(--line);
       color: var(--muted);
-      font-size: 15px;
       transition: background 180ms ease, color 180ms ease, border-color 180ms ease;
+    }
+
+    .calendar-banner__arrow svg {
+      display: block;
+      width: 14px;
+      height: 14px;
     }
 
     .calendar-banner:hover .calendar-banner__arrow {
@@ -1128,17 +1133,39 @@
     @media (max-width: 620px) {
       .calendar-banner {
         grid-template-columns: auto minmax(0, 1fr) auto;
-        gap: 12px;
+        grid-template-areas:
+          "icon copy arrow"
+          ". dots .";
+        gap: 8px 12px;
         padding: 12px;
       }
 
       .calendar-banner__icon {
+        grid-area: icon;
         width: 40px;
         height: 40px;
       }
 
+      .calendar-banner__copy {
+        grid-area: copy;
+      }
+
       .calendar-banner__dots {
-        display: none;
+        grid-area: dots;
+        display: grid;
+        grid-template-columns: repeat(6, 6px);
+        gap: 4px;
+        justify-content: start;
+        padding: 0;
+      }
+
+      .calendar-banner__dots i {
+        width: 6px;
+        height: 8px;
+      }
+
+      .calendar-banner__arrow {
+        grid-area: arrow;
       }
     }
 
@@ -1735,7 +1762,11 @@
             <span class="calendar-banner__title" data-calendar-title>12 окошек до встречи</span>
           </span>
           <span class="calendar-banner__dots" data-calendar-dots aria-hidden="true"></span>
-          <span class="calendar-banner__arrow" aria-hidden="true">→</span>
+          <span class="calendar-banner__arrow" aria-hidden="true">
+            <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
         </button>
 
         <div class="meeting">
