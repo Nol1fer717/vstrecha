@@ -258,10 +258,10 @@
     }
 
     .meta {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      gap: 8px 20px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: baseline;
+      gap: 8px 12px;
       margin: 14px 0 0;
       color: var(--muted);
       font-size: 12px;
@@ -269,9 +269,39 @@
       text-transform: uppercase;
     }
 
+    .meta__start {
+      justify-self: start;
+      min-width: 0;
+    }
+
+    .meta__progress {
+      justify-self: center;
+      color: var(--gold);
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: 13px;
+      letter-spacing: 0.04em;
+    }
+
+    .meta__end {
+      justify-self: end;
+      color: var(--ink);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
     .meta strong {
       color: var(--ink);
       font-weight: 500;
+    }
+
+    @media (max-width: 420px) {
+      .meta {
+        font-size: 10px;
+        letter-spacing: 0.05em;
+        gap: 6px;
+      }
+
+      .meta__progress { font-size: 12px; }
     }
 
     .meeting {
@@ -1477,8 +1507,9 @@
         </div>
 
         <p class="meta">
-          <span><strong data-config-subtitle>1 января 2027 · Москва</strong></span>
-          <span><span data-progress-label>0%</span> пути</span>
+          <span class="meta__start"><strong data-config-start>16 февраля 2026</strong></span>
+          <span class="meta__progress"><span data-progress-label>0%</span></span>
+          <span class="meta__end">Встреча</span>
         </p>
 
         <div class="live-links">

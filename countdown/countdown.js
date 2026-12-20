@@ -1141,6 +1141,24 @@
       setText("[data-config-date]", "01 JAN 2027");
       setText("[data-config-time]", "08:00 MSK");
     }
+
+    var startLabel = "";
+    if (start && !isNaN(start.getTime())) {
+      try {
+        startLabel = new Intl.DateTimeFormat("ru-RU", {
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+          timeZone: config.timeZone || "Europe/Moscow"
+        }).format(start).replace(/\s*г\.$/, "");
+      } catch (error) {
+        startLabel = config.startLabel || "Начало";
+      }
+    } else {
+      startLabel = config.startLabel || "Начало";
+    }
+    setText("[data-config-start]", startLabel);
+
     renderPhotoTime();
   }
 
