@@ -1,0 +1,99 @@
+name: CI and stage deploy
+
+on:
+  push:
+    branches:
+      - stage
+      - "feature/**"
+  pull_request:
+    branches:
+      - stage
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  api-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test dependencies
+        run: python -m pip install -r requirements-test.txt
+      - name: Python syntax check
+        run: python -m py_compile countdown-api/meeting_api.py
+      - name: API tests
+        run: pytest tests/api -q
+
+  e2e-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test dependencies
+        run: python -m pip install -r requirements-test.txt
+      - name: Install Playwright Chromium
+        run: python -m playwright install --with-deps chromium
+      - name: E2E tests
+        run: pytest tests/e2e -q
+      - name: Upload Playwright artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-artifacts
+          path: |
+            test-results/
+            playwright-report/
+          if-no-files-found: ignore
+
+  deploy-stage:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/stage'
+    needs: [api-tests, e2e-tests]
+    runs-on: ubuntu-latest
+    concurrency:
+      group: deploy-stage
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure SSH
+        env:
+          STAGE_SSH_KEY: ${{ secrets.STAGE_SSH_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$STAGE_SSH_KEY" || { echo "Secret STAGE_SSH_KEY is not configured"; exit 1; }
+          mkdir -p ~/.ssh
+          printf '%s\n' "$STAGE_SSH_KEY" | tr -d '\r' > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H 201.8.90.176 >> ~/.ssh/known_hosts 2>/dev/null
+      - name: Deploy static site
+        run: |
+          set -euo pipefail
+          rsync -az --delete -e "ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes" countdown/ deploy@201.8.90.176:/var/www/countdown/
+      - name: Deploy API
+        run: |
+          set -euo pipefail
+          rsync -az -e "ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes" countdown-api/meeting_api.py deploy@201.8.90.176:/opt/countdown-api/meeting_api.py
+      - name: Restart stage services
+        run: |
+          set -euo pipefail
+          ssh -i ~/.ssh/id_ed25519 -o StrictHostKeyChecking=yes deploy@201.8.90.176 \
+            "sudo -n /usr/bin/systemctl restart countdown-meeting && sudo -n /usr/sbin/nginx -t && sudo -n /usr/bin/systemctl reload nginx"
+      - name: Smoke test stage
+        run: |
+          set -euo pipefail
+          BASE="http://201.8.90.176"
+          curl -fsS --max-time 15 "$BASE/" >/dev/null
+          curl -fsS --max-time 15 "$BASE/time" >/dev/null
+          curl -fsS --max-time 15 "$BASE/api/meeting" >/dev/null
+          CODE="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 15 "$BASE/api/photos")"
+          test "$CODE" = "403"
