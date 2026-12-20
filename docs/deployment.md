@@ -47,6 +47,7 @@ updated: 2026-12-13
 | API | `/opt/countdown-api/meeting_api.py` |
 | systemd unit | `/etc/systemd/system/countdown-meeting.service` |
 | Время нажатия | `/var/lib/countdown/meeting.json` |
+| Секреты API (код галереи, stage-флаги) | `/etc/countdown/photo.env`, `chmod 600` (в git не хранится) |
 | ACME challenge | `/var/www/certbot/.well-known/acme-challenge/` |
 | Сертификат | `/etc/letsencrypt/live/143-246-41-175.sslip.io/` |
 | Логи API | `journalctl -u countdown-meeting` |
@@ -107,7 +108,8 @@ server {
     add_header X-Robots-Tag "noindex, nofollow" always;
     add_header Referrer-Policy "no-referrer" always;
 
-    location = /api/meeting {
+    location ^~ /api/ {
+        client_max_body_size 8m;
         proxy_pass http://127.0.0.1:8090;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
@@ -298,7 +300,7 @@ tail -n 50 /var/log/nginx/access.log
 - Секретный код: `/etc/countdown/photo.env` (`PHOTO_CODE=...`), `chmod 600`; в git не хранится. В unit только `EnvironmentFile=-/etc/countdown/photo.env`.
 - Nginx: `client_max_body_size 8m;` и проксирование `location ^~ /api/`.
 - Preview на stage: `http://201.8.90.176/?preview=photo`, `?preview=final`, `?preview=gallery`.
-- Код для stage выдаётся отдельно; для production код нужно задать в `/etc/countdown/photo.env` на новом VPS при деплое.
+- Код для stage и production разный и задаётся в `/etc/countdown/photo.env` на соответствующем сервере; на production в этом файле только `PHOTO_CODE` (без `ALLOW_EARLY` и `STAGE_RESET_ENABLED`).
 
 ## Локальные превью
 

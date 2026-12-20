@@ -103,12 +103,13 @@ STAGE_RESET_ENABLED=1
 
 ## Production
 
-Пока production-деплой не автоматизирован: `main` обновляется вручную после проверки на stage. При автоматизации нужно:
+Пока production-деплой не автоматизирован: `main` обновляется вручную после проверки на stage. На новом VPS `143.246.41.175` уже настроены nginx (`location ^~ /api/`, `client_max_body_size 8m`), API с галереей и `/etc/countdown/photo.env` без stage-флагов; `/api/stage/reset-meeting` отдаёт `404`, блок Stage-теста скрыт по hostname, `?preview=...` на production игнорируется.
 
-- отдельный SSH-ключ для `143.246.41.175`;
+Для автоматизации позже нужно:
+
+- отдельный SSH-ключ для `143.246.41.175` (хранится вне git);
 - GitHub Environment `production` с подтверждением;
-- те же тесты + деплой на новый VPS;
-- nginx на новом VPS: `location ^~ /api/` и `client_max_body_size 8m`.
+- те же тесты + деплой на новый VPS.
 
 ## Правила для новых фич
 
