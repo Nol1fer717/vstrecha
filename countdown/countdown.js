@@ -25,6 +25,26 @@
   var fallbackOffsetMs = 0;
   var meetingEpoch = null;
 
+  var PHOTO_CODE_KEY = "countdownPhotoCode";
+  var CALENDAR_STORAGE_KEY = "countdownCalendarOpened";
+  var firstShotEpoch = null;
+  var firstShotIso = null;
+  var previewAllowed = false;
+  var calendarForceOpen = false;
+  var calendarItems = [];
+  var calendarOpened = {};
+  var photoDataUrl = null;
+  var photoWidth = 0;
+  var photoHeight = 0;
+  var photoStream = null;
+  var photoUseFile = false;
+  var photoSaving = false;
+  var photoSaved = false;
+  var photoCountdown = null;
+  var galleryUrls = [];
+  var activeOverlay = null;
+  var previousFocus = null;
+
   function nowDate() {
     if (serverAnchorMs !== null && perfAnchorMs !== null) {
       return new Date(serverAnchorMs + (window.performance.now() - perfAnchorMs));
@@ -314,6 +334,777 @@
     setText("[data-sr-status]", readable);
   }
 
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, function (ch) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+    });
+  }
+
+  function storageGet(key) {
+    try { return window.sessionStorage.getItem(key); } catch (e) { return null; }
+  }
+
+  function storageSet(key, value) {
+    try { window.sessionStorage.setItem(key, value); } catch (e) {}
+  }
+
+  function storageRemove(key) {
+    try { window.sessionStorage.removeItem(key); } catch (e) {}
+  }
+
+  function localGet(key) {
+    try { return window.localStorage.getItem(key); } catch (e) { return null; }
+  }
+
+  function localSet(key, value) {
+    try { window.localStorage.setItem(key, value); } catch (e) {}
+  }
+
+  function formatPhotoDate(epoch) {
+    var date = new Date(epoch !== undefined ? epoch * 1000 : target.getTime());
+    try {
+      return new Intl.DateTimeFormat("ru-RU", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        timeZone: config.timeZone || "Europe/Moscow"
+      }).format(date);
+    } catch (e) {
+      return "01.01.2027";
+    }
+  }
+
+  function photoCaptionText() {
+    if (firstShotEpoch !== null && isFinite(firstShotEpoch)) {
+      return "Встретились в " + formatMeetingTime(firstShotEpoch);
+    }
+    var now = nowDate();
+    if (now.getTime() >= target.getTime()) {
+      return "Встретились в " + formatMeetingTime(now.getTime() / 1000);
+    }
+    return "Встретимся в " + formatMeetingTime(target.getTime() / 1000);
+  }
+
+  function renderPhotoTime() {
+    var timeNode = document.querySelector("[data-photo-time]");
+    if (timeNode) timeNode.textContent = photoCaptionText();
+    var dateNode = document.querySelector("[data-photo-date]");
+    if (dateNode) {
+      dateNode.textContent = formatPhotoDate(firstShotEpoch !== null ? firstShotEpoch : undefined);
+    }
+  }
+
+  // ----- Calendar --------------------------------------------------------
+
+  function getCalendarItems() {
+    if (!Array.isArray(config.calendar)) return [];
+    return config.calendar.filter(function (item) {
+      return item && typeof item.date === "string";
+    });
+  }
+
+  function loadCalendarOpened() {
+    calendarOpened = {};
+    try {
+      var raw = localGet(CALENDAR_STORAGE_KEY);
+      if (raw) calendarOpened = JSON.parse(raw) || {};
+    } catch (e) {
+      calendarOpened = {};
+    }
+  }
+
+  function saveCalendarOpened() {
+    localSet(CALENDAR_STORAGE_KEY, JSON.stringify(calendarOpened));
+  }
+
+  function calendarUnlockTime(item) {
+    if (item.unlockISO) {
+      var isoTime = new Date(item.unlockISO).getTime();
+      if (isFinite(isoTime)) return isoTime;
+    }
+    var time = new Date(item.date + "T00:00:00+03:00").getTime();
+    return isFinite(time) ? time : 0;
+  }
+
+  function calendarDateLabel(item) {
+    try {
+      return new Intl.DateTimeFormat("ru-RU", {
+        day: "numeric",
+        month: "short",
+        timeZone: config.timeZone || "Europe/Moscow"
+      }).format(new Date(item.date + "T00:00:00+03:00")).replace(".", "");
+    } catch (e) {
+      return item.date;
+    }
+  }
+
+  function renderCalendar() {
+    var grid = document.querySelector("[data-calendar-grid]");
+    if (!grid) return;
+    var now = nowDate().getTime();
+    var html = "";
+    calendarItems.forEach(function (item, index) {
+      var unlockMs = calendarUnlockTime(item);
+      var unlocked = calendarForceOpen || now >= unlockMs;
+      var opened = unlocked && !!calendarOpened[item.date];
+      var number = String(index + 1).padStart(2, "0");
+      var label = calendarDateLabel(item);
+      var classes = "calendar-card" + (unlocked ? "" : " is-locked") + (opened ? " is-open" : "");
+      var aria = label + (unlocked ? "" : " — пока закрыто");
+      html += '<button class="' + classes + '" type="button" data-calendar-card data-date="' + escapeHtml(item.date) + '" data-unlock="' + unlockMs + '" aria-label="' + escapeHtml(aria) + '" aria-pressed="' + (opened ? "true" : "false") + '">';
+      html += '<span class="calendar-card__inner">';
+      html += '<span class="calendar-card__front">';
+      html += '<span class="calendar-card__num">' + number + '</span>';
+      html += '<span class="calendar-card__date">' + escapeHtml(label) + '</span>';
+      html += '<span class="calendar-card__lock" aria-hidden="true">' + (unlocked ? "✦" : "🔒") + '</span>';
+      html += '</span>';
+      html += '<span class="calendar-card__back">';
+      html += '<span class="calendar-card__back-date">' + escapeHtml(label) + '</span>';
+      html += '<span class="calendar-card__text">' + escapeHtml(item.text || "") + '</span>';
+      html += '</span>';
+      html += '</span>';
+      html += '</button>';
+    });
+    grid.innerHTML = html;
+  }
+
+  function openCalendar() {
+    if (!calendarItems.length) return;
+    var overlay = document.querySelector("[data-calendar-overlay]");
+    if (!overlay) return;
+    renderCalendar();
+    var hint = overlay.querySelector("[data-calendar-hint]");
+    if (hint) hint.textContent = "";
+    openOverlay(overlay);
+  }
+
+  function onCalendarGridClick(event) {
+    var card = event.target.closest ? event.target.closest("[data-calendar-card]") : null;
+    if (!card) return;
+    var date = card.getAttribute("data-date");
+    var unlockMs = Number(card.getAttribute("data-unlock") || "0");
+    var now = nowDate().getTime();
+    var overlay = card.closest("[data-calendar-overlay]");
+    var hint = overlay ? overlay.querySelector("[data-calendar-hint]") : null;
+    if (!calendarForceOpen && now < unlockMs) {
+      if (hint) {
+        hint.textContent = "Это окошко откроется " + calendarDateLabel({ date: date }) +
+          " в " + formatMeetingTime(unlockMs / 1000) + " МСК.";
+      }
+      card.classList.remove("is-shake");
+      void card.offsetWidth;
+      card.classList.add("is-shake");
+      return;
+    }
+    var isOpen = card.classList.toggle("is-open");
+    card.setAttribute("aria-pressed", isOpen ? "true" : "false");
+    if (isOpen) {
+      calendarOpened[date] = true;
+    } else {
+      delete calendarOpened[date];
+    }
+    saveCalendarOpened();
+    if (hint) hint.textContent = "";
+  }
+
+  // ----- Overlays --------------------------------------------------------
+
+  function getVisibleOverlays() {
+    return Array.prototype.slice.call(document.querySelectorAll(".overlay")).filter(function (el) {
+      return !el.hidden;
+    });
+  }
+
+  function openOverlay(overlay) {
+    if (!overlay) return;
+    var visible = getVisibleOverlays();
+    if (!visible.length) previousFocus = document.activeElement;
+    visible.forEach(function (el) {
+      if (el !== overlay) hideOverlay(el);
+    });
+    overlay.hidden = false;
+    activeOverlay = overlay;
+    document.body.classList.add("has-overlay");
+    var focusTarget = overlay.querySelector("[data-overlay-close]");
+    if (focusTarget && focusTarget.focus) {
+      try { focusTarget.focus({ preventScroll: true }); } catch (e) { focusTarget.focus(); }
+    }
+  }
+
+  function hideOverlay(overlay) {
+    if (!overlay) return;
+    if (overlay.matches("[data-photo-overlay]")) {
+      closePhotoBooth();
+    } else {
+      overlay.hidden = true;
+    }
+    if (activeOverlay === overlay) activeOverlay = null;
+    if (!getVisibleOverlays().length) {
+      document.body.classList.remove("has-overlay");
+      if (previousFocus && previousFocus.focus) {
+        try { previousFocus.focus({ preventScroll: true }); } catch (e) {}
+      }
+      previousFocus = null;
+    }
+  }
+
+  // ----- Photo booth -----------------------------------------------------
+
+  function setPhotoHint(text) {
+    var node = document.querySelector("[data-photo-hint]");
+    if (node) node.textContent = text;
+  }
+
+  function clearPhotoCountdown() {
+    if (photoCountdown) {
+      window.clearInterval(photoCountdown);
+      photoCountdown = null;
+    }
+    var capture = document.querySelector("[data-photo-capture]");
+    if (capture) {
+      capture.disabled = false;
+      capture.textContent = "Снять";
+    }
+  }
+
+  function stopPhotoCamera() {
+    if (photoStream) {
+      photoStream.getTracks().forEach(function (track) {
+        try { track.stop(); } catch (e) {}
+      });
+      photoStream = null;
+    }
+    var video = document.querySelector("[data-photo-video]");
+    if (video) {
+      video.srcObject = null;
+      video.hidden = true;
+    }
+  }
+
+  function closePhotoBooth() {
+    stopPhotoCamera();
+    clearPhotoCountdown();
+    var overlay = document.querySelector("[data-photo-overlay]");
+    if (overlay) overlay.hidden = true;
+  }
+
+  function setPhotoActions(state) {
+    var capture = document.querySelector("[data-photo-capture]");
+    var retake = document.querySelector("[data-photo-retake]");
+    var save = document.querySelector("[data-photo-save]");
+    if (!capture || !retake || !save) return;
+    if (state === "camera") {
+      capture.hidden = false;
+      retake.hidden = true;
+      save.hidden = true;
+      capture.disabled = false;
+      capture.textContent = "Снять";
+    } else if (state === "preview") {
+      capture.hidden = true;
+      retake.hidden = false;
+      save.hidden = false;
+      save.disabled = false;
+      save.textContent = "Сохранить";
+    } else if (state === "saved") {
+      save.disabled = true;
+      save.textContent = "Сохранено ✓";
+    }
+  }
+
+  function startPhotoCamera() {
+    stopPhotoCamera();
+    clearPhotoCountdown();
+    var video = document.querySelector("[data-photo-video]");
+    var preview = document.querySelector("[data-photo-preview]");
+    var placeholder = document.querySelector("[data-photo-placeholder]");
+    var codeWrap = document.querySelector("[data-photo-code-wrap]");
+    var codeMessage = document.querySelector("[data-photo-code-message]");
+    photoDataUrl = null;
+    photoWidth = 0;
+    photoHeight = 0;
+    photoSaved = false;
+    photoSaving = false;
+    photoUseFile = false;
+    if (preview) {
+      preview.hidden = true;
+      preview.removeAttribute("src");
+    }
+    if (video) video.hidden = true;
+    if (placeholder) placeholder.hidden = false;
+    if (codeWrap) codeWrap.hidden = true;
+    if (codeMessage) codeMessage.textContent = "";
+    setPhotoActions("camera");
+    renderPhotoTime();
+
+    var liveAvailable = window.isSecureContext &&
+      navigator.mediaDevices &&
+      typeof navigator.mediaDevices.getUserMedia === "function";
+    if (!liveAvailable) {
+      photoUseFile = true;
+      var fallbackText = placeholder ? placeholder.querySelector("span") : null;
+      if (fallbackText) fallbackText.textContent = "Нажми «Снять», чтобы сделать фото на камеру телефона";
+      setPhotoHint("Камера откроется по кнопке «Снять». Можно переснять до сохранения.");
+      return;
+    }
+
+    setPhotoHint("Запрашиваю камеру…");
+    navigator.mediaDevices.getUserMedia({
+      video: {
+        facingMode: "user",
+        width: { ideal: 1280 },
+        height: { ideal: 1600 }
+      },
+      audio: false
+    }).then(function (stream) {
+      if (!activeOverlay || !activeOverlay.matches("[data-photo-overlay]")) {
+        stream.getTracks().forEach(function (track) {
+          try { track.stop(); } catch (e) {}
+        });
+        return;
+      }
+      photoStream = stream;
+      photoUseFile = false;
+      if (video) {
+        video.srcObject = stream;
+        video.hidden = false;
+      }
+      if (preview) preview.hidden = true;
+      if (placeholder) placeholder.hidden = true;
+      setPhotoHint("Нажми «Снять». Если не понравится — пересними до сохранения.");
+    }).catch(function () {
+      photoUseFile = true;
+      var fallbackText = placeholder ? placeholder.querySelector("span") : null;
+      if (fallbackText) fallbackText.textContent = "Камера недоступна. Нажми «Снять», чтобы выбрать фото.";
+      setPhotoHint("Разреши доступ к камере или выбери фото из галереи телефона.");
+    });
+  }
+
+  function onPhotoCaptureClick() {
+    var fileInput = document.querySelector("[data-photo-file]");
+    if (photoUseFile || !photoStream) {
+      if (fileInput) fileInput.click();
+      return;
+    }
+    var capture = document.querySelector("[data-photo-capture]");
+    if (!capture || capture.disabled) return;
+    capture.disabled = true;
+    var count = 3;
+    capture.textContent = String(count);
+    setPhotoHint("Приготовься… " + count);
+    photoCountdown = window.setInterval(function () {
+      count -= 1;
+      if (count > 0) {
+        capture.textContent = String(count);
+        setPhotoHint("Приготовься… " + count);
+        return;
+      }
+      window.clearInterval(photoCountdown);
+      photoCountdown = null;
+      capture.disabled = false;
+      capture.textContent = "Снять";
+      captureFromVideo();
+    }, 700);
+  }
+
+  function drawPhotoFrame(source, sourceWidth, sourceHeight) {
+    if (!sourceWidth || !sourceHeight) return null;
+    var maxSide = 1600;
+    var scale = Math.min(1, maxSide / Math.max(sourceWidth, sourceHeight));
+    var width = Math.max(1, Math.round(sourceWidth * scale));
+    var height = Math.max(1, Math.round(sourceHeight * scale));
+    var canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    var ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.drawImage(source, 0, 0, width, height);
+
+    var grad = ctx.createLinearGradient(0, height * 0.62, 0, height);
+    grad.addColorStop(0, "rgba(5,7,12,0)");
+    grad.addColorStop(1, "rgba(5,7,12,0.82)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, height * 0.6, width, height * 0.4);
+
+    var base = Math.max(16, Math.round(width * 0.038));
+    var pad = Math.round(width * 0.045);
+    ctx.textBaseline = "bottom";
+    ctx.font = "600 " + base + 'px "Segoe UI", system-ui, sans-serif';
+    ctx.fillStyle = "#f2eee7";
+    ctx.fillText(photoCaptionText(), pad, height - pad * 1.9);
+    ctx.font = "500 " + Math.round(base * 0.62) + 'px "SFMono-Regular", Consolas, monospace';
+    ctx.fillStyle = "#e5c48b";
+    ctx.fillText(formatPhotoDate(firstShotEpoch !== null ? firstShotEpoch : undefined), pad, height - pad * 0.9);
+    return canvas;
+  }
+
+  function applyCapturedPhoto(canvas) {
+    if (!canvas) {
+      setPhotoHint("Не удалось сделать кадр. Попробуй ещё раз.");
+      return;
+    }
+    photoDataUrl = canvas.toDataURL("image/jpeg", 0.86);
+    photoWidth = canvas.width;
+    photoHeight = canvas.height;
+    var preview = document.querySelector("[data-photo-preview]");
+    var video = document.querySelector("[data-photo-video]");
+    var placeholder = document.querySelector("[data-photo-placeholder]");
+    if (preview) {
+      preview.src = photoDataUrl;
+      preview.hidden = false;
+    }
+    if (video) video.hidden = true;
+    if (placeholder) placeholder.hidden = true;
+    stopPhotoCamera();
+    setPhotoActions("preview");
+    renderPhotoTime();
+    setPhotoHint("Кадр готов. Если не нравится — пересними.");
+  }
+
+  function captureFromVideo() {
+    var video = document.querySelector("[data-photo-video]");
+    if (!video || !video.videoWidth || !video.videoHeight) {
+      setPhotoHint("Камера ещё не готова. Попробуй ещё раз.");
+      return;
+    }
+    var canvas = drawPhotoFrame(video, video.videoWidth, video.videoHeight);
+    applyCapturedPhoto(canvas);
+  }
+
+  function onPhotoFileChange(event) {
+    var input = event.target;
+    var file = input.files && input.files[0];
+    if (!file) return;
+    if (!/^image\//.test(file.type)) {
+      setPhotoHint("Выбери фото в формате JPG или PNG.");
+      input.value = "";
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var canvas = drawPhotoFrame(img, img.naturalWidth || img.width, img.naturalHeight || img.height);
+        applyCapturedPhoto(canvas);
+        input.value = "";
+      };
+      img.onerror = function () {
+        setPhotoHint("Не удалось открыть фото. Попробуй другое.");
+        input.value = "";
+      };
+      img.src = reader.result;
+    };
+    reader.onerror = function () {
+      setPhotoHint("Не удалось прочитать файл.");
+      input.value = "";
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function onPhotoRetake() {
+    stopPhotoCamera();
+    clearPhotoCountdown();
+    photoDataUrl = null;
+    photoSaved = false;
+    photoSaving = false;
+    var preview = document.querySelector("[data-photo-preview]");
+    if (preview) {
+      preview.hidden = true;
+      preview.removeAttribute("src");
+    }
+    startPhotoCamera();
+  }
+
+  function savePhoto() {
+    if (!photoDataUrl || photoSaving || photoSaved) return;
+    var codeInput = document.querySelector("[data-photo-code]");
+    var codeWrap = document.querySelector("[data-photo-code-wrap]");
+    var codeMessage = document.querySelector("[data-photo-code-message]");
+    var code = storageGet(PHOTO_CODE_KEY) || (codeInput ? codeInput.value.trim() : "");
+    if (!code) {
+      if (codeWrap) codeWrap.hidden = false;
+      if (codeMessage) codeMessage.textContent = "Введи код, чтобы сохранить фото в галерею.";
+      if (codeInput) {
+        try { codeInput.focus({ preventScroll: true }); } catch (e) { codeInput.focus(); }
+      }
+      return;
+    }
+    photoSaving = true;
+    var save = document.querySelector("[data-photo-save]");
+    if (save) {
+      save.disabled = true;
+      save.textContent = "Сохраняю…";
+    }
+    if (codeMessage) codeMessage.textContent = "";
+    window.fetch("/api/photos", {
+      method: "POST",
+      cache: "no-store",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Photo-Code": code
+      },
+      body: JSON.stringify({
+        image: photoDataUrl,
+        width: photoWidth,
+        height: photoHeight
+      })
+    }).then(function (response) {
+      return response.json().catch(function () { return {}; }).then(function (data) {
+        return { response: response, data: data };
+      });
+    }).then(function (result) {
+      photoSaving = false;
+      if (result.response.status === 201 && result.data && result.data.photo) {
+        photoSaved = true;
+        storageSet(PHOTO_CODE_KEY, code);
+        if (result.data.first_shot && isFinite(Number(result.data.first_shot.epoch))) {
+          firstShotEpoch = Number(result.data.first_shot.epoch);
+          firstShotIso = result.data.first_shot.iso || null;
+        }
+        renderPhotoTime();
+        if (save) {
+          save.disabled = true;
+          save.textContent = "Сохранено ✓";
+        }
+        if (codeWrap) codeWrap.hidden = true;
+        var timeText = firstShotEpoch !== null ? formatMeetingTime(firstShotEpoch) + " МСК" : "—";
+        setPhotoHint("Сохранено в галерею. Первый снимок — " + timeText + ".");
+        return;
+      }
+      if (result.response.status === 403) {
+        storageRemove(PHOTO_CODE_KEY);
+        if (codeWrap) codeWrap.hidden = false;
+        if (codeMessage) codeMessage.textContent = "Неверный код. Попробуй ещё раз.";
+        if (codeInput) {
+          codeInput.value = "";
+          try { codeInput.focus({ preventScroll: true }); } catch (e) { codeInput.focus(); }
+        }
+        if (save) {
+          save.disabled = false;
+          save.textContent = "Сохранить";
+        }
+        setPhotoHint("Неверный код галереи.");
+        return;
+      }
+      if (save) {
+        save.disabled = false;
+        save.textContent = "Сохранить";
+      }
+      if (result.response.status === 413) {
+        setPhotoHint("Фото слишком большое. Пересними кадр.");
+      } else if (result.response.status === 503) {
+        setPhotoHint("Галерея не настроена на сервере.");
+      } else {
+        setPhotoHint("Не удалось сохранить. Попробуй ещё раз.");
+      }
+    }).catch(function () {
+      photoSaving = false;
+      if (save) {
+        save.disabled = false;
+        save.textContent = "Сохранить";
+      }
+      setPhotoHint("Нет связи с сервером. Попробуй ещё раз.");
+    });
+  }
+
+  function refreshFirstShotFromServer(code) {
+    if (!code) return;
+    window.fetch("/api/photos", {
+      headers: { "X-Photo-Code": code },
+      cache: "no-store"
+    }).then(function (response) {
+      if (!response.ok) throw new Error("photos");
+      return response.json();
+    }).then(function (data) {
+      if (data && data.first_shot && isFinite(Number(data.first_shot.epoch))) {
+        firstShotEpoch = Number(data.first_shot.epoch);
+        firstShotIso = data.first_shot.iso || null;
+        renderPhotoTime();
+      }
+    }).catch(function () {});
+  }
+
+  function openPhotoBooth() {
+    var overlay = document.querySelector("[data-photo-overlay]");
+    if (!overlay) return;
+    openOverlay(overlay);
+    renderPhotoTime();
+    var storedCode = storageGet(PHOTO_CODE_KEY);
+    if (storedCode) refreshFirstShotFromServer(storedCode);
+    startPhotoCamera();
+  }
+
+  // ----- Gallery ---------------------------------------------------------
+
+  function revokeGalleryUrls() {
+    galleryUrls.forEach(function (url) {
+      try { URL.revokeObjectURL(url); } catch (e) {}
+    });
+    galleryUrls = [];
+  }
+
+  function showGalleryCodePrompt(message) {
+    revokeGalleryUrls();
+    var wrap = document.querySelector("[data-gallery-code-wrap]");
+    var grid = document.querySelector("[data-gallery-grid]");
+    var empty = document.querySelector("[data-gallery-empty]");
+    var firstLine = document.querySelector("[data-gallery-first]");
+    var msg = document.querySelector("[data-gallery-code-message]");
+    if (wrap) wrap.hidden = false;
+    if (msg) msg.textContent = message || "";
+    if (grid) grid.innerHTML = "";
+    if (empty) empty.hidden = true;
+    if (firstLine) firstLine.hidden = true;
+    var input = document.querySelector("[data-gallery-code]");
+    if (input) {
+      input.value = "";
+      try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
+    }
+  }
+
+  function openGallery() {
+    var overlay = document.querySelector("[data-gallery-overlay]");
+    if (!overlay) return;
+    openOverlay(overlay);
+    var code = storageGet(PHOTO_CODE_KEY);
+    if (code) {
+      loadGallery(code);
+    } else {
+      showGalleryCodePrompt("Введи код, чтобы открыть галерею.");
+    }
+  }
+
+  function deletePhoto(id, card, code) {
+    if (!window.confirm("Удалить это фото из галереи?")) return;
+    window.fetch("/api/photos/" + id, {
+      method: "DELETE",
+      headers: { "X-Photo-Code": code },
+      cache: "no-store"
+    }).then(function (response) {
+      if (!response.ok) throw new Error("delete");
+      return response.json();
+    }).then(function () {
+      if (card && card.parentNode) card.parentNode.removeChild(card);
+      var grid = document.querySelector("[data-gallery-grid]");
+      if (grid && !grid.querySelector(".gallery-card")) {
+        var empty = document.querySelector("[data-gallery-empty]");
+        if (empty) {
+          empty.textContent = "Пока нет фото. Самое время сделать первое.";
+          empty.hidden = false;
+        }
+      }
+    }).catch(function () {
+      window.alert("Не удалось удалить фото. Попробуй ещё раз.");
+    });
+  }
+
+  function loadGallery(code) {
+    if (!code) {
+      showGalleryCodePrompt("Введи код, чтобы открыть галерею.");
+      return;
+    }
+    var wrap = document.querySelector("[data-gallery-code-wrap]");
+    var grid = document.querySelector("[data-gallery-grid]");
+    var empty = document.querySelector("[data-gallery-empty]");
+    var firstLine = document.querySelector("[data-gallery-first]");
+    var msg = document.querySelector("[data-gallery-code-message]");
+    if (empty) empty.hidden = true;
+    if (grid) grid.innerHTML = "<p class=\"gallery-loading\">Загружаю…</p>";
+
+    window.fetch("/api/photos", {
+      headers: { "X-Photo-Code": code },
+      cache: "no-store"
+    }).then(function (response) {
+      return response.json().catch(function () { return {}; }).then(function (data) {
+        return { response: response, data: data };
+      });
+    }).then(function (result) {
+      if (result.response.status === 403) {
+        storageRemove(PHOTO_CODE_KEY);
+        showGalleryCodePrompt("Неверный код. Попробуй ещё раз.");
+        return;
+      }
+      if (result.response.status === 503) {
+        showGalleryCodePrompt("Галерея не настроена на сервере.");
+        return;
+      }
+      if (!result.response.ok) {
+        showGalleryCodePrompt("Не удалось открыть галерею.");
+        return;
+      }
+      storageSet(PHOTO_CODE_KEY, code);
+      if (wrap) wrap.hidden = true;
+      if (msg) msg.textContent = "";
+      var data = result.data || {};
+      var photos = Array.isArray(data.photos) ? data.photos : [];
+      if (data.first_shot && isFinite(Number(data.first_shot.epoch))) {
+        firstShotEpoch = Number(data.first_shot.epoch);
+        firstShotIso = data.first_shot.iso || null;
+        renderPhotoTime();
+      }
+      if (firstLine) {
+        if (firstShotEpoch !== null) {
+          firstLine.textContent = "Первый снимок: " + formatMeetingTime(firstShotEpoch) + " МСК";
+          firstLine.hidden = false;
+        } else {
+          firstLine.hidden = true;
+        }
+      }
+      revokeGalleryUrls();
+      if (grid) grid.innerHTML = "";
+      if (!photos.length) {
+        if (empty) {
+          empty.textContent = "Пока нет фото. Самое время сделать первое.";
+          empty.hidden = false;
+        }
+        return;
+      }
+      photos.forEach(function (photo) {
+        var card = document.createElement("div");
+        card.className = "gallery-card";
+        card.setAttribute("data-photo-id", String(photo.id));
+        var media = document.createElement("div");
+        media.className = "gallery-card__media";
+        var img = document.createElement("img");
+        img.alt = "Фото со встречи";
+        img.loading = "lazy";
+        media.appendChild(img);
+        var meta = document.createElement("div");
+        meta.className = "gallery-card__meta";
+        var caption = document.createElement("strong");
+        var displayEpoch = firstShotEpoch !== null ? firstShotEpoch : Number(photo.created_epoch);
+        caption.textContent = "Встретились в " + formatMeetingTime(displayEpoch);
+        caption.title = "Снимок сохранён: " + formatMeetingTime(Number(photo.created_epoch)) + " МСК";
+        var del = document.createElement("button");
+        del.type = "button";
+        del.className = "gallery-card__delete";
+        del.textContent = "Удалить";
+        del.addEventListener("click", function () {
+          deletePhoto(photo.id, card, code);
+        });
+        meta.appendChild(caption);
+        meta.appendChild(del);
+        card.appendChild(media);
+        card.appendChild(meta);
+        if (grid) grid.appendChild(card);
+        window.fetch(photo.url, {
+          headers: { "X-Photo-Code": code },
+          cache: "no-store"
+        }).then(function (response) {
+          if (!response.ok) throw new Error("photo");
+          return response.blob();
+        }).then(function (blob) {
+          var url = URL.createObjectURL(blob);
+          galleryUrls.push(url);
+          img.src = url;
+        }).catch(function () {
+          img.alt = "Не удалось загрузить фото";
+        });
+      });
+    }).catch(function () {
+      showGalleryCodePrompt("Нет связи с сервером. Попробуй ещё раз.");
+    });
+  }
+
   function setStaticText() {
     setText("[data-config-title]", config.title || "До встречи");
     setText("[data-config-subtitle]", config.subtitle || "Скоро");
@@ -350,18 +1141,91 @@
       setText("[data-config-date]", "01 JAN 2027");
       setText("[data-config-time]", "08:00 MSK");
     }
+    renderPhotoTime();
   }
 
   function init() {
     setStaticText();
+
+    calendarItems = getCalendarItems();
+    loadCalendarOpened();
+    if (!calendarItems.length) {
+      document.querySelectorAll("[data-calendar-open]").forEach(function (node) {
+        node.hidden = true;
+      });
+    }
+
     var button = document.querySelector("[data-meeting-button]");
     if (button) button.addEventListener("click", onMeetingClick);
     var planOpen = document.querySelector("[data-plan-open]");
     if (planOpen) planOpen.addEventListener("click", showPlan);
     var planBack = document.querySelector("[data-plan-back]");
     if (planBack) planBack.addEventListener("click", hidePlan);
+
+    document.querySelectorAll("[data-calendar-open]").forEach(function (node) {
+      node.addEventListener("click", openCalendar);
+    });
+    document.querySelectorAll("[data-photo-open]").forEach(function (node) {
+      node.addEventListener("click", openPhotoBooth);
+    });
+    document.querySelectorAll("[data-gallery-open]").forEach(function (node) {
+      node.addEventListener("click", openGallery);
+    });
+
+    var calendarGrid = document.querySelector("[data-calendar-grid]");
+    if (calendarGrid) calendarGrid.addEventListener("click", onCalendarGridClick);
+
+    var capture = document.querySelector("[data-photo-capture]");
+    if (capture) capture.addEventListener("click", onPhotoCaptureClick);
+    var retake = document.querySelector("[data-photo-retake]");
+    if (retake) retake.addEventListener("click", onPhotoRetake);
+    var save = document.querySelector("[data-photo-save]");
+    if (save) save.addEventListener("click", savePhoto);
+    var photoCodeApply = document.querySelector("[data-photo-code-apply]");
+    if (photoCodeApply) photoCodeApply.addEventListener("click", savePhoto);
+    var photoCodeInput = document.querySelector("[data-photo-code]");
+    if (photoCodeInput) {
+      photoCodeInput.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          savePhoto();
+        }
+      });
+    }
+    var fileInput = document.querySelector("[data-photo-file]");
+    if (fileInput) fileInput.addEventListener("change", onPhotoFileChange);
+
+    var galleryApply = document.querySelector("[data-gallery-code-apply]");
+    if (galleryApply) {
+      galleryApply.addEventListener("click", function () {
+        var input = document.querySelector("[data-gallery-code]");
+        loadGallery(input ? input.value.trim() : "");
+      });
+    }
+    var galleryInput = document.querySelector("[data-gallery-code]");
+    if (galleryInput) {
+      galleryInput.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          loadGallery(galleryInput.value.trim());
+        }
+      });
+    }
+
+    document.querySelectorAll("[data-overlay-close]").forEach(function (node) {
+      node.addEventListener("click", function () {
+        var overlay = node.closest ? node.closest(".overlay") : null;
+        if (overlay) hideOverlay(overlay);
+      });
+    });
+
     document.addEventListener("keydown", function (event) {
-      if (event.key === "Escape" && document.body.classList.contains("is-plan")) hidePlan();
+      if (event.key !== "Escape") return;
+      if (activeOverlay) {
+        hideOverlay(activeOverlay);
+        return;
+      }
+      if (document.body.classList.contains("is-plan")) hidePlan();
     });
 
     syncServerTime();
@@ -376,11 +1240,14 @@
       intervalId = window.setInterval(tick, 1000);
     }
 
+    var params = new URLSearchParams(window.location.search);
     var isLocalPreview = window.location.protocol === "file:" ||
       window.location.protocol === "oc-preview:" ||
       window.location.hostname === "localhost" ||
       window.location.hostname === "127.0.0.1";
-    var preview = isLocalPreview ? new URLSearchParams(window.location.search).get("preview") : null;
+    previewAllowed = isLocalPreview || window.location.hostname === "201.8.90.176";
+    calendarForceOpen = previewAllowed && params.get("calendar") === "all";
+    var preview = previewAllowed ? params.get("preview") : null;
     if (preview) {
       window.setTimeout(function () {
         if (preview === "ready") {
@@ -392,6 +1259,16 @@
           unlockMeeting();
           showFinal();
           showPlan();
+        } else if (preview === "photo") {
+          unlockMeeting();
+          showFinal();
+          openPhotoBooth();
+        } else if (preview === "gallery") {
+          unlockMeeting();
+          showFinal();
+          openGallery();
+        } else if (preview === "calendar") {
+          openCalendar();
         }
       }, 60);
     }

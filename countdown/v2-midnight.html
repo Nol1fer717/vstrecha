@@ -824,6 +824,603 @@
       }
     }
   </style>
+  <style id="interactives">
+    body.has-overlay { overflow: hidden; }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: grid;
+      place-items: center;
+      padding: clamp(12px, 3vw, 34px);
+      background: rgba(4, 6, 10, 0.72);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      animation: overlayIn 200ms ease both;
+    }
+
+    .overlay[hidden] { display: none !important; }
+
+    .overlay__backdrop { position: absolute; inset: 0; }
+
+    .sheet {
+      position: relative;
+      z-index: 1;
+      width: min(560px, 100%);
+      max-height: min(92svh, 900px);
+      overflow-y: auto;
+      padding: clamp(22px, 4vw, 34px);
+      border: 1px solid var(--line);
+      border-radius: clamp(22px, 3vw, 32px);
+      background:
+        radial-gradient(circle at 50% -10%, rgba(82, 101, 148, 0.22), transparent 18rem),
+        linear-gradient(145deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.025));
+      box-shadow:
+        0 40px 120px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(18px);
+      animation: sheetIn 240ms ease both;
+    }
+
+    @keyframes overlayIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes sheetIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .sheet__top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--gold);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+    }
+
+    .kicker::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 0 5px var(--gold-soft), 0 0 16px rgba(229, 196, 139, 0.7);
+    }
+
+    .icon-btn {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .icon-btn:hover { color: var(--ink); }
+    .icon-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+    .sheet__title {
+      margin: 18px 0 6px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: 400;
+      font-size: clamp(32px, 6vw, 46px);
+      line-height: 0.98;
+      letter-spacing: -0.045em;
+    }
+
+    .sheet__title span { color: var(--gold); }
+
+    .sheet__lead {
+      margin: 0 0 20px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .live-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .link-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: color 160ms ease;
+    }
+
+    .link-btn:hover { color: var(--gold); }
+    .link-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; border-radius: 4px; }
+    .link-btn__icon { color: var(--gold); font-size: 12px; }
+
+    /* Calendar */
+    .calendar__grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .calendar-card {
+      position: relative;
+      aspect-ratio: 1 / 0.9;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      font-family: inherit;
+      text-align: left;
+      cursor: pointer;
+      perspective: 900px;
+    }
+
+    .calendar-card:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 16px; }
+
+    .calendar-card__inner {
+      position: absolute;
+      inset: 0;
+      display: block;
+      transform-style: preserve-3d;
+      transition: transform 520ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .calendar-card.is-open .calendar-card__inner { transform: rotateY(180deg); }
+
+    .calendar-card__front,
+    .calendar-card__back {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+    }
+
+    .calendar-card__front {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02));
+    }
+
+    .calendar-card__front::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 80% 20%, rgba(229, 196, 139, 0.14), transparent 55%);
+      pointer-events: none;
+    }
+
+    .calendar-card__num {
+      color: var(--gold);
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: clamp(22px, 5vw, 30px);
+      font-weight: 300;
+      line-height: 1;
+      letter-spacing: -0.04em;
+    }
+
+    .calendar-card__date {
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .calendar-card__lock {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      color: var(--muted);
+      font-size: 12px;
+      opacity: 0.7;
+    }
+
+    .calendar-card.is-locked { cursor: not-allowed; }
+    .calendar-card.is-locked .calendar-card__front { opacity: 0.55; }
+
+    .calendar-card__back {
+      justify-content: center;
+      gap: 6px;
+      transform: rotateY(180deg);
+      border-color: rgba(229, 196, 139, 0.3);
+      background: linear-gradient(145deg, rgba(229, 196, 139, 0.16), rgba(255, 255, 255, 0.03));
+    }
+
+    .calendar-card__back-date {
+      color: var(--gold);
+      font-size: 8px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .calendar-card__text {
+      color: var(--ink);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(12px, 2.8vw, 14px);
+      line-height: 1.3;
+    }
+
+    .calendar-card.is-shake { animation: calendarShake 350ms ease; }
+
+    @keyframes calendarShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+
+    .calendar__hint {
+      min-height: 1.3em;
+      margin: 14px 0 0;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.4;
+      text-align: center;
+    }
+
+    /* Photo booth */
+    .photo-sheet { width: min(500px, 100%); }
+
+    .photo-stage {
+      display: grid;
+      place-items: center;
+      padding: 10px 0 4px;
+    }
+
+    .polaroid {
+      position: relative;
+      width: min(330px, 88%);
+      padding: 10px 10px 42px;
+      border-radius: 3px;
+      background: linear-gradient(160deg, #fbf7ee, #e9e0d0);
+      box-shadow:
+        0 24px 50px rgba(0, 0, 0, 0.5),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.35);
+      transform: rotate(-2.2deg);
+    }
+
+    .polaroid__frame {
+      position: relative;
+      aspect-ratio: 4 / 5;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      border-radius: 1px;
+      background: #0a0e17;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+    }
+
+    .polaroid__frame video,
+    .polaroid__frame img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .polaroid__placeholder {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      color: #b9b1a3;
+      background:
+        radial-gradient(circle at 50% 30%, rgba(229, 196, 139, 0.14), transparent 60%),
+        #10141f;
+      font-size: 12px;
+      line-height: 1.45;
+      text-align: center;
+    }
+
+    .polaroid__placeholder span { max-width: 22ch; }
+
+    .polaroid__caption {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 11px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      color: #2a2722;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 12px;
+      font-style: italic;
+    }
+
+    .polaroid__caption small {
+      color: #6d6458;
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: 8px;
+      font-style: normal;
+      letter-spacing: 0.08em;
+    }
+
+    .tape {
+      position: absolute;
+      top: -9px;
+      left: 50%;
+      width: 74px;
+      height: 18px;
+      background: rgba(229, 196, 139, 0.55);
+      opacity: 0.85;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+      transform: translateX(-50%) rotate(1.5deg);
+    }
+
+    .photo-hint {
+      min-height: 2.8em;
+      margin: 12px 0 0;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.45;
+      text-align: center;
+    }
+
+    .photo-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .photo-actions .action-btn { flex: 1; }
+
+    .action-btn {
+      min-height: 44px;
+      padding: 0 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .action-btn--ghost { color: var(--muted); }
+    .action-btn--ghost:hover { color: var(--ink); border-color: rgba(242, 238, 231, 0.25); }
+    .action-btn--gold {
+      color: #0a0e17;
+      background: var(--gold);
+      border-color: transparent;
+      box-shadow: 0 10px 28px rgba(229, 196, 139, 0.2);
+    }
+    .action-btn--gold:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 14px 34px rgba(229, 196, 139, 0.28);
+    }
+    .action-btn:disabled { opacity: 0.6; cursor: default; transform: none; }
+    .action-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+    .photo-code {
+      display: grid;
+      gap: 8px;
+      margin-top: 10px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .photo-code label {
+      color: var(--gold);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .photo-code__row { display: flex; gap: 8px; }
+
+    .photo-code input {
+      flex: 1;
+      min-width: 0;
+      height: 42px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.25);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 14px;
+    }
+
+    .photo-code input:focus { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+    .photo-code__apply {
+      flex: 0 0 auto;
+      height: 42px;
+      padding: 0 16px;
+      border: 1px solid rgba(229, 196, 139, 0.35);
+      border-radius: 10px;
+      background: rgba(229, 196, 139, 0.1);
+      color: var(--gold);
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .photo-code__message {
+      min-height: 1.2em;
+      margin: 0;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.35;
+    }
+
+    .photo-secondary {
+      display: flex;
+      justify-content: center;
+      margin-top: 12px;
+    }
+
+    /* Gallery */
+    .gallery-sheet { width: min(720px, 100%); }
+
+    .gallery__first {
+      margin: 0 0 14px;
+      color: var(--gold);
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+    }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .gallery-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .gallery-card__media {
+      position: relative;
+      aspect-ratio: 4 / 5;
+      overflow: hidden;
+      background: #0a0e17;
+    }
+
+    .gallery-card__media img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .gallery-card__meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+    }
+
+    .gallery-card__meta strong {
+      color: var(--ink);
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    .gallery-card__delete {
+      padding: 4px;
+      border: 0;
+      background: none;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 10px;
+      cursor: pointer;
+    }
+
+    .gallery-card__delete:hover { color: #e08a7a; }
+
+    .gallery-empty {
+      margin: 18px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+      text-align: center;
+    }
+
+    .gallery-loading {
+      grid-column: 1 / -1;
+      margin: 20px 0;
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+    }
+
+    .final__actions { flex-wrap: wrap; gap: 12px; }
+
+    .final__next--gold {
+      color: #0a0e17;
+      background: var(--gold);
+      border-color: transparent;
+      box-shadow: 0 12px 34px rgba(229, 196, 139, 0.22);
+    }
+
+    .final__next--gold:hover {
+      color: #0a0e17;
+      background: var(--gold);
+      box-shadow: 0 16px 40px rgba(229, 196, 139, 0.3);
+    }
+
+    @media (min-width: 620px) {
+      .gallery-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 620px) {
+      .overlay { padding: 0; place-items: stretch; }
+      .sheet {
+        width: 100%;
+        max-height: none;
+        min-height: 100svh;
+        border: 0;
+        border-radius: 0;
+        padding: 22px 18px;
+      }
+      .calendar__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .photo-sheet { width: 100%; }
+      .gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
 </head>
 <body>
   <div class="sky" aria-hidden="true">
@@ -884,6 +1481,12 @@
           <span><span data-progress-label>0%</span> пути</span>
         </p>
 
+        <div class="live-links">
+          <button class="link-btn" type="button" data-calendar-open>
+            <span class="link-btn__icon" aria-hidden="true">✦</span> Календарь ожидания
+          </button>
+        </div>
+
         <div class="meeting">
           <div class="expectation" role="img" aria-label="Ожидание встречи — 100 процентов">
             <div class="expectation__top">
@@ -926,6 +1529,10 @@
         </div>
 
         <div class="final__actions">
+          <button class="final__next final__next--gold" type="button" data-photo-open>
+            <span>Фото-будка</span>
+            <span class="final__next-arrow" aria-hidden="true">◉</span>
+          </button>
           <button class="final__next" type="button" data-plan-open>
             <span>А что дальше?</span>
             <span class="final__next-arrow" aria-hidden="true">→</span>
@@ -988,6 +1595,89 @@
       <p class="sr-only" data-sr-status aria-live="polite"></p>
     </section>
   </main>
+
+  <div class="overlay" data-calendar-overlay hidden>
+    <div class="overlay__backdrop" data-overlay-close></div>
+    <section class="sheet" role="dialog" aria-modal="true" aria-labelledby="calendar-title">
+      <div class="sheet__top">
+        <span class="kicker">Календарь ожидания</span>
+        <button class="icon-btn" type="button" data-overlay-close aria-label="Закрыть">×</button>
+      </div>
+      <h2 class="sheet__title" id="calendar-title">12 дней <span>до встречи</span></h2>
+      <p class="sheet__lead">Каждый день открывается одно окошко. Заглядывай сюда до встречи.</p>
+      <div class="calendar__grid" data-calendar-grid></div>
+      <p class="calendar__hint" data-calendar-hint aria-live="polite"></p>
+    </section>
+  </div>
+
+  <div class="overlay" data-photo-overlay hidden>
+    <div class="overlay__backdrop" data-overlay-close></div>
+    <section class="sheet photo-sheet" role="dialog" aria-modal="true" aria-labelledby="photo-title">
+      <div class="sheet__top">
+        <span class="kicker">Фото-будка</span>
+        <button class="icon-btn" type="button" data-overlay-close aria-label="Закрыть">×</button>
+      </div>
+      <h2 class="sheet__title" id="photo-title">Кадр <span>со встречи</span></h2>
+      <div class="photo-stage">
+        <div class="polaroid">
+          <span class="tape" aria-hidden="true"></span>
+          <div class="polaroid__frame">
+            <video data-photo-video autoplay playsinline muted hidden></video>
+            <img data-photo-preview alt="Фото со встречи" hidden>
+            <div class="polaroid__placeholder" data-photo-placeholder>
+              <span>Нажми «Снять», чтобы сделать фото</span>
+            </div>
+            <input class="sr-only" type="file" accept="image/*" capture="user" data-photo-file tabindex="-1" aria-hidden="true">
+          </div>
+          <div class="polaroid__caption">
+            <span data-photo-time>Встретились в 06:00</span>
+            <small data-photo-date>01.01.2027</small>
+          </div>
+        </div>
+      </div>
+      <p class="photo-hint" data-photo-hint aria-live="polite"></p>
+      <div class="photo-actions">
+        <button class="action-btn action-btn--gold" type="button" data-photo-capture>Снять</button>
+        <button class="action-btn action-btn--ghost" type="button" data-photo-retake hidden>↺ Переснять</button>
+        <button class="action-btn action-btn--gold" type="button" data-photo-save hidden>Сохранить</button>
+      </div>
+      <div class="photo-code" data-photo-code-wrap hidden>
+        <label for="photo-code-input">Код для галереи</label>
+        <div class="photo-code__row">
+          <input id="photo-code-input" data-photo-code type="password" autocomplete="off" inputmode="text" placeholder="Секретный код">
+          <button class="photo-code__apply" type="button" data-photo-code-apply>OK</button>
+        </div>
+        <p class="photo-code__message" data-photo-code-message aria-live="polite"></p>
+      </div>
+      <div class="photo-secondary">
+        <button class="link-btn" type="button" data-gallery-open>
+          <span class="link-btn__icon" aria-hidden="true">▦</span> Галерея
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <div class="overlay" data-gallery-overlay hidden>
+    <div class="overlay__backdrop" data-overlay-close></div>
+    <section class="sheet gallery-sheet" role="dialog" aria-modal="true" aria-labelledby="gallery-title">
+      <div class="sheet__top">
+        <span class="kicker">Галерея</span>
+        <button class="icon-btn" type="button" data-overlay-close aria-label="Закрыть">×</button>
+      </div>
+      <h2 class="sheet__title" id="gallery-title">Наши <span>кадры</span></h2>
+      <p class="gallery__first" data-gallery-first hidden></p>
+      <div class="photo-code" data-gallery-code-wrap hidden>
+        <label for="gallery-code-input">Код галереи</label>
+        <div class="photo-code__row">
+          <input id="gallery-code-input" data-gallery-code type="password" autocomplete="off" inputmode="text" placeholder="Секретный код">
+          <button class="photo-code__apply" type="button" data-gallery-code-apply>Открыть</button>
+        </div>
+        <p class="photo-code__message" data-gallery-code-message aria-live="polite"></p>
+      </div>
+      <div class="gallery-grid" data-gallery-grid></div>
+      <p class="gallery-empty" data-gallery-empty hidden>Пока нет фото. Самое время сделать первое.</p>
+    </section>
+  </div>
 
   <script src="config.js"></script>
   <script src="countdown.js"></script>

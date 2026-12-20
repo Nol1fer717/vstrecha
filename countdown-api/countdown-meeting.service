@@ -10,6 +10,9 @@ WorkingDirectory=/opt/countdown-api
 ExecStart=/usr/bin/python3 /opt/countdown-api/meeting_api.py
 Environment=MEETING_STORE=/var/lib/countdown/meeting.json
 Environment=TARGET_ISO=2027-01-01T06:00:00+03:00
+Environment=PHOTO_DIR=/var/lib/countdown/photos
+Environment=PHOTO_DB=/var/lib/countdown/photos.db
+EnvironmentFile=-/etc/countdown/photo.env
 Restart=always
 RestartSec=2
 NoNewPrivileges=true

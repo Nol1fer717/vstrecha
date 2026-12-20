@@ -273,6 +273,33 @@ tail -n 50 /var/log/nginx/access.log
 
 На `201.8.90.176` порты `443/tcp`, `443/udp`, `8443/udp`, `9443/udp` заняты VPN. Сайт там слушает только `80/tcp`; HTTPS на нём не настраиваем.
 
+## Интерактивы: календарь и фото-будка
+
+### Календарь ожидания
+
+- Контент: `countdown/config.js` → `calendar[]` (12 дверей: 21–31 декабря + 1 января).
+- Окошки открываются по серверному времени; последняя дверь — в `2027-01-01T06:00:00+03:00`.
+- Preview на stage: `http://201.8.90.176/?preview=calendar&calendar=all` (все двери открыты для просмотра).
+- Обычный вход: `http://201.8.90.176/` → кнопка «Календарь ожидания».
+
+### Фото-будка и галерея
+
+- Кнопка «Фото-будка» на финальном экране (после «Встретились»); выбран вариант «Полароид».
+- На HTTPS камера открывается через `getUserMedia`; на HTTP (stage) — нативный выбор фото через `capture="user"`.
+- «Переснять» доступно до сохранения; загрузка идёт только по кнопке «Сохранить» и требует код галереи.
+- API:
+  - `GET /api/photos` — список фото и `first_shot`;
+  - `POST /api/photos` — сохранить фото (JSON data URL, JPEG/PNG, до 4 МБ);
+  - `GET /api/photos/<id>` — файл фото;
+  - `DELETE /api/photos/<id>` — удалить фото;
+  - все запросы требуют заголовок `X-Photo-Code`.
+- Хранилище: SQLite `/var/lib/countdown/photos.db` + файлы `/var/lib/countdown/photos/`.
+- `first_shot_epoch` / `first_shot_at` фиксируются сервером **один раз** при сохранении первого фото (МСК, `+03:00`) и дальше не меняются. Подпись на полароиде и в галерее берёт именно это время; у каждого фото также хранится свой `created_at`.
+- Секретный код: `/etc/countdown/photo.env` (`PHOTO_CODE=...`), `chmod 600`; в git не хранится. В unit только `EnvironmentFile=-/etc/countdown/photo.env`.
+- Nginx: `client_max_body_size 8m;` и проксирование `location ^~ /api/`.
+- Preview на stage: `http://201.8.90.176/?preview=photo`, `?preview=final`, `?preview=gallery`.
+- Код для stage выдаётся отдельно; для production код нужно задать в `/etc/countdown/photo.env` на новом VPS при деплое.
+
 ## Локальные превью
 
 - `countdown/iphone-preview.html`
