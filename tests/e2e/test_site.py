@@ -160,6 +160,28 @@ def test_photo_save_first_shot_and_gallery(page, live_server, test_png):
     gallery.locator("[data-gallery-empty]").wait_for(state="visible")
 
 
+def test_stage_tools_reset_and_restore(page, live_server):
+    page.goto(live_server + "/")
+    page.locator("[data-stage-tools]").wait_for(state="visible")
+    assert page.locator("[data-meeting-button]").is_disabled()
+
+    page.locator("[data-stage-reset]").click()
+    page.wait_for_function(
+        "() => { const b = document.querySelector('[data-meeting-button]'); return !!b && !b.disabled; }"
+    )
+    assert page.locator('[data-unit="seconds"]').inner_text().strip() == "00"
+
+    page.locator("[data-meeting-button]").click()
+    page.locator("[data-arrived]").wait_for(state="visible")
+    page.locator("[data-meeting-actual]").wait_for(state="visible")
+
+    page.locator("[data-stage-restore]").click()
+    page.wait_for_function(
+        "() => { const s = document.querySelector('[data-stage-status]'); const b = document.querySelector('[data-meeting-button]'); return !!s && s.innerText.toLowerCase().includes('обычный') && !!b && b.disabled; }"
+    )
+    assert "обычный" in page.locator("[data-stage-status]").inner_text().lower()
+
+
 @pytest.mark.parametrize("width,height", [(390, 844), (412, 915)])
 def test_mobile_layout(page, live_server, width, height):
     page.set_viewport_size({"width": width, "height": height})

@@ -1432,6 +1432,52 @@
       box-shadow: 0 16px 40px rgba(229, 196, 139, 0.3);
     }
 
+    .stage-tools {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px 10px;
+      margin-top: 18px;
+      padding-top: 12px;
+      border-top: 1px dashed rgba(242, 238, 231, 0.1);
+    }
+
+    .stage-tools__label {
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .stage-tools__btn {
+      min-height: 30px;
+      padding: 0 12px;
+      border: 1px solid rgba(229, 196, 139, 0.28);
+      border-radius: 999px;
+      background: rgba(229, 196, 139, 0.06);
+      color: var(--gold);
+      font-family: inherit;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .stage-tools__btn:hover { background: rgba(229, 196, 139, 0.14); }
+    .stage-tools__btn:disabled { opacity: 0.45; cursor: default; }
+    .stage-tools__btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+    .stage-tools__status {
+      flex-basis: 100%;
+      color: var(--muted);
+      font-size: 9px;
+      letter-spacing: 0.08em;
+      text-align: center;
+    }
+
     @media (min-width: 620px) {
       .gallery-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
@@ -1622,6 +1668,13 @@
 
         <p class="plan__note">План можно менять по настроению.</p>
       </section>
+
+      <div class="stage-tools" data-stage-tools hidden>
+        <span class="stage-tools__label">Stage-тест</span>
+        <button class="stage-tools__btn" type="button" data-stage-reset>Сбросить таймер</button>
+        <button class="stage-tools__btn" type="button" data-stage-restore>Вернуть таймер</button>
+        <span class="stage-tools__status" data-stage-status></span>
+      </div>
 
       <p class="sr-only" data-sr-status aria-live="polite"></p>
     </section>

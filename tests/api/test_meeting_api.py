@@ -179,3 +179,29 @@ def test_photo_size_limit(api_factory):
     )
     assert status == 413
     assert json_body(raw)["error"] == "too_large"
+
+
+def test_stage_reset_disabled_by_default(api_factory):
+    base = api_factory()
+    status, raw = http_request(base, "/api/stage/reset-meeting", method="POST")
+    assert status == 404
+    assert json_body(raw)["error"] == "not_found"
+
+
+def test_stage_reset_clears_meeting(api_factory):
+    base = api_factory(
+        {
+            "TARGET_ISO": "2020-01-01T00:00:00+03:00",
+            "ALLOW_EARLY": "1",
+            "STAGE_RESET_ENABLED": "1",
+        }
+    )
+    status, raw = http_request(base, "/api/meeting", method="POST")
+    assert status == 201
+    assert json_body(raw)["epoch"] > 0
+    status, raw = http_request(base, "/api/stage/reset-meeting", method="POST")
+    assert status == 200
+    assert json_body(raw)["ok"] is True
+    status, raw = http_request(base, "/api/meeting")
+    assert status == 200
+    assert json_body(raw) == {"epoch": None}

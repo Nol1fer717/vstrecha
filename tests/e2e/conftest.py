@@ -118,7 +118,7 @@ class TestSiteHandler(BaseHTTPRequestHandler):
 
 @pytest.fixture
 def live_server(api_factory):
-    api_base = api_factory()
+    api_base = api_factory({"ALLOW_EARLY": "1", "STAGE_RESET_ENABLED": "1"})
     port = free_port()
     handler = type(
         "LiveSiteHandler",

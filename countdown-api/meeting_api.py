@@ -28,6 +28,7 @@ PORT = int(os.environ.get("PORT", "8090"))
 STORE_PATH = os.environ.get("MEETING_STORE", "/var/lib/countdown/meeting.json")
 TARGET_ISO = os.environ.get("TARGET_ISO", "2027-01-01T06:00:00+03:00")
 ALLOW_EARLY = os.environ.get("ALLOW_EARLY", "0") == "1"
+STAGE_RESET_ENABLED = os.environ.get("STAGE_RESET_ENABLED", "0") == "1"
 
 PHOTO_DIR = os.environ.get("PHOTO_DIR", "/var/lib/countdown/photos")
 PHOTO_DB = os.environ.get("PHOTO_DB", "/var/lib/countdown/photos.db")
@@ -242,6 +243,23 @@ class MeetingHandler(BaseHTTPRequestHandler):
             stored = write_store(now)
         self.send_json(201, stored)
 
+    def handle_stage_reset(self):
+        if not STAGE_RESET_ENABLED:
+            self.send_json(404, {"error": "not_found"})
+            return
+        removed = False
+        with LOCK:
+            for candidate in (STORE_PATH, STORE_PATH + ".tmp"):
+                try:
+                    os.remove(candidate)
+                    removed = True
+                except FileNotFoundError:
+                    pass
+                except OSError:
+                    self.send_json(500, {"error": "storage_error"})
+                    return
+        self.send_json(200, {"ok": True, "reset": removed})
+
     def handle_photos_list(self):
         if not self.check_photo_code():
             return
@@ -440,6 +458,8 @@ class MeetingHandler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         if path == "/api/meeting":
             self.handle_meeting_post()
+        elif path == "/api/stage/reset-meeting":
+            self.handle_stage_reset()
         elif path == "/api/photos":
             self.handle_photo_upload()
         else:

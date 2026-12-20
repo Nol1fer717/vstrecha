@@ -27,6 +27,8 @@
 
   var PHOTO_CODE_KEY = "countdownPhotoCode";
   var CALENDAR_STORAGE_KEY = "countdownCalendarOpened";
+  var STAGE_TIMER_KEY = "countdownStageTimer";
+  var stageOverrideNowMs = null;
   var firstShotEpoch = null;
   var firstShotIso = null;
   var previewAllowed = false;
@@ -45,11 +47,18 @@
   var activeOverlay = null;
   var previousFocus = null;
 
-  function nowDate() {
+  function realNowDate() {
     if (serverAnchorMs !== null && perfAnchorMs !== null) {
       return new Date(serverAnchorMs + (window.performance.now() - perfAnchorMs));
     }
     return new Date(Date.now() + fallbackOffsetMs);
+  }
+
+  function nowDate() {
+    if (stageOverrideNowMs !== null) {
+      return new Date(stageOverrideNowMs);
+    }
+    return realNowDate();
   }
 
   function syncServerTime() {
@@ -298,7 +307,7 @@
   function onMeetingClick() {
     var button = document.querySelector("[data-meeting-button]");
     if (!button || button.disabled) return;
-    var clickedAt = nowDate();
+    var clickedAt = realNowDate();
     saveMeetingTime(clickedAt);
     button.disabled = true;
     button.setAttribute("aria-disabled", "true");
@@ -360,6 +369,10 @@
     try { window.localStorage.setItem(key, value); } catch (e) {}
   }
 
+  function localRemove(key) {
+    try { window.localStorage.removeItem(key); } catch (e) {}
+  }
+
   function formatPhotoDate(epoch) {
     var date = new Date(epoch !== undefined ? epoch * 1000 : target.getTime());
     try {
@@ -378,7 +391,7 @@
     if (firstShotEpoch !== null && isFinite(firstShotEpoch)) {
       return "Встретились в " + formatMeetingTime(firstShotEpoch);
     }
-    var now = nowDate();
+    var now = realNowDate();
     if (now.getTime() >= target.getTime()) {
       return "Встретились в " + formatMeetingTime(now.getTime() / 1000);
     }
@@ -1105,6 +1118,50 @@
     });
   }
 
+  function stageBaseUrl() {
+    return window.location.protocol + "//" + window.location.host + window.location.pathname;
+  }
+
+  function resetStageMeeting(done) {
+    if (typeof window.fetch !== "function" ||
+        (window.location.protocol !== "http:" && window.location.protocol !== "https:")) {
+      done();
+      return;
+    }
+    window.fetch("/api/stage/reset-meeting", { method: "POST", cache: "no-store" })
+      .then(function () { done(); })
+      .catch(function () { done(); });
+  }
+
+  function setupStageTools() {
+    var tools = document.querySelector("[data-stage-tools]");
+    if (!tools) return;
+    tools.hidden = false;
+    var status = tools.querySelector("[data-stage-status]");
+    if (status) {
+      status.textContent = stageOverrideNowMs !== null ? "Таймер сброшен (тест)" : "Таймер обычный";
+    }
+    var resetBtn = tools.querySelector("[data-stage-reset]");
+    var restoreBtn = tools.querySelector("[data-stage-restore]");
+    if (resetBtn) {
+      resetBtn.disabled = stageOverrideNowMs !== null;
+      resetBtn.addEventListener("click", function () {
+        resetStageMeeting(function () {
+          localSet(STAGE_TIMER_KEY, "arrived");
+          window.location.href = stageBaseUrl();
+        });
+      });
+    }
+    if (restoreBtn) {
+      restoreBtn.addEventListener("click", function () {
+        resetStageMeeting(function () {
+          localRemove(STAGE_TIMER_KEY);
+          window.location.href = stageBaseUrl();
+        });
+      });
+    }
+  }
+
   function setStaticText() {
     setText("[data-config-title]", config.title || "До встречи");
     setText("[data-config-subtitle]", config.subtitle || "Скоро");
@@ -1171,6 +1228,18 @@
       document.querySelectorAll("[data-calendar-open]").forEach(function (node) {
         node.hidden = true;
       });
+    }
+
+    var stageToolsAllowed = window.location.protocol === "file:" ||
+      window.location.protocol === "oc-preview:" ||
+      window.location.hostname === "localhost" ||
+      window.location.hostname === "127.0.0.1" ||
+      window.location.hostname === "201.8.90.176";
+    if (stageToolsAllowed) {
+      if (localGet(STAGE_TIMER_KEY) === "arrived") {
+        stageOverrideNowMs = target.getTime() + 1000;
+      }
+      setupStageTools();
     }
 
     var button = document.querySelector("[data-meeting-button]");
@@ -1259,11 +1328,7 @@
     }
 
     var params = new URLSearchParams(window.location.search);
-    var isLocalPreview = window.location.protocol === "file:" ||
-      window.location.protocol === "oc-preview:" ||
-      window.location.hostname === "localhost" ||
-      window.location.hostname === "127.0.0.1";
-    previewAllowed = isLocalPreview || window.location.hostname === "201.8.90.176";
+    previewAllowed = stageToolsAllowed;
     calendarForceOpen = previewAllowed && params.get("calendar") === "all";
     var preview = previewAllowed ? params.get("preview") : null;
     if (preview) {

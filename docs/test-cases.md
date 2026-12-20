@@ -63,6 +63,15 @@ updated: 2026-12-20
 | `TC-API-002` | Галерея выключена | Сервер с пустым `PHOTO_CODE` | `503`, `photo_gallery_disabled` | `test_photos_disabled_without_configured_code` |
 | `TC-API-003` | CRUD фото | Загрузить, получить список, скачать, удалить | `201 → 200 → 200 (байты) → 200 (deleted) → 404` | `test_photo_upload_list_fetch_delete` |
 
+## Stage-тест таймера
+
+| ID | Что проверяем | Шаги | Ожидаемый результат | Автотест |
+|---|---|---|---|---|
+| `TC-STAGE-001` | Сброс таймера на stage | Нажать «Сбросить таймер» в блоке Stage-тест | Таймер на нулях, кнопка «Встретились» активна | `tests/e2e/test_site.py::test_stage_tools_reset_and_restore` |
+| `TC-STAGE-002` | Возврат таймера | После теста нажать «Вернуть таймер» | Обычный отсчёт, кнопка снова disabled, запись встречи очищена | `test_stage_tools_reset_and_restore` |
+| `TC-STAGE-003` | Сброс выключен без env | `POST /api/stage/reset-meeting` без `STAGE_RESET_ENABLED` | `404` | `tests/api/test_meeting_api.py::test_stage_reset_disabled_by_default` |
+| `TC-STAGE-004` | Сброс очищает встречу | С `STAGE_RESET_ENABLED=1`: POST meeting → POST reset → GET meeting | `200`, затем `{"epoch": null}` | `test_stage_reset_clears_meeting` |
+
 ## Мобильная вёрстка
 
 | ID | Что проверяем | Шаги | Ожидаемый результат | Автотест |
