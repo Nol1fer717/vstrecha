@@ -57,13 +57,13 @@ updated: 2026-12-13
 Локально (новый VPS):
 
 ```powershell
-scp -r "C:\Users\yura\Documents\VPN_server_kit_for_friend\countdown\*" root@143.246.41.175:/var/www/countdown/
+scp -r "C:\Users\yura\Documents\Сайт\countdown\*" root@143.246.41.175:/var/www/countdown/
 ```
 
 Старый VPN-сервер (только если нужно оставить его как зеркало):
 
 ```powershell
-scp -r "C:\Users\yura\Documents\VPN_server_kit_for_friend\countdown\*" root@201.8.90.176:/var/www/countdown/
+scp -r "C:\Users\yura\Documents\Сайт\countdown\*" root@201.8.90.176:/var/www/countdown/
 ```
 
 На сервере:

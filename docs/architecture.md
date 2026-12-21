@@ -38,7 +38,7 @@ flowchart LR
 | systemd | `countdown-meeting.service` | Держит API запущенным |
 | JSON-хранилище | `/var/lib/countdown/meeting.json` | Одна запись: epoch + UTC ISO |
 | Let's Encrypt / certbot | `/etc/letsencrypt`, `/var/www/certbot` | HTTPS-сертификат origin и автопродление |
-| Obsidian docs | `Projects/countdown-to-meeting/Docs` | Эта документация |
+| Obsidian docs | `Projects/сайт/Docs` | Эта документация |
 
 ## Поток данных
 

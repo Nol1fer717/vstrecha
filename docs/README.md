@@ -65,6 +65,7 @@ status: active
 
 ## Связанные заметки
 
-- Project hub: [[Projects/countdown-to-meeting/Project|Countdown to Meeting]]
-- Исходники: `C:\Users\yura\Documents\VPN_server_kit_for_friend\countdown`
-- API: `C:\Users\yura\Documents\VPN_server_kit_for_friend\countdown-api`
+- Project hub: [[Projects/сайт/Project|Сайт]]
+- Репозиторий: `C:\Users\yura\Documents\Сайт`
+- Исходники: `C:\Users\yura\Documents\Сайт\countdown`
+- API: `C:\Users\yura\Documents\Сайт\countdown-api`

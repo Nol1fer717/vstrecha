@@ -3,9 +3,9 @@
 This repository is registered in the Obsidian vault:
 
 - Vault: `C:\Users\yura\Documents\Yura`
-- Project hub: `Projects/countdown-to-meeting/Project.md`
-- Tasks: `.scratch/` is a junction to `Projects/countdown-to-meeting/Tasks`
-- Docs: `docs/` is linked to `Projects/countdown-to-meeting/Docs`
+- Project hub: `Projects/сайт/Project.md`
+- Tasks: `.scratch/` is a junction to `Projects/сайт/Tasks`
+- Docs: `docs/` is linked to `Projects/сайт/Docs`
 
 ## How to work with tasks
 
@@ -25,6 +25,6 @@ expect. The files physically live in the vault, so they appear in Obsidian immed
 
 ## Status vocabulary
 
-Project status lives in `Projects/countdown-to-meeting/Project.md` frontmatter: `idea`, `active`,
+Project status lives in `Projects/сайт/Project.md` frontmatter: `idea`, `active`,
 `paused`, `done`, `archived`. Change it in the note or drag the card on
 `Projects.base`.
