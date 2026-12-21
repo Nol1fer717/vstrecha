@@ -23,6 +23,7 @@ updated: 2026-12-13
 │  ├─ v4-postcard.html            # альтернативный эскиз
 │  ├─ base.css                    # reset, sr-only, reduced motion
 │  ├─ config.js                   # дата, тексты, подписи
+│  ├─ year-results.js             # данные «Итогов года» (Valorant)
 │  ├─ countdown.js                # вся логика
 │  ├─ assets/final.mp4            # видео на финале
 │  ├─ iphone-preview.html         # локальное превью, не деплоится
@@ -101,6 +102,13 @@ updated: 2026-12-13
   - скрывает финал, показывает план
   - фокус на заголовок плана
   - `Esc` возвращает назад
+- `showResults()` / `hideResults()`:
+  - `body.has-results`
+  - строит 7 слайдов из `window.YEAR_RESULTS` (`countdown/year-results.js`)
+  - скрывает финал, показывает свайп-историю
+  - `goResultsSlide()` / `syncResultsIndexFromScroll()` — навигация стрелками, точками и свайпом
+  - `Esc` и «← на финал» возвращают на финал
+  - переход на план с последнего слайда возвращает в итоги
 
 ### Время нажатия
 
@@ -131,6 +139,7 @@ updated: 2026-12-13
 ```text
 v2-midnight.html?preview=ready
 v2-midnight.html?preview=final
+v2-midnight.html?preview=results
 v2-midnight.html?preview=plan
 ```
 
@@ -144,6 +153,7 @@ v2-midnight.html?preview=plan
 - `.panel` — стеклянная панель.
 - `.live` — отсчёт и промежуточный экран.
 - `.final` — финал.
+- `.story-results` — полноэкранная свайп-история «Итогов года».
 - `.plan` — план на Москву.
 
 ### Классы состояний
@@ -154,6 +164,7 @@ v2-midnight.html?preview=plan
 | `.is-completing` | Держит кнопку золотой, пока путь добивается до 100% |
 | `.is-here` | Показывает финал |
 | `.is-plan` | Показывает план, меняет выравнивание страницы |
+| `.has-results` | Блокирует прокрутку страницы, пока открыты «Итоги года» |
 
 ### Мобильная вёрстка
 

@@ -52,6 +52,12 @@
   var galleryUrls = [];
   var activeOverlay = null;
   var previousFocus = null;
+  var resultsOpen = false;
+  var resultsIndex = 0;
+  var resultsSlides = [];
+  var resultsBuilt = false;
+  var planReturnToResults = false;
+  var resultsScrollRaf = null;
 
   function realNowDate() {
     if (serverAnchorMs !== null && perfAnchorMs !== null) {
@@ -237,6 +243,12 @@
     document.querySelectorAll("[data-countdown]").forEach(function (node) {
       node.setAttribute("hidden", "");
     });
+    resultsOpen = false;
+    planReturnToResults = false;
+    document.body.classList.remove("has-results");
+    document.querySelectorAll("[data-results]").forEach(function (node) {
+      node.setAttribute("hidden", "");
+    });
     document.querySelectorAll("[data-plan]").forEach(function (node) {
       node.setAttribute("hidden", "");
     });
@@ -258,7 +270,15 @@
     }
   }
 
-  function showPlan() {
+  function showPlan(fromResults) {
+    if (resultsOpen) {
+      resultsOpen = false;
+      document.body.classList.remove("has-results");
+      document.querySelectorAll("[data-results]").forEach(function (node) {
+        node.setAttribute("hidden", "");
+      });
+    }
+    planReturnToResults = !!fromResults;
     document.body.classList.add("is-plan");
     document.querySelectorAll("[data-arrived]").forEach(function (node) {
       node.setAttribute("hidden", "");
@@ -279,6 +299,7 @@
   }
 
   function hidePlan() {
+    planReturnToResults = false;
     document.body.classList.remove("is-plan");
     document.querySelectorAll("[data-plan]").forEach(function (node) {
       node.setAttribute("hidden", "");
@@ -295,6 +316,292 @@
       } catch (error) {
         heading.focus();
       }
+    }
+  }
+
+  // ----- Year results (swipe story) --------------------------------------
+
+  function resultsMatchesLabel(value) {
+    return value + " " + plural(value, ["матч", "матча", "матчей"]);
+  }
+
+  function resultsKdaLabel(value) {
+    var number = Number(value);
+    if (!isFinite(number)) return "—";
+    return number.toFixed(2);
+  }
+
+  function resultsWinrateLabel(value) {
+    var number = Number(value);
+    if (!isFinite(number)) return "—";
+    return Math.round(number) + "%";
+  }
+
+  function buildResultsSlides() {
+    if (resultsBuilt) return resultsSlides.length > 0;
+    resultsBuilt = true;
+
+    var data = window.YEAR_RESULTS;
+    var chapter = data && data.chapter;
+    var track = document.querySelector("[data-results-track]");
+    var dots = document.querySelector("[data-results-dots]");
+    if (!track || !dots || !chapter) return false;
+
+    var total = Number(chapter.totalMatches) || 0;
+    var score = chapter.score || {};
+    var wins = Number(score.wins) || 0;
+    var losses = Number(score.losses) || 0;
+    var draws = Number(score.draws) || 0;
+    var decided = wins + losses;
+    var winrate = decided > 0 ? (wins / decided) * 100 : 0;
+    var scoreTotal = wins + losses + draws || 1;
+    var year = data.year || "";
+    var dataDate = data.dataDate || "";
+    var players = Array.isArray(chapter.players) ? chapter.players.slice() : [];
+    if (!players.length && Array.isArray(chapter.agents)) {
+      players = [
+        { name: "Юра", agents: chapter.agents.yura || [] },
+        { name: "Карина", agents: chapter.agents.karina || [] }
+      ];
+    }
+
+    var slidesHtml = [];
+
+    slidesHtml.push(
+      '<article class="yr-slide" aria-label="Итоги года">' +
+        '<p class="yr-kicker">' + escapeHtml(chapter.kicker || "Глава 01 · Valorant") + '</p>' +
+        '<h2 class="yr-title" tabindex="-1">Итоги <em>года</em></h2>' +
+        '<p class="yr-label">' + resultsMatchesLabel(total) + ' в одной команде — Юра и Карина</p>' +
+        '<p class="yr-sub">' + escapeHtml(year) + ' · данные на ' + escapeHtml(dataDate) + '</p>' +
+        '<p class="yr-hint">свайпни влево →</p>' +
+      '</article>'
+    );
+
+    slidesHtml.push(
+      '<article class="yr-slide" aria-label="' + resultsMatchesLabel(total) + ' вместе">' +
+        '<div class="yr-big">' + total + '</div>' +
+        '<p class="yr-label">матчей в одной команде за ' + escapeHtml(year) + ' год</p>' +
+        '<p class="yr-sub">Юра + Карина</p>' +
+      '</article>'
+    );
+
+    slidesHtml.push(
+      '<article class="yr-slide" aria-label="Счёт совместных игр">' +
+        '<p class="yr-kicker">Счёт совместных игр</p>' +
+        '<div class="yr-big yr-big--score">' + Math.round(winrate) + '%</div>' +
+        '<p class="yr-label">побед</p>' +
+        '<div class="yr-result">' +
+          '<div class="yr-bar" aria-hidden="true">' +
+            '<span class="yr-bar__w" style="width:' + (wins / scoreTotal * 100).toFixed(3) + '%"></span>' +
+            '<span class="yr-bar__l" style="width:' + (losses / scoreTotal * 100).toFixed(3) + '%"></span>' +
+            '<span class="yr-bar__d" style="width:' + (draws / scoreTotal * 100).toFixed(3) + '%"></span>' +
+          '</div>' +
+          '<div class="yr-legend">' +
+            '<span><strong>' + wins + '</strong> побед</span>' +
+            '<span><strong>' + losses + '</strong> поражений</span>' +
+            '<span><strong>' + draws + '</strong> ничьих</span>' +
+          '</div>' +
+        '</div>' +
+      '</article>'
+    );
+
+    var acts = Array.isArray(chapter.acts) ? chapter.acts : [];
+    var actsMax = acts.reduce(function (acc, act) {
+      return Math.max(acc, Number(act.matches) || 0);
+    }, 0) || 1;
+    var actsHtml = acts.map(function (act) {
+      var matches = Number(act.matches) || 0;
+      var height = Math.max(8, Math.round((matches / actsMax) * 130));
+      return '<div class="yr-act">' +
+        '<span class="yr-act__value">' + matches + '</span>' +
+        '<div class="yr-act__bar" style="height:' + height + 'px"></div>' +
+        '<span class="yr-act__id">' + escapeHtml(act.id || "") + '</span>' +
+        '<span class="yr-act__label">' + escapeHtml(act.label || "") + '</span>' +
+        '</div>';
+    }).join("");
+
+    slidesHtml.push(
+      '<article class="yr-slide" aria-label="Матчи по актам">' +
+        '<p class="yr-kicker">По актам ' + escapeHtml(year) + '</p>' +
+        '<h3 class="yr-title yr-title--sm">От A1 до A6</h3>' +
+        '<div class="yr-acts">' + actsHtml + '</div>' +
+        '<p class="yr-sub">матчей вместе в каждом акте</p>' +
+      '</article>'
+    );
+
+    players.forEach(function (player) {
+      var agents = (Array.isArray(player.agents) ? player.agents.slice() : []).sort(function (a, b) {
+        return (Number(b.matches) || 0) - (Number(a.matches) || 0);
+      });
+      var top = agents.slice(0, 3).map(function (row, index) {
+        var matches = Number(row.matches) || 0;
+        return '<li class="yr-top-agent">' +
+          '<span class="yr-rank">' + (index + 1) + '</span>' +
+          '<div><span class="yr-top-agent__name">' + escapeHtml(row.name || "") + '</span>' +
+          '<span class="yr-top-agent__games">' + resultsMatchesLabel(matches) + '</span></div>' +
+          '<div class="yr-top-agent__stats"><strong>' + resultsKdaLabel(row.kda) + ' KDA</strong>' +
+          '<span>' + resultsWinrateLabel(row.winrate) + ' побед</span></div>' +
+          '</li>';
+      }).join("");
+      var rows = agents.map(function (row) {
+        return '<tr><td>' + escapeHtml(row.name || "") + '</td>' +
+          '<td>' + (Number(row.matches) || 0) + '</td>' +
+          '<td>' + resultsKdaLabel(row.kda) + '</td>' +
+          '<td>' + resultsWinrateLabel(row.winrate) + '</td></tr>';
+      }).join("");
+
+      slidesHtml.push(
+        '<article class="yr-slide" aria-label="Персонажи: ' + escapeHtml(player.name || "") + '">' +
+          '<p class="yr-kicker">' + escapeHtml(player.name || "") + '</p>' +
+          '<h3 class="yr-title yr-title--sm">Топ персонажей</h3>' +
+          '<div class="yr-agents">' +
+            '<ol class="yr-top-list">' + top + '</ol>' +
+            '<table class="yr-agent-table">' +
+              '<thead><tr><th>Персонаж</th><th>Игры</th><th>KDA</th><th>Винрейт</th></tr></thead>' +
+              '<tbody>' + rows + '</tbody>' +
+            '</table>' +
+          '</div>' +
+        '</article>'
+      );
+    });
+
+    slidesHtml.push(
+      '<article class="yr-slide" aria-label="План на Москву">' +
+        '<p class="yr-kicker">Дальше</p>' +
+        '<h2 class="yr-title">Дальше — <em>Москва</em></h2>' +
+        '<p class="yr-label">План на 1–11 января уже ждёт</p>' +
+        '<button class="yr-plan-link" type="button" data-results-plan>А что дальше? <span>План на Москву →</span></button>' +
+        '<p class="yr-sub">данные на ' + escapeHtml(dataDate) + '</p>' +
+      '</article>'
+    );
+
+    track.innerHTML = slidesHtml.join("");
+    resultsSlides = Array.prototype.slice.call(track.querySelectorAll(".yr-slide"));
+
+    dots.innerHTML = resultsSlides.map(function (_, index) {
+      return '<button class="yr-dot" type="button" data-results-dot="' + index +
+        '" aria-label="Слайд ' + (index + 1) + '"></button>';
+    }).join("");
+
+    return resultsSlides.length > 0;
+  }
+
+  function updateResultsUi() {
+    var total = resultsSlides.length;
+    if (!total) return;
+    resultsIndex = Math.max(0, Math.min(total - 1, resultsIndex));
+    setText("[data-results-counter]", (resultsIndex + 1) + " / " + total);
+    document.querySelectorAll("[data-results-dot]").forEach(function (dot) {
+      var active = Number(dot.getAttribute("data-results-dot")) === resultsIndex;
+      dot.classList.toggle("is-active", active);
+      dot.setAttribute("aria-current", active ? "true" : "false");
+    });
+    var prev = document.querySelector("[data-results-prev]");
+    var next = document.querySelector("[data-results-next]");
+    if (prev) prev.disabled = resultsIndex === 0;
+    if (next) next.disabled = resultsIndex === total - 1;
+  }
+
+  function prefersReducedMotion() {
+    return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+
+  function goResultsSlide(index) {
+    var track = document.querySelector("[data-results-track]");
+    if (!track || !resultsSlides.length) return;
+    var clamped = Math.max(0, Math.min(resultsSlides.length - 1, index));
+    resultsIndex = clamped;
+    track.scrollTo({
+      left: clamped * track.clientWidth,
+      behavior: prefersReducedMotion() ? "auto" : "smooth"
+    });
+    updateResultsUi();
+  }
+
+  function syncResultsIndexFromScroll() {
+    var track = document.querySelector("[data-results-track]");
+    if (!track || !resultsSlides.length) return;
+    var width = track.clientWidth || 1;
+    var index = Math.max(0, Math.min(resultsSlides.length - 1, Math.round(track.scrollLeft / width)));
+    if (index !== resultsIndex) {
+      resultsIndex = index;
+      updateResultsUi();
+    }
+  }
+
+  function showResults() {
+    if (!arrived) return;
+    if (!buildResultsSlides()) return;
+    resultsOpen = true;
+    planReturnToResults = false;
+    document.body.classList.remove("is-plan");
+    document.body.classList.add("has-results");
+    document.querySelectorAll("[data-countdown]").forEach(function (node) {
+      node.setAttribute("hidden", "");
+    });
+    document.querySelectorAll("[data-plan]").forEach(function (node) {
+      node.setAttribute("hidden", "");
+    });
+    document.querySelectorAll("[data-arrived]").forEach(function (node) {
+      node.setAttribute("hidden", "");
+    });
+    document.querySelectorAll("[data-results]").forEach(function (node) {
+      node.removeAttribute("hidden");
+    });
+    resultsIndex = 0;
+    updateResultsUi();
+    var track = document.querySelector("[data-results-track]");
+    if (track) {
+      window.requestAnimationFrame(function () {
+        track.scrollLeft = 0;
+        updateResultsUi();
+      });
+    }
+    setText("[data-sr-status]", "Итоги года.");
+    var heading = document.querySelector("[data-results] .yr-title");
+    if (heading) {
+      heading.setAttribute("tabindex", "-1");
+      try {
+        heading.focus({ preventScroll: true });
+      } catch (error) {
+        heading.focus();
+      }
+    }
+  }
+
+  function hideResults(restoreFinal) {
+    resultsOpen = false;
+    planReturnToResults = false;
+    document.body.classList.remove("has-results");
+    document.querySelectorAll("[data-results]").forEach(function (node) {
+      node.setAttribute("hidden", "");
+    });
+    if (restoreFinal === false) return;
+    document.querySelectorAll("[data-arrived]").forEach(function (node) {
+      node.removeAttribute("hidden");
+    });
+    setText("[data-sr-status]", config.arrivedText || "Встретились.");
+    var heading = document.querySelector("[data-arrived] .final__title");
+    if (heading) {
+      heading.setAttribute("tabindex", "-1");
+      try {
+        heading.focus({ preventScroll: true });
+      } catch (error) {
+        heading.focus();
+      }
+    }
+  }
+
+  function closePlanFromBack() {
+    if (planReturnToResults) {
+      planReturnToResults = false;
+      document.body.classList.remove("is-plan");
+      document.querySelectorAll("[data-plan]").forEach(function (node) {
+        node.setAttribute("hidden", "");
+      });
+      showResults();
+    } else {
+      hidePlan();
     }
   }
 
@@ -615,7 +922,7 @@
 
   function normalizeRoute(value) {
     var raw = String(value || "").replace(/^#\/?/, "").toLowerCase();
-    if (raw === "final" || raw === "plan" || raw === "photo" || raw === "gallery" || raw === "calendar") {
+    if (raw === "final" || raw === "plan" || raw === "results" || raw === "photo" || raw === "gallery" || raw === "calendar") {
       return raw;
     }
     return "";
@@ -632,7 +939,8 @@
       if (activeOverlay.matches("[data-calendar-overlay]")) return "calendar";
     }
     if (arrived) {
-      return document.body.classList.contains("is-plan") ? "plan" : "final";
+      if (document.body.classList.contains("is-plan")) return "plan";
+      return resultsOpen ? "results" : "final";
     }
     return "";
   }
@@ -671,7 +979,7 @@
       if (calendarItems.length) return "calendar";
       return arrived ? "final" : "";
     }
-    if (route === "plan" || route === "photo" || route === "gallery") {
+    if (route === "plan" || route === "results" || route === "photo" || route === "gallery") {
       return arrived ? route : "";
     }
     if (route === "final") {
@@ -683,6 +991,7 @@
   function applyTargetRoute(target) {
     if (target === "calendar") {
       if (arrived && document.body.classList.contains("is-plan")) hidePlan();
+      if (resultsOpen) hideResults(false);
       var calendarOverlay = document.querySelector("[data-calendar-overlay]");
       if (calendarOverlay && calendarOverlay.hidden) openCalendar();
       return;
@@ -695,23 +1004,35 @@
     }
     if (target === "plan") {
       if (activeOverlay) hideOverlay(activeOverlay);
+      if (resultsOpen) hideResults(false);
       if (!document.body.classList.contains("is-plan")) showPlan();
+      return;
+    }
+    if (target === "results") {
+      if (activeOverlay) hideOverlay(activeOverlay);
+      if (document.body.classList.contains("is-plan")) hidePlan();
+      if (!resultsOpen) {
+        showResults();
+      }
       return;
     }
     if (target === "photo") {
       if (document.body.classList.contains("is-plan")) hidePlan();
+      if (resultsOpen) hideResults(false);
       if (activeOverlay && activeOverlay.matches("[data-photo-overlay]")) return;
       openPhotoBooth();
       return;
     }
     if (target === "gallery") {
       if (document.body.classList.contains("is-plan")) hidePlan();
+      if (resultsOpen) hideResults(false);
       if (activeOverlay && activeOverlay.matches("[data-gallery-overlay]")) return;
       openGallery();
       return;
     }
     if (activeOverlay) hideOverlay(activeOverlay);
     if (document.body.classList.contains("is-plan")) hidePlan();
+    if (resultsOpen) hideResults();
   }
 
   function applyRoute(route, options) {
@@ -1597,18 +1918,69 @@
 
     var button = document.querySelector("[data-meeting-button]");
     if (button) button.addEventListener("click", onMeetingClick);
-    var planOpen = document.querySelector("[data-plan-open]");
-    if (planOpen) {
-      planOpen.addEventListener("click", function () {
-        showPlan();
-        setRoute("plan");
+    var resultsOpenBtn = document.querySelector("[data-results-open]");
+    if (resultsOpenBtn) {
+      resultsOpenBtn.addEventListener("click", function () {
+        showResults();
+        setRoute("results");
       });
     }
+    var resultsCloseBtn = document.querySelector("[data-results-close]");
+    if (resultsCloseBtn) {
+      resultsCloseBtn.addEventListener("click", function () {
+        hideResults();
+        setRoute("final", true);
+      });
+    }
+    var resultsPrev = document.querySelector("[data-results-prev]");
+    if (resultsPrev) {
+      resultsPrev.addEventListener("click", function () {
+        goResultsSlide(resultsIndex - 1);
+      });
+    }
+    var resultsNext = document.querySelector("[data-results-next]");
+    if (resultsNext) {
+      resultsNext.addEventListener("click", function () {
+        goResultsSlide(resultsIndex + 1);
+      });
+    }
+    var resultsTrack = document.querySelector("[data-results-track]");
+    if (resultsTrack) {
+      resultsTrack.addEventListener("scroll", function () {
+        if (resultsScrollRaf) return;
+        resultsScrollRaf = window.requestAnimationFrame(function () {
+          resultsScrollRaf = null;
+          syncResultsIndexFromScroll();
+        });
+      });
+      resultsTrack.addEventListener("click", function (event) {
+        var target = event.target && event.target.closest ? event.target.closest("[data-results-plan]") : null;
+        if (target) {
+          showPlan(true);
+          setRoute("plan");
+        }
+      });
+    }
+    var resultsDots = document.querySelector("[data-results-dots]");
+    if (resultsDots) {
+      resultsDots.addEventListener("click", function (event) {
+        var dot = event.target && event.target.closest ? event.target.closest("[data-results-dot]") : null;
+        if (dot) goResultsSlide(Number(dot.getAttribute("data-results-dot")));
+      });
+    }
+    window.addEventListener("resize", function () {
+      if (!resultsOpen) return;
+      var track = document.querySelector("[data-results-track]");
+      if (!track) return;
+      track.scrollLeft = resultsIndex * track.clientWidth;
+      updateResultsUi();
+    });
     var planBack = document.querySelector("[data-plan-back]");
     if (planBack) {
       planBack.addEventListener("click", function () {
-        hidePlan();
-        setRoute("final", true);
+        var returnToResults = planReturnToResults;
+        closePlanFromBack();
+        setRoute(returnToResults ? "results" : "final", true);
       });
     }
 
@@ -1681,14 +2053,32 @@
     });
 
     document.addEventListener("keydown", function (event) {
-      if (event.key !== "Escape") return;
-      if (activeOverlay) {
-        dismissOverlay(activeOverlay);
+      if (event.key === "Escape") {
+        if (activeOverlay) {
+          dismissOverlay(activeOverlay);
+          return;
+        }
+        if (document.body.classList.contains("is-plan")) {
+          var backToResults = planReturnToResults;
+          closePlanFromBack();
+          setRoute(backToResults ? "results" : "final", true);
+          return;
+        }
+        if (resultsOpen) {
+          hideResults();
+          setRoute("final", true);
+        }
         return;
       }
-      if (document.body.classList.contains("is-plan")) {
-        hidePlan();
-        setRoute("final", true);
+      if (!resultsOpen) return;
+      var target = event.target;
+      if (target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable)) return;
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        goResultsSlide(resultsIndex - 1);
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        goResultsSlide(resultsIndex + 1);
       }
     });
 
@@ -1736,6 +2126,10 @@
         unlockMeeting();
         showFinal();
         showPlan();
+      } else if (preview === "results") {
+        unlockMeeting();
+        showFinal();
+        showResults();
       } else if (preview === "photo") {
         unlockMeeting();
         showFinal();

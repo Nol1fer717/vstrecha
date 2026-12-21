@@ -1,0 +1,233 @@
+window.YEAR_RESULTS = {
+  "year": 2026,
+  "dataDate": "21 декабря 2026",
+  "chapter": {
+    "kicker": "Глава 01 · Valorant",
+    "totalMatches": 609,
+    "score": {
+      "wins": 333,
+      "losses": 262,
+      "draws": 14
+    },
+    "acts": [
+      {
+        "id": "V26 A1",
+        "label": "янв–мар",
+        "matches": 88
+      },
+      {
+        "id": "V26 A2",
+        "label": "мар–апр",
+        "matches": 113
+      },
+      {
+        "id": "V26 A3",
+        "label": "апр–июн",
+        "matches": 112
+      },
+      {
+        "id": "V26 A4",
+        "label": "июн–авг",
+        "matches": 109
+      },
+      {
+        "id": "V26 A5",
+        "label": "авг–окт",
+        "matches": 44
+      },
+      {
+        "id": "V26 A6",
+        "label": "окт–янв",
+        "matches": 143
+      }
+    ],
+    "players": [
+      {
+        "key": "yura",
+        "name": "Юра",
+        "agents": [
+          {
+            "name": "Jett",
+            "matches": 417,
+            "kda": 1.62,
+            "winrate": 58
+          },
+          {
+            "name": "Reyna",
+            "matches": 81,
+            "kda": 1.75,
+            "winrate": 60
+          },
+          {
+            "name": "Neon",
+            "matches": 26,
+            "kda": 1.22,
+            "winrate": 48
+          },
+          {
+            "name": "Waylay",
+            "matches": 18,
+            "kda": 1.24,
+            "winrate": 53
+          },
+          {
+            "name": "Phoenix",
+            "matches": 12,
+            "kda": 1.59,
+            "winrate": 50
+          },
+          {
+            "name": "Chamber",
+            "matches": 11,
+            "kda": 1.38,
+            "winrate": 36
+          },
+          {
+            "name": "Clove",
+            "matches": 10,
+            "kda": 1.49,
+            "winrate": 50
+          },
+          {
+            "name": "Miks",
+            "matches": 8,
+            "kda": 2.18,
+            "winrate": 29
+          },
+          {
+            "name": "Hush",
+            "matches": 5,
+            "kda": 1.08,
+            "winrate": 60
+          },
+          {
+            "name": "Yoru",
+            "matches": 5,
+            "kda": 0.99,
+            "winrate": 20
+          },
+          {
+            "name": "Fade",
+            "matches": 3,
+            "kda": 1.55,
+            "winrate": 67
+          },
+          {
+            "name": "Sage",
+            "matches": 3,
+            "kda": 1.12,
+            "winrate": 33
+          },
+          {
+            "name": "Omen",
+            "matches": 3,
+            "kda": 0.89,
+            "winrate": 33
+          },
+          {
+            "name": "Iso",
+            "matches": 2,
+            "kda": 1.39,
+            "winrate": 50
+          },
+          {
+            "name": "Astra",
+            "matches": 1,
+            "kda": 2.5,
+            "winrate": 100
+          },
+          {
+            "name": "Viper",
+            "matches": 1,
+            "kda": 2.5,
+            "winrate": 100
+          },
+          {
+            "name": "Sova",
+            "matches": 1,
+            "kda": 2.14,
+            "winrate": 100
+          },
+          {
+            "name": "Veto",
+            "matches": 1,
+            "kda": 1.05,
+            "winrate": 0
+          },
+          {
+            "name": "Breach",
+            "matches": 1,
+            "kda": 0.65,
+            "winrate": 0
+          }
+        ]
+      },
+      {
+        "key": "karina",
+        "name": "Карина",
+        "agents": [
+          {
+            "name": "Sage",
+            "matches": 227,
+            "kda": 1.23,
+            "winrate": 62
+          },
+          {
+            "name": "Sova",
+            "matches": 175,
+            "kda": 1.07,
+            "winrate": 55
+          },
+          {
+            "name": "Skye",
+            "matches": 115,
+            "kda": 1.2,
+            "winrate": 51
+          },
+          {
+            "name": "Breach",
+            "matches": 65,
+            "kda": 1.14,
+            "winrate": 48
+          },
+          {
+            "name": "Reyna",
+            "matches": 18,
+            "kda": 1.15,
+            "winrate": 61
+          },
+          {
+            "name": "Deadlock",
+            "matches": 3,
+            "kda": 0.73,
+            "winrate": 33
+          },
+          {
+            "name": "Jett",
+            "matches": 2,
+            "kda": 1.37,
+            "winrate": 50
+          },
+          {
+            "name": "Phoenix",
+            "matches": 2,
+            "kda": 0.73,
+            "winrate": 50
+          },
+          {
+            "name": "KAY/O",
+            "matches": 1,
+            "kda": 0.83,
+            "winrate": 0
+          },
+          {
+            "name": "Tejo",
+            "matches": 1,
+            "kda": 0.53,
+            "winrate": 0
+          }
+        ]
+      }
+    ]
+  }
+};

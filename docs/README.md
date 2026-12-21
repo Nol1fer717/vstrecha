@@ -7,7 +7,7 @@ tags:
   - project/countdown-to-meeting
   - documentation
 created: 2026-12-13
-updated: 2026-12-13
+updated: 2026-12-21
 status: active
 ---
 
@@ -42,6 +42,7 @@ status: active
 - [[test-cases|Тест-кейсы]] — реестр проверок и привязка к автотестам.
 - [[testing|Тестирование и CI/CD]] — pytest, Playwright, GitHub Actions, деплой stage.
 - [[content|Контент и тексты]] — все подписи, списки еды и развлечений.
+- [[valorant-mizulina|Valorant: игры с мизулина#666]] — статистика игр YUR0KY#7777 и pivasik#4414 с одним игроком (2026).
 - [[agents/obsidian|Интеграция с Obsidian]] — как репозиторий связан с vault.
 
 ## Главное, что нельзя потерять

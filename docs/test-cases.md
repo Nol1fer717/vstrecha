@@ -32,8 +32,11 @@ updated: 2026-12-20
 | `TC-MEET-001` | POST до цели | `POST /api/meeting` до `TARGET_ISO` | `403`, `error=too_early`, есть `target` | `tests/api/test_meeting_api.py::test_meeting_post_before_target_is_rejected` |
 | `TC-MEET-002` | Первое нажатие побеждает | Два `POST` после цели | Первый `201`, второй `200` с тем же `epoch`; `GET` возвращает его же | `test_meeting_first_click_wins` |
 | `TC-MEET-003` | Пустое хранилище | `GET /api/meeting` до нажатия | `{"epoch": null}` | `test_meeting_get_initially_null` |
-| `TC-FINAL-001` | Финальный экран | Открыть `?preview=final` | Видны «УРА!», кнопки «Фото-будка» и «А что дальше?» | `tests/e2e/test_site.py::test_final_plan_and_photo_open` |
-| `TC-PLAN-001` | План на Москву | Финальный экран → «А что дальше?» → «назад» | Открывается план с заголовком «А дальше:», возврат на финал | `test_final_plan_and_photo_open` |
+| `TC-FINAL-001` | Финальный экран | Открыть `?preview=final` | Видны «УРА!», кнопки «Фото-будка» и «Итоги года»; кнопки «А что дальше?» на финале нет | `tests/e2e/test_site.py::test_final_results_plan_and_photo_open` |
+| `TC-RESULTS-001` | Свайп-история итогов | Открыть `?preview=results` | Открыты итоги, 7 слайдов, счётчик `1 / 7`, есть 609, «Юра» и «Карина», нет ников | `test_final_results_plan_and_photo_open` |
+| `TC-RESULTS-002` | Навигация по слайдам | «→» → точка 7 | Счётчик меняется на `2 / 7`, затем `7 / 7`, точек 7 | `test_final_results_plan_and_photo_open` |
+| `TC-RESULTS-003` | План из итогов | Последний слайд → «А что дальше?» → «назад» | Открывается план, `#plan`; возврат в итоги, `#results` | `test_final_results_plan_and_photo_open` |
+| `TC-PLAN-001` | План на Москву | Прямой заход на `#plan` после встречи → «назад» | Открывается план с заголовком «А дальше:», возврат на финал, `#final` | `test_plan_route_persists_on_reload` |
 
 ## Календарь ожидания
 
@@ -75,7 +78,9 @@ updated: 2026-12-20
 | ID | Что проверяем | Шаги | Ожидаемый результат | Автотест |
 |---|---|---|---|---|
 | `TC-NAV-001` | Финал не теряется при обновлении | «Сбросить таймер» → «Встретились» → обновить страницу | Сразу финальный экран, `#final`, таймер скрыт; открытие `/` после встречи тоже ведёт на финал | `tests/e2e/test_site.py::test_meeting_final_persists_on_reload_and_root` |
-| `TC-NAV-002` | План переживает обновление | Финал → «А что дальше?» → обновить | Открыт план, `#plan`; «назад» возвращает финал с `#final` | `tests/e2e/test_site.py::test_plan_route_persists_on_reload` |
+| `TC-NAV-002` | План переживает обновление | Зайти на `/#plan` после встречи → обновить | Открыт план, `#plan`; «назад» возвращает финал с `#final` | `tests/e2e/test_site.py::test_plan_route_persists_on_reload` |
+| `TC-NAV-006` | Итоги переживают обновление | Финал → «Итоги года» → обновить → Esc | Открыты итоги, `#results`; Esc возвращает финал с `#final` | `tests/e2e/test_site.py::test_results_route_persists_on_reload` |
+| `TC-NAV-007` | Чужой хэш итогов до встречи игнорируется | Открыть `/#results` до встречи | Итоги не открываются, показывается таймер, хэш очищается | `tests/e2e/test_site.py::test_results_route_before_meeting_is_ignored` |
 | `TC-NAV-003` | Фото-будка и галерея переживают обновление | Финал → «Фото-будка» → обновить → «Галерея» → обновить | Открыты те же оверлеи, хэши `#photo` / `#gallery`; закрытие галереи возвращает в фотобудку, закрытие фотобудки — на финал | `tests/e2e/test_site.py::test_photo_and_gallery_routes_persist_on_reload` |
 | `TC-NAV-004` | Календарь переживает обновление | Открыть календарь до встречи → обновить | Календарь снова открыт, `#calendar`; после закрытия хэш очищается | `tests/e2e/test_site.py::test_calendar_route_persists_on_reload` |
 | `TC-NAV-005` | Чужой хэш до встречи игнорируется | Открыть `/#photo` до встречи | Фото-будка не открывается, показывается таймер, хэш очищается | `tests/e2e/test_site.py::test_photo_route_before_meeting_is_ignored` |
@@ -94,6 +99,7 @@ updated: 2026-12-20
 | ID | Что проверяем | Шаги | Ожидаемый результат | Автотест |
 |---|---|---|---|---|
 | `TC-UI-001` | iPhone 11 / OnePlus 10 Pro | Открыть главную в 390×844, 412×915 и 414×896 | Нет горизонтального скролла, кнопки видны, календарь помещается, 12 мини-окошек календаря видны (6×2 под заголовком), стрелка-иконка ровно по центру круга | `tests/e2e/test_site.py::test_mobile_layout` |
+| `TC-UI-002` | Итоги года на мобильных | Открыть `?preview=results` в 390×844, 412×915 и 414×896 | Нет горизонтального скролла страницы, история занимает экран, листание и последний слайд с кнопкой плана работают | `tests/e2e/test_site.py::test_results_mobile_layout` |
 
 ## Ручные проверки перед релизом
 

@@ -201,20 +201,50 @@ def test_calendar_banner_progress_matches_opened_cards(page, live_server):
     assert page.locator("[data-calendar-dots] i.is-lit").count() == 2
 
 
-def test_final_plan_and_photo_open(page, live_server):
+def test_final_results_plan_and_photo_open(page, live_server):
     page.goto(live_server + "/?preview=final")
     final = page.locator("[data-arrived]")
     final.wait_for(state="visible")
     assert "УРА!" in final.locator(".final__title").inner_text()
     assert final.locator("[data-photo-open]").is_visible()
+    assert final.locator("[data-results-open]").is_visible()
+    assert "итоги года" in final.locator("[data-results-open]").inner_text().lower()
+    assert final.locator("[data-plan-open]").count() == 0
 
-    final.locator("[data-plan-open]").click()
+    final.locator("[data-results-open]").click()
+    results = page.locator("[data-results]")
+    results.wait_for(state="visible")
+    assert page.url.endswith("#results")
+    assert "1 / 7" in results.locator("[data-results-counter]").inner_text()
+    results_text = results.text_content()
+    assert "609" in results_text
+    assert "Юра" in results_text
+    assert "Карина" in results_text
+    assert "мизулина" not in results_text.lower()
+    assert "YUR0KY" not in results_text
+
+    results.locator("[data-results-next]").click()
+    page.wait_for_function(
+        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('2 /')"
+    )
+    assert page.locator("[data-results-dot]").count() == 7
+    results.locator("[data-results-dot]").last.click()
+    page.wait_for_function(
+        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('7 /')"
+    )
+    results.locator("[data-results-plan]").click()
     plan = page.locator("[data-plan]")
     plan.wait_for(state="visible")
     assert "А дальше:" in plan.locator(".plan__title").inner_text()
+    assert page.url.endswith("#plan")
 
     plan.locator("[data-plan-back]").click()
+    results.wait_for(state="visible")
+    assert page.url.endswith("#results")
+
+    results.locator("[data-results-close]").click()
     final.wait_for(state="visible")
+    assert page.url.endswith("#final")
 
     final.locator("[data-photo-open]").click()
     page.locator("[data-photo-overlay]").wait_for(state="visible")
@@ -362,13 +392,10 @@ def test_meeting_final_persists_on_reload_and_root(page, live_server):
 
 def test_plan_route_persists_on_reload(page, live_server):
     create_meeting(page, live_server)
-    page.goto(live_server + "/")
-    final = page.locator("[data-arrived]")
-    final.wait_for(state="visible")
-
-    final.locator("[data-plan-open]").click()
+    page.goto(live_server + "/#plan")
     plan = page.locator("[data-plan]")
     plan.wait_for(state="visible")
+    assert page.locator("[data-arrived]").is_hidden()
     assert page.url.endswith("#plan")
 
     page.reload()
@@ -378,6 +405,29 @@ def test_plan_route_persists_on_reload(page, live_server):
     assert page.url.endswith("#plan")
 
     plan.locator("[data-plan-back]").click()
+    page.locator("[data-arrived]").wait_for(state="visible")
+    assert page.url.endswith("#final")
+
+
+def test_results_route_persists_on_reload(page, live_server):
+    create_meeting(page, live_server)
+    page.goto(live_server + "/")
+    final = page.locator("[data-arrived]")
+    final.wait_for(state="visible")
+
+    final.locator("[data-results-open]").click()
+    results = page.locator("[data-results]")
+    results.wait_for(state="visible")
+    assert page.url.endswith("#results")
+
+    page.reload()
+    results = page.locator("[data-results]")
+    results.wait_for(state="visible")
+    assert page.locator("[data-arrived]").is_hidden()
+    assert page.url.endswith("#results")
+    assert "609" in results.inner_text()
+
+    page.keyboard.press("Escape")
     page.locator("[data-arrived]").wait_for(state="visible")
     assert page.url.endswith("#final")
 
@@ -452,6 +502,39 @@ def test_photo_route_before_meeting_is_ignored(page, live_server):
     page.locator(".calendar-banner").wait_for(state="visible")
     page.locator("[data-meeting-button]").wait_for(state="hidden")
     page.wait_for_function("() => window.location.hash === ''")
+
+
+def test_results_route_before_meeting_is_ignored(page, live_server):
+    route_time(page, "2026-12-22T12:00:00+03:00")
+    page.goto(live_server + "/#results")
+    page.wait_for_selector('html[data-time-source="server"]')
+    page.locator(".calendar-banner").wait_for(state="visible")
+    page.locator("[data-meeting-button]").wait_for(state="hidden")
+    assert page.locator("[data-results]").is_hidden()
+    page.wait_for_function("() => window.location.hash === ''")
+
+
+@pytest.mark.parametrize("width,height", [(390, 844), (412, 915), (414, 896)])
+def test_results_mobile_layout(page, live_server, width, height):
+    page.set_viewport_size({"width": width, "height": height})
+    page.goto(live_server + "/?preview=results")
+    results = page.locator("[data-results]")
+    results.wait_for(state="visible")
+    metrics = page.evaluate(
+        "({scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth})"
+    )
+    assert metrics["scrollWidth"] <= metrics["innerWidth"] + 1
+    box = results.bounding_box()
+    assert box is not None and box["width"] <= width + 1
+    results.locator("[data-results-next]").click()
+    page.wait_for_function(
+        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('2 /')"
+    )
+    results.locator("[data-results-dot]").last.click()
+    page.wait_for_function(
+        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('7 /')"
+    )
+    assert results.locator("[data-results-plan]").is_visible()
 
 
 @pytest.mark.parametrize("width,height", [(390, 844), (412, 915), (414, 896)])
