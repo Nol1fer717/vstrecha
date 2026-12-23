@@ -269,6 +269,8 @@ def test_final_results_plan_and_photo_open(page, live_server):
     results_text = results.text_content().replace("\u00a0", " ")
     assert "Наш словарь года" in results_text
     assert "Фразы, которые мы придумали за год и, надеюсь, придумаем еще" in results_text
+    assert "Мои рофло фразы" in results_text
+    assert "Твои рофло фразы" in results_text
     assert "наториальная карта" in results_text
     assert "баб и детка" in results_text
     assert "финальный босс любого обсуждения" not in results_text
