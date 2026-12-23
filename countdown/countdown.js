@@ -646,6 +646,22 @@
         }
       }
 
+      var discord = communication.discord;
+      if (discord) {
+        communicationSlides.push(
+          '<article class="yr-slide" aria-label="Discord">' +
+            resultsKickerHtml(discord.kicker || "Глава 02 · Общение · Discord", ["discord"], true) +
+            '<div class="yr-big yr-big--long">' + resultsGroupedNumber(discord.voiceMinutes) + '</div>' +
+            '<p class="yr-label">минут в голосовом чате</p>' +
+            '<p class="yr-caption">' + escapeHtml(discord.caption || "Время, проведённое вместе в Discord") + '</p>' +
+            resultsCardsHtml([
+              { value: "≈ " + resultsGroupedNumber(discord.voiceDays), label: "суток в голосовом чате" },
+              { value: resultsGroupedNumber(discord.serverDays), label: "дней на любимом сервере" }
+            ]) +
+          '</article>'
+        );
+      }
+
       var dictionary = communication.dictionary;
       if (dictionary) {
         var dictSections = Array.isArray(dictionary.sections) ? dictionary.sections : [];
@@ -661,26 +677,10 @@
         }).join("");
         communicationSlides.push(
           '<article class="yr-slide" aria-label="' + escapeHtml(dictionary.title || "Наш словарь года") + '">' +
-            resultsKickerHtml(dictionary.kicker || "Глава 02 · Общение · Словарь", [], false) +
+            resultsKickerHtml(dictionary.kicker || "Глава 02 · Общение · Discord", ["discord"], false) +
             '<h3 class="yr-title yr-title--sm">' + escapeHtml(dictionary.title || "Наш словарь года") + '</h3>' +
             (dictionary.lede ? '<p class="yr-dict__lede">' + escapeHtml(dictionary.lede) + '</p>' : '') +
             '<div class="yr-dict">' + dictHtml + '</div>' +
-          '</article>'
-        );
-      }
-
-      var discord = communication.discord;
-      if (discord) {
-        communicationSlides.push(
-          '<article class="yr-slide" aria-label="Discord">' +
-            resultsKickerHtml(discord.kicker || "Глава 02 · Общение · Discord", ["discord"], true) +
-            '<div class="yr-big yr-big--long">' + resultsGroupedNumber(discord.voiceMinutes) + '</div>' +
-            '<p class="yr-label">минут в голосовом чате</p>' +
-            '<p class="yr-caption">' + escapeHtml(discord.caption || "Время, проведённое вместе в Discord") + '</p>' +
-            resultsCardsHtml([
-              { value: "≈ " + resultsGroupedNumber(discord.voiceDays), label: "суток в голосовом чате" },
-              { value: resultsGroupedNumber(discord.serverDays), label: "дней на любимом сервере" }
-            ]) +
           '</article>'
         );
       }
