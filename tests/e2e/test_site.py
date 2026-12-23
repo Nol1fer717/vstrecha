@@ -217,6 +217,7 @@ def test_final_results_plan_and_photo_open(page, live_server):
     assert page.url.endswith("#results")
     assert picker.locator('[data-results-chapter="valorant"]').is_visible()
     assert picker.locator('[data-results-chapter="communication"]').is_visible()
+    assert picker.locator("[data-results-picker-plan]").is_hidden()
 
     picker.locator('[data-results-chapter="valorant"]').click()
     results = page.locator("[data-results]")
@@ -248,6 +249,7 @@ def test_final_results_plan_and_photo_open(page, live_server):
     results.locator("[data-results-close]").click()
     picker.wait_for(state="visible")
     assert page.url.endswith("#results")
+    assert picker.locator("[data-results-picker-plan]").is_hidden()
 
     picker.locator('[data-results-chapter="communication"]').click()
     results.wait_for(state="visible")
@@ -274,6 +276,7 @@ def test_final_results_plan_and_photo_open(page, live_server):
 
     results.locator("[data-results-close]").click()
     picker.wait_for(state="visible")
+    assert picker.locator("[data-results-picker-plan]").is_visible()
     picker.locator("[data-results-picker-plan]").click()
     plan = page.locator("[data-plan]")
     plan.wait_for(state="visible")
@@ -700,7 +703,7 @@ def test_results_mobile_layout(page, live_server, width, height):
     )
     results.locator("[data-results-close]").click()
     picker.wait_for(state="visible")
-    assert picker.locator("[data-results-picker-plan]").is_visible()
+    assert picker.locator("[data-results-picker-plan]").is_hidden()
 
 
 @pytest.mark.parametrize("width,height", [(390, 844), (412, 915), (414, 896)])

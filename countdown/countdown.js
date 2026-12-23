@@ -32,6 +32,7 @@
   var PHOTO_SAVED_KEY = "countdownPhotoSaved";
   var CALENDAR_STORAGE_KEY = "countdownCalendarOpened";
   var STAGE_TIMER_KEY = "countdownStageTimer";
+  var RESULTS_SEEN_KEY = "countdownResultsSeen";
   var stageOverrideNowMs = null;
   var firstShotEpoch = null;
   var firstShotIso = null;
@@ -58,6 +59,7 @@
   var resultsBuilt = false;
   var resultsChapter = null;
   var resultsHtmlByChapter = null;
+  var resultsSeenChapters = {};
   var planReturnToResults = false;
   var resultsScrollRaf = null;
   var resultsTouchStartX = 0;
@@ -714,12 +716,41 @@
     }
   }
 
+  function loadResultsSeenChapters() {
+    resultsSeenChapters = {};
+    var raw = localGet(RESULTS_SEEN_KEY);
+    if (!raw) return;
+    try {
+      var parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") resultsSeenChapters = parsed;
+    } catch (error) {}
+  }
+
+  function updateResultsPickerPlan() {
+    var unlocked = !!(resultsSeenChapters.valorant && resultsSeenChapters.communication);
+    document.querySelectorAll("[data-results-picker-plan]").forEach(function (node) {
+      if (unlocked) {
+        node.removeAttribute("hidden");
+      } else {
+        node.setAttribute("hidden", "");
+      }
+    });
+  }
+
+  function markResultsChapterSeen(chapterKey) {
+    if (!chapterKey || resultsSeenChapters[chapterKey]) return;
+    resultsSeenChapters[chapterKey] = true;
+    localSet(RESULTS_SEEN_KEY, JSON.stringify(resultsSeenChapters));
+    updateResultsPickerPlan();
+  }
+
   function showResultsPicker() {
     if (!arrived) return;
     if (!buildResultsSlides()) return;
     resultsOpen = true;
     resultsChapter = null;
     planReturnToResults = false;
+    updateResultsPickerPlan();
     document.body.classList.remove("is-plan");
     document.body.classList.add("has-results");
     document.querySelectorAll("[data-countdown]").forEach(function (node) {
@@ -763,6 +794,7 @@
     document.querySelectorAll("[data-results]").forEach(function (node) {
       node.removeAttribute("hidden");
     });
+    markResultsChapterSeen(chapterKey);
     setText("[data-sr-status]", chapterKey === "valorant" ? "Итоги года: Valorant." : "Итоги года: Общение.");
     focusResultsHeading("[data-results] .yr-slide .yr-title");
     return true;
@@ -2109,6 +2141,7 @@
 
   function init() {
     setStaticText();
+    loadResultsSeenChapters();
 
     calendarItems = getCalendarItems();
     loadCalendarOpened();
