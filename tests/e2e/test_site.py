@@ -219,6 +219,7 @@ def test_final_results_plan_and_photo_open(page, live_server):
     assert picker.locator('[data-results-chapter="communication"]').is_visible()
     assert picker.locator(".yr-picker-choice__desc").count() == 0
     assert picker.locator(".yr-picker-choice__meta").count() == 0
+    assert picker.locator(".yr-picker-choice__num").count() == 0
     assert picker.locator("[data-results-picker-plan]").is_hidden()
 
     picker.locator('[data-results-chapter="valorant"]').click()
