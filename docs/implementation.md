@@ -102,13 +102,13 @@ updated: 2026-12-13
   - скрывает финал, показывает план
   - фокус на заголовок плана
   - `Esc` возвращает назад
-- `showResults()` / `hideResults()`:
+- `showResultsPicker()` / `showResultsChapter()` / `hideResults()`:
   - `body.has-results`
-  - строит слайды из `window.YEAR_RESULTS` (`countdown/year-results.js`): глава Valorant + глава «Общение» (Telegram, Discord) + финальный слайд плана
-  - скрывает финал, показывает свайп-историю
+  - строит слайды из `window.YEAR_RESULTS` (`countdown/year-results.js`) по главам: Valorant и «Общение» (Telegram, Discord)
+  - выбор главы показывает свайп-историю только этой главы
   - `goResultsSlide()` / `syncResultsIndexFromScroll()` — навигация стрелками, точками и свайпом
-  - `Esc` и «← на финал» возвращают на финал
-  - переход на план с последнего слайда возвращает в итоги
+  - `Esc` и «← к главам» возвращают на выбор главы, «← на финал» / `Esc` на выборе — на финал
+  - план открывается с экрана выбора главы и возвращает обратно на него
 
 ### Время нажатия
 
@@ -140,6 +140,8 @@ updated: 2026-12-13
 v2-midnight.html?preview=ready
 v2-midnight.html?preview=final
 v2-midnight.html?preview=results
+v2-midnight.html?preview=results-valorant
+v2-midnight.html?preview=results-communication
 v2-midnight.html?preview=plan
 ```
 

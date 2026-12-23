@@ -56,6 +56,8 @@
   var resultsIndex = 0;
   var resultsSlides = [];
   var resultsBuilt = false;
+  var resultsChapter = null;
+  var resultsHtmlByChapter = null;
   var planReturnToResults = false;
   var resultsScrollRaf = null;
   var resultsTouchStartX = 0;
@@ -248,9 +250,10 @@
       node.setAttribute("hidden", "");
     });
     resultsOpen = false;
+    resultsChapter = null;
     planReturnToResults = false;
     document.body.classList.remove("has-results");
-    document.querySelectorAll("[data-results]").forEach(function (node) {
+    document.querySelectorAll("[data-results], [data-results-picker]").forEach(function (node) {
       node.setAttribute("hidden", "");
     });
     document.querySelectorAll("[data-plan]").forEach(function (node) {
@@ -275,10 +278,11 @@
   }
 
   function showPlan(fromResults) {
-    if (resultsOpen) {
+    if (resultsOpen || resultsChapter) {
       resultsOpen = false;
+      resultsChapter = null;
       document.body.classList.remove("has-results");
-      document.querySelectorAll("[data-results]").forEach(function (node) {
+      document.querySelectorAll("[data-results], [data-results-picker]").forEach(function (node) {
         node.setAttribute("hidden", "");
       });
     }
@@ -386,7 +390,7 @@
   }
 
   function buildResultsSlides() {
-    if (resultsBuilt) return resultsSlides.length > 0;
+    if (resultsBuilt) return true;
     resultsBuilt = true;
 
     var data = window.YEAR_RESULTS;
@@ -413,9 +417,10 @@
       ];
     }
 
-    var slidesHtml = [];
+    var valorantSlides = [];
+    var communicationSlides = [];
 
-    slidesHtml.push(
+    valorantSlides.push(
       '<article class="yr-slide" aria-label="Итоги года">' +
         resultsKickerHtml(chapter.kicker || "Глава 01 · Valorant", ["valorant"], true) +
         '<h2 class="yr-title" tabindex="-1">Итоги <em>года</em></h2>' +
@@ -425,7 +430,7 @@
       '</article>'
     );
 
-    slidesHtml.push(
+    valorantSlides.push(
       '<article class="yr-slide" aria-label="' + resultsMatchesLabel(total) + ' вместе">' +
         '<div class="yr-big">' + total + '</div>' +
         '<p class="yr-label">матчей в одной команде за ' + escapeHtml(year) + ' год</p>' +
@@ -433,7 +438,7 @@
       '</article>'
     );
 
-    slidesHtml.push(
+    valorantSlides.push(
       '<article class="yr-slide" aria-label="Счёт совместных игр">' +
         resultsKickerHtml("Счёт совместных игр", ["valorant"], false) +
         '<div class="yr-big yr-big--score">' + Math.round(winrate) + '%</div>' +
@@ -468,7 +473,7 @@
         '</div>';
     }).join("");
 
-    slidesHtml.push(
+    valorantSlides.push(
       '<article class="yr-slide" aria-label="Матчи по актам">' +
         resultsKickerHtml("По актам " + year, ["valorant"], false) +
         '<h3 class="yr-title yr-title--sm">От A1 до A6</h3>' +
@@ -499,7 +504,7 @@
           '<td>' + resultsWinrateLabel(row.winrate) + '</td></tr>';
       }).join("");
 
-      slidesHtml.push(
+      valorantSlides.push(
         '<article class="yr-slide" aria-label="Персонажи: ' + escapeHtml(player.name || "") + '">' +
           resultsKickerHtml(player.name || "", ["valorant"], false) +
           '<h3 class="yr-title yr-title--sm">Топ персонажей</h3>' +
@@ -516,7 +521,7 @@
 
     var communication = data.communication;
     if (communication) {
-      slidesHtml.push(
+      communicationSlides.push(
         '<article class="yr-slide" aria-label="Глава Общение">' +
           resultsKickerHtml(communication.kicker || "Глава 02 · Общение", ["telegram", "discord"], true) +
           '<h3 class="yr-title">Наше <em>общение</em></h3>' +
@@ -543,7 +548,7 @@
           return '<span><strong>' + escapeHtml(item.name || "") + '</strong> ' +
             resultsGroupedNumber(item.messages) + '</span>';
         }).join("");
-        slidesHtml.push(
+        communicationSlides.push(
           '<article class="yr-slide" aria-label="Telegram: сообщения">' +
             tgKickerHtml +
             '<div class="yr-big yr-big--long">' + resultsGroupedNumber(tgTotal) + '</div>' +
@@ -559,7 +564,7 @@
 
         var starters = Array.isArray(telegram.starters) ? telegram.starters : [];
         var firstMessage = telegram.firstMessage || {};
-        slidesHtml.push(
+        communicationSlides.push(
           '<article class="yr-slide" aria-label="Telegram: новые разговоры">' +
             tgKickerHtml +
             '<h3 class="yr-title yr-title--sm">Кто начинает разговор</h3>' +
@@ -574,7 +579,7 @@
         );
 
         var replyMean = Array.isArray(telegram.replyMean) ? telegram.replyMean : [];
-        slidesHtml.push(
+        communicationSlides.push(
           '<article class="yr-slide" aria-label="Telegram: скорость ответа">' +
             tgKickerHtml +
             '<div class="yr-big yr-big--long">' + escapeHtml(telegram.replyTypical || "") + '</div>' +
@@ -586,7 +591,7 @@
           '</article>'
         );
 
-        slidesHtml.push(
+        communicationSlides.push(
           '<article class="yr-slide" aria-label="Telegram: ритм и медиа">' +
             tgKickerHtml +
             '<h3 class="yr-title yr-title--sm">Ритм и медиа</h3>' +
@@ -598,7 +603,7 @@
 
         var fun = telegram.fun;
         if (fun) {
-          slidesHtml.push(
+          communicationSlides.push(
             '<article class="yr-slide" aria-label="' + escapeHtml(fun.title || "Рекорды и привычки") + '">' +
               resultsKickerHtml(fun.kicker || tgKicker, ["telegram"], false) +
               '<h3 class="yr-title yr-title--sm">' + escapeHtml(fun.title || "Рекорды и привычки") + '</h3>' +
@@ -611,7 +616,7 @@
 
       var discord = communication.discord;
       if (discord) {
-        slidesHtml.push(
+        communicationSlides.push(
           '<article class="yr-slide" aria-label="Discord">' +
             resultsKickerHtml(discord.kicker || "Глава 02 · Общение · Discord", ["discord"], true) +
             '<div class="yr-big yr-big--long">' + resultsGroupedNumber(discord.voiceMinutes) + '</div>' +
@@ -626,25 +631,33 @@
       }
     }
 
-    slidesHtml.push(
-      '<article class="yr-slide" aria-label="План на Москву">' +
-        '<p class="yr-kicker">Дальше</p>' +
-        '<h2 class="yr-title">Дальше — <em>Москва</em></h2>' +
-        '<p class="yr-label">План на 1–11 января уже ждёт</p>' +
-        '<button class="yr-plan-link" type="button" data-results-plan>А что дальше? <span>План на Москву →</span></button>' +
-        '<p class="yr-sub">2026 · Юра и Карина</p>' +
-      '</article>'
-    );
+    resultsHtmlByChapter = {
+      valorant: valorantSlides,
+      communication: communicationSlides
+    };
+    return valorantSlides.length > 0 || communicationSlides.length > 0;
+  }
 
-    track.innerHTML = slidesHtml.join("");
+  function renderResultsChapter(chapterKey) {
+    if (!buildResultsSlides()) return false;
+    var html = resultsHtmlByChapter && resultsHtmlByChapter[chapterKey];
+    var track = document.querySelector("[data-results-track]");
+    var dots = document.querySelector("[data-results-dots]");
+    if (!track || !dots || !html || !html.length) return false;
+    resultsChapter = chapterKey;
+    track.innerHTML = html.join("");
     resultsSlides = Array.prototype.slice.call(track.querySelectorAll(".yr-slide"));
-
     dots.innerHTML = resultsSlides.map(function (_, index) {
       return '<button class="yr-dot" type="button" data-results-dot="' + index +
         '" aria-label="Слайд ' + (index + 1) + '"></button>';
     }).join("");
-
-    return resultsSlides.length > 0;
+    resultsIndex = 0;
+    updateResultsUi();
+    window.requestAnimationFrame(function () {
+      track.scrollLeft = 0;
+      updateResultsUi();
+    });
+    return true;
   }
 
   function updateResultsUi() {
@@ -690,10 +703,22 @@
     }
   }
 
-  function showResults() {
+  function focusResultsHeading(selector) {
+    var heading = document.querySelector(selector);
+    if (!heading) return;
+    heading.setAttribute("tabindex", "-1");
+    try {
+      heading.focus({ preventScroll: true });
+    } catch (error) {
+      heading.focus();
+    }
+  }
+
+  function showResultsPicker() {
     if (!arrived) return;
     if (!buildResultsSlides()) return;
     resultsOpen = true;
+    resultsChapter = null;
     planReturnToResults = false;
     document.body.classList.remove("is-plan");
     document.body.classList.add("has-results");
@@ -707,34 +732,51 @@
       node.setAttribute("hidden", "");
     });
     document.querySelectorAll("[data-results]").forEach(function (node) {
+      node.setAttribute("hidden", "");
+    });
+    document.querySelectorAll("[data-results-picker]").forEach(function (node) {
       node.removeAttribute("hidden");
     });
-    resultsIndex = 0;
-    updateResultsUi();
-    var track = document.querySelector("[data-results-track]");
-    if (track) {
-      window.requestAnimationFrame(function () {
-        track.scrollLeft = 0;
-        updateResultsUi();
-      });
-    }
-    setText("[data-sr-status]", "Итоги года.");
-    var heading = document.querySelector("[data-results] .yr-title");
-    if (heading) {
-      heading.setAttribute("tabindex", "-1");
-      try {
-        heading.focus({ preventScroll: true });
-      } catch (error) {
-        heading.focus();
-      }
-    }
+    setText("[data-sr-status]", "Итоги года. Выбери главу.");
+    focusResultsHeading("[data-results-picker] .yr-picker__title");
+  }
+
+  function showResultsChapter(chapterKey) {
+    if (!arrived) return;
+    if (!renderResultsChapter(chapterKey)) return;
+    resultsOpen = true;
+    planReturnToResults = false;
+    document.body.classList.remove("is-plan");
+    document.body.classList.add("has-results");
+    document.querySelectorAll("[data-countdown]").forEach(function (node) {
+      node.setAttribute("hidden", "");
+    });
+    document.querySelectorAll("[data-plan]").forEach(function (node) {
+      node.setAttribute("hidden", "");
+    });
+    document.querySelectorAll("[data-arrived]").forEach(function (node) {
+      node.setAttribute("hidden", "");
+    });
+    document.querySelectorAll("[data-results-picker]").forEach(function (node) {
+      node.setAttribute("hidden", "");
+    });
+    document.querySelectorAll("[data-results]").forEach(function (node) {
+      node.removeAttribute("hidden");
+    });
+    setText("[data-sr-status]", chapterKey === "valorant" ? "Итоги года: Valorant." : "Итоги года: Общение.");
+    focusResultsHeading("[data-results] .yr-slide .yr-title");
+    return true;
   }
 
   function hideResults(restoreFinal) {
     resultsOpen = false;
+    resultsChapter = null;
     planReturnToResults = false;
     document.body.classList.remove("has-results");
     document.querySelectorAll("[data-results]").forEach(function (node) {
+      node.setAttribute("hidden", "");
+    });
+    document.querySelectorAll("[data-results-picker]").forEach(function (node) {
       node.setAttribute("hidden", "");
     });
     if (restoreFinal === false) return;
@@ -742,15 +784,7 @@
       node.removeAttribute("hidden");
     });
     setText("[data-sr-status]", config.arrivedText || "Встретились.");
-    var heading = document.querySelector("[data-arrived] .final__title");
-    if (heading) {
-      heading.setAttribute("tabindex", "-1");
-      try {
-        heading.focus({ preventScroll: true });
-      } catch (error) {
-        heading.focus();
-      }
-    }
+    focusResultsHeading("[data-arrived] .final__title");
   }
 
   function closePlanFromBack() {
@@ -760,7 +794,7 @@
       document.querySelectorAll("[data-plan]").forEach(function (node) {
         node.setAttribute("hidden", "");
       });
-      showResults();
+      showResultsPicker();
     } else {
       hidePlan();
     }
@@ -1083,7 +1117,16 @@
 
   function normalizeRoute(value) {
     var raw = String(value || "").replace(/^#\/?/, "").toLowerCase();
-    if (raw === "final" || raw === "plan" || raw === "results" || raw === "photo" || raw === "gallery" || raw === "calendar") {
+    if (
+      raw === "final" ||
+      raw === "plan" ||
+      raw === "results" ||
+      raw === "results/valorant" ||
+      raw === "results/communication" ||
+      raw === "photo" ||
+      raw === "gallery" ||
+      raw === "calendar"
+    ) {
       return raw;
     }
     return "";
@@ -1101,7 +1144,8 @@
     }
     if (arrived) {
       if (document.body.classList.contains("is-plan")) return "plan";
-      return resultsOpen ? "results" : "final";
+      if (resultsOpen) return resultsChapter ? "results/" + resultsChapter : "results";
+      return "final";
     }
     return "";
   }
@@ -1140,7 +1184,8 @@
       if (calendarItems.length) return "calendar";
       return arrived ? "final" : "";
     }
-    if (route === "plan" || route === "results" || route === "photo" || route === "gallery") {
+    if (route === "plan" || route === "results" || route === "photo" || route === "gallery" ||
+        route === "results/valorant" || route === "results/communication") {
       return arrived ? route : "";
     }
     if (route === "final") {
@@ -1172,8 +1217,17 @@
     if (target === "results") {
       if (activeOverlay) hideOverlay(activeOverlay);
       if (document.body.classList.contains("is-plan")) hidePlan();
-      if (!resultsOpen) {
-        showResults();
+      if (!resultsOpen || resultsChapter !== null) {
+        showResultsPicker();
+      }
+      return;
+    }
+    if (target === "results/valorant" || target === "results/communication") {
+      if (activeOverlay) hideOverlay(activeOverlay);
+      if (document.body.classList.contains("is-plan")) hidePlan();
+      var chapterKey = target.split("/")[1];
+      if (!resultsOpen || resultsChapter !== chapterKey) {
+        showResultsChapter(chapterKey);
       }
       return;
     }
@@ -2082,15 +2136,35 @@
     var resultsOpenBtn = document.querySelector("[data-results-open]");
     if (resultsOpenBtn) {
       resultsOpenBtn.addEventListener("click", function () {
-        showResults();
+        showResultsPicker();
         setRoute("results");
       });
     }
+    document.querySelectorAll("[data-results-chapter]").forEach(function (node) {
+      node.addEventListener("click", function () {
+        var chapterKey = node.getAttribute("data-results-chapter");
+        if (showResultsChapter(chapterKey)) {
+          setRoute("results/" + chapterKey);
+        }
+      });
+    });
+    document.querySelectorAll("[data-results-picker-close]").forEach(function (node) {
+      node.addEventListener("click", function () {
+        hideResults();
+        setRoute("final", true);
+      });
+    });
+    document.querySelectorAll("[data-results-picker-plan]").forEach(function (node) {
+      node.addEventListener("click", function () {
+        showPlan(true);
+        setRoute("plan");
+      });
+    });
     var resultsCloseBtn = document.querySelector("[data-results-close]");
     if (resultsCloseBtn) {
       resultsCloseBtn.addEventListener("click", function () {
-        hideResults();
-        setRoute("final", true);
+        showResultsPicker();
+        setRoute("results", true);
       });
     }
     var resultsPrev = document.querySelector("[data-results-prev]");
@@ -2115,7 +2189,7 @@
         });
       });
       resultsTrack.addEventListener("touchstart", function (event) {
-        if (!resultsOpen || !event.touches || event.touches.length !== 1) return;
+        if (!resultsOpen || !resultsChapter || !event.touches || event.touches.length !== 1) return;
         var touch = event.touches[0];
         resultsTouchStartX = touch.clientX;
         resultsTouchStartY = touch.clientY;
@@ -2123,7 +2197,7 @@
         resultsSwipeHandled = false;
       }, { passive: true });
       resultsTrack.addEventListener("touchmove", function (event) {
-        if (!resultsOpen || !event.touches || event.touches.length !== 1) return;
+        if (!resultsOpen || !resultsChapter || !event.touches || event.touches.length !== 1) return;
         var touch = event.touches[0];
         var dx = touch.clientX - resultsTouchStartX;
         var dy = touch.clientY - resultsTouchStartY;
@@ -2135,7 +2209,7 @@
         }
       }, { passive: false });
       resultsTrack.addEventListener("touchend", function (event) {
-        if (!resultsOpen || resultsTouchAxis !== "x") return;
+        if (!resultsOpen || !resultsChapter || resultsTouchAxis !== "x") return;
         var touch = event.changedTouches && event.changedTouches[0];
         if (!touch) return;
         var dx = touch.clientX - resultsTouchStartX;
@@ -2168,7 +2242,7 @@
       });
     }
     window.addEventListener("resize", function () {
-      if (!resultsOpen) return;
+      if (!resultsOpen || !resultsChapter) return;
       var track = document.querySelector("[data-results-track]");
       if (!track) return;
       track.scrollLeft = resultsIndex * track.clientWidth;
@@ -2264,12 +2338,17 @@
           return;
         }
         if (resultsOpen) {
-          hideResults();
-          setRoute("final", true);
+          if (resultsChapter) {
+            showResultsPicker();
+            setRoute("results", true);
+          } else {
+            hideResults();
+            setRoute("final", true);
+          }
         }
         return;
       }
-      if (!resultsOpen) return;
+      if (!resultsOpen || !resultsChapter) return;
       var target = event.target;
       if (target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable)) return;
       if (event.key === "ArrowLeft") {
@@ -2328,7 +2407,15 @@
       } else if (preview === "results") {
         unlockMeeting();
         showFinal();
-        showResults();
+        showResultsPicker();
+      } else if (preview === "results-valorant") {
+        unlockMeeting();
+        showFinal();
+        showResultsChapter("valorant");
+      } else if (preview === "results-communication") {
+        unlockMeeting();
+        showFinal();
+        showResultsChapter("communication");
       } else if (preview === "photo") {
         unlockMeeting();
         showFinal();

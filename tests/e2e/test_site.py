@@ -212,35 +212,28 @@ def test_final_results_plan_and_photo_open(page, live_server):
     assert final.locator("[data-plan-open]").count() == 0
 
     final.locator("[data-results-open]").click()
+    picker = page.locator("[data-results-picker]")
+    picker.wait_for(state="visible")
+    assert page.url.endswith("#results")
+    assert picker.locator('[data-results-chapter="valorant"]').is_visible()
+    assert picker.locator('[data-results-chapter="communication"]').is_visible()
+
+    picker.locator('[data-results-chapter="valorant"]').click()
     results = page.locator("[data-results]")
     results.wait_for(state="visible")
-    assert page.url.endswith("#results")
+    assert page.url.endswith("#results/valorant")
     dot_count = results.locator("[data-results-dot]").count()
-    assert dot_count == 14
+    assert dot_count == 6
     assert f"1 / {dot_count}" in results.locator("[data-results-counter]").inner_text()
-    results_text = results.text_content().replace("\u00a0", " ")
-    assert "609" in results_text
-    assert "Юра" in results_text
-    assert "Карина" in results_text
-    assert "20 482" in results_text
-    assert "93 880" in results_text
-    assert "суток в голосовом чате" in results_text
-    assert "305" in results_text
-    assert "Время, проведённое вместе в Discord" in results_text
-    assert "Рекорды и привычки" in results_text
-    assert "сообщение подряд у тебя. У меня 21" in results_text
-    assert "Первое сообщение года тоже твоё" in results_text
-    assert "В среднем 76 сообщений в день" in results_text
+    valorant_text = results.text_content().replace("\u00a0", " ")
+    assert "609 матчей вместе. Даже пинг не разлучит нас 😉" in valorant_text
+    assert "Юра" in valorant_text
+    assert "Карина" in valorant_text
+    assert "мизулина" not in valorant_text.lower()
+    assert "YUR0KY" not in valorant_text
     assert results.locator(".yr-badge--valorant").count() >= 1
-    assert results.locator(".yr-badge--telegram").count() >= 1
-    assert results.locator(".yr-badge--discord").count() >= 1
     assert results.locator(".yr-agent-icon--top").count() == 6
     assert results.locator(".yr-agent-icon--table").count() >= 29
-    assert results.locator(".yr-sticker img").count() == 2
-    assert "Мой топ-1 стикер" in results_text
-    assert "Твой топ-1 стикер" in results_text
-    assert "мизулина" not in results_text.lower()
-    assert "YUR0KY" not in results_text
 
     results.locator("[data-results-next]").click()
     page.wait_for_function(
@@ -251,17 +244,47 @@ def test_final_results_plan_and_photo_open(page, live_server):
         "(total) => document.querySelector('[data-results-counter]').textContent.trim().startsWith(total + ' /')",
         arg=str(dot_count),
     )
-    results.locator("[data-results-plan]").click()
+
+    results.locator("[data-results-close]").click()
+    picker.wait_for(state="visible")
+    assert page.url.endswith("#results")
+
+    picker.locator('[data-results-chapter="communication"]').click()
+    results.wait_for(state="visible")
+    assert page.url.endswith("#results/communication")
+    dot_count = results.locator("[data-results-dot]").count()
+    assert dot_count == 7
+    assert f"1 / {dot_count}" in results.locator("[data-results-counter]").inner_text()
+    results_text = results.text_content().replace("\u00a0", " ")
+    assert "20 482" in results_text
+    assert "93 880" in results_text
+    assert "суток в голосовом чате" in results_text
+    assert "305" in results_text
+    assert "Время, проведённое вместе в Discord" in results_text
+    assert "Рекорды и привычки" in results_text
+    assert "сообщение подряд у тебя. У меня 21" in results_text
+    assert "Первое сообщение года тоже твоё" in results_text
+    assert "В среднем 76 сообщений в день" in results_text
+    assert "166" not in results_text
+    assert results.locator(".yr-badge--telegram").count() >= 1
+    assert results.locator(".yr-badge--discord").count() >= 1
+    assert results.locator(".yr-sticker img").count() == 2
+    assert "Мой топ-1 стикер" in results_text
+    assert "Твой топ-1 стикер" in results_text
+
+    results.locator("[data-results-close]").click()
+    picker.wait_for(state="visible")
+    picker.locator("[data-results-picker-plan]").click()
     plan = page.locator("[data-plan]")
     plan.wait_for(state="visible")
     assert "А дальше:" in plan.locator(".plan__title").inner_text()
     assert page.url.endswith("#plan")
 
     plan.locator("[data-plan-back]").click()
-    results.wait_for(state="visible")
+    picker.wait_for(state="visible")
     assert page.url.endswith("#results")
 
-    results.locator("[data-results-close]").click()
+    picker.locator("[data-results-picker-close]").click()
     final.wait_for(state="visible")
     assert page.url.endswith("#final")
 
@@ -435,16 +458,33 @@ def test_results_route_persists_on_reload(page, live_server):
     final.wait_for(state="visible")
 
     final.locator("[data-results-open]").click()
+    picker = page.locator("[data-results-picker]")
+    picker.wait_for(state="visible")
+    assert page.url.endswith("#results")
+
+    page.reload()
+    picker = page.locator("[data-results-picker]")
+    picker.wait_for(state="visible")
+    assert page.locator("[data-arrived]").is_hidden()
+    assert page.url.endswith("#results")
+
+    picker.locator('[data-results-chapter="valorant"]').click()
     results = page.locator("[data-results]")
     results.wait_for(state="visible")
-    assert page.url.endswith("#results")
+    assert page.url.endswith("#results/valorant")
+    assert "609" in results.inner_text()
 
     page.reload()
     results = page.locator("[data-results]")
     results.wait_for(state="visible")
     assert page.locator("[data-arrived]").is_hidden()
+    assert page.url.endswith("#results/valorant")
+    assert page.locator("[data-results-dot]").count() == 6
+
+    page.keyboard.press("Escape")
+    picker.wait_for(state="visible")
     assert page.url.endswith("#results")
-    assert "609" in results.inner_text()
+    assert results.is_hidden()
 
     page.keyboard.press("Escape")
     page.locator("[data-arrived]").wait_for(state="visible")
@@ -525,18 +565,20 @@ def test_photo_route_before_meeting_is_ignored(page, live_server):
 
 def test_results_route_before_meeting_is_ignored(page, live_server):
     route_time(page, "2026-12-22T12:00:00+03:00")
-    page.goto(live_server + "/#results")
-    page.wait_for_selector('html[data-time-source="server"]')
-    page.locator(".calendar-banner").wait_for(state="visible")
-    page.locator("[data-meeting-button]").wait_for(state="hidden")
-    assert page.locator("[data-results]").is_hidden()
-    page.wait_for_function("() => window.location.hash === ''")
+    for hash_value in ("#results", "#results/valorant", "#results/communication"):
+        page.goto(live_server + "/" + hash_value)
+        page.wait_for_selector('html[data-time-source="server"]')
+        page.locator(".calendar-banner").wait_for(state="visible")
+        page.locator("[data-meeting-button]").wait_for(state="hidden")
+        assert page.locator("[data-results]").is_hidden()
+        assert page.locator("[data-results-picker]").is_hidden()
+        page.wait_for_function("() => window.location.hash === ''")
 
 
 @pytest.mark.parametrize("width,height", [(414, 896), (412, 915)])
 def test_results_agent_slides_on_mobile(page, live_server, width, height):
     page.set_viewport_size({"width": width, "height": height})
-    page.goto(live_server + "/?preview=results")
+    page.goto(live_server + "/?preview=results-valorant")
     results = page.locator("[data-results]")
     results.wait_for(state="visible")
     for index, expected_name in [(4, "Jett"), (5, "Sage")]:
@@ -570,7 +612,7 @@ def test_results_agent_slides_on_mobile(page, live_server, width, height):
 
 def test_results_swipe_is_one_slide(page, live_server):
     page.set_viewport_size({"width": 414, "height": 896})
-    page.goto(live_server + "/?preview=results")
+    page.goto(live_server + "/?preview=results-valorant")
     results = page.locator("[data-results]")
     results.wait_for(state="visible")
     total = results.locator("[data-results-dot]").count()
@@ -628,6 +670,15 @@ def test_results_swipe_is_one_slide(page, live_server):
 def test_results_mobile_layout(page, live_server, width, height):
     page.set_viewport_size({"width": width, "height": height})
     page.goto(live_server + "/?preview=results")
+    picker = page.locator("[data-results-picker]")
+    picker.wait_for(state="visible")
+    metrics = page.evaluate(
+        "({scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth})"
+    )
+    assert metrics["scrollWidth"] <= metrics["innerWidth"] + 1
+    box = picker.bounding_box()
+    assert box is not None and box["width"] <= width + 1
+    picker.locator('[data-results-chapter="communication"]').click()
     results = page.locator("[data-results]")
     results.wait_for(state="visible")
     metrics = page.evaluate(
@@ -641,12 +692,15 @@ def test_results_mobile_layout(page, live_server, width, height):
         "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('2 /')"
     )
     dot_count = results.locator("[data-results-dot]").count()
+    assert dot_count == 7
     results.locator("[data-results-dot]").last.click()
     page.wait_for_function(
         "(total) => document.querySelector('[data-results-counter]').textContent.trim().startsWith(total + ' /')",
         arg=str(dot_count),
     )
-    assert results.locator("[data-results-plan]").is_visible()
+    results.locator("[data-results-close]").click()
+    picker.wait_for(state="visible")
+    assert picker.locator("[data-results-picker-plan]").is_visible()
 
 
 @pytest.mark.parametrize("width,height", [(390, 844), (412, 915), (414, 896)])
