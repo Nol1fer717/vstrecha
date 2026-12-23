@@ -216,7 +216,7 @@ def test_final_results_plan_and_photo_open(page, live_server):
     results.wait_for(state="visible")
     assert page.url.endswith("#results")
     dot_count = results.locator("[data-results-dot]").count()
-    assert dot_count == 13
+    assert dot_count == 14
     assert f"1 / {dot_count}" in results.locator("[data-results-counter]").inner_text()
     results_text = results.text_content().replace("\u00a0", " ")
     assert "609" in results_text
@@ -227,6 +227,10 @@ def test_final_results_plan_and_photo_open(page, live_server):
     assert "суток в голосовом чате" in results_text
     assert "305" in results_text
     assert "Время, проведённое вместе в Discord" in results_text
+    assert "Рекорды и привычки" in results_text
+    assert "сообщение подряд у тебя. У меня 21" in results_text
+    assert "Первое сообщение года тоже твоё" in results_text
+    assert "В среднем 76 сообщений в день" in results_text
     assert "мизулина" not in results_text.lower()
     assert "YUR0KY" not in results_text
 

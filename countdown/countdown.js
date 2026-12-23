@@ -517,6 +517,7 @@
               '<div class="yr-legend">' + tgLegend + '</div>' +
             '</div>' +
             '<p class="yr-sub">' + escapeHtml(telegram.period || "") + '</p>' +
+            (telegram.totalCaption ? '<p class="yr-humor">' + escapeHtml(telegram.totalCaption) + '</p>' : '') +
           '</article>'
         );
 
@@ -532,6 +533,7 @@
             })) +
             '<p class="yr-label">' + escapeHtml(firstMessage.label || ("Первое сообщение года — от " + (firstMessage.name || ""))) + '</p>' +
             '<p class="yr-sub">' + escapeHtml(firstMessage.date || "") + '</p>' +
+            (telegram.startersCaption ? '<p class="yr-humor">' + escapeHtml(telegram.startersCaption) + '</p>' : '') +
           '</article>'
         );
 
@@ -544,6 +546,7 @@
             resultsCardsHtml(replyMean.map(function (item) {
               return { value: item.value || "", label: (item.name || "") + " · среднее время ответа" };
             })) +
+            (telegram.replyCaption ? '<p class="yr-humor">' + escapeHtml(telegram.replyCaption) + '</p>' : '') +
           '</article>'
         );
 
@@ -552,9 +555,21 @@
             '<p class="yr-kicker">' + escapeHtml(tgKicker) + '</p>' +
             '<h3 class="yr-title yr-title--sm">Ритм и медиа</h3>' +
             resultsCardsHtml(telegram.cards || []) +
-            (telegram.note ? '<p class="yr-sub">' + escapeHtml(telegram.note) + '</p>' : '') +
+            (telegram.note ? '<p class="yr-humor">' + escapeHtml(telegram.note) + '</p>' : '') +
           '</article>'
         );
+
+        var fun = telegram.fun;
+        if (fun) {
+          slidesHtml.push(
+            '<article class="yr-slide" aria-label="' + escapeHtml(fun.title || "Рекорды и привычки") + '">' +
+              '<p class="yr-kicker">' + escapeHtml(fun.kicker || tgKicker) + '</p>' +
+              '<h3 class="yr-title yr-title--sm">' + escapeHtml(fun.title || "Рекорды и привычки") + '</h3>' +
+              resultsCardsHtml(fun.cards || []) +
+              (fun.note ? '<p class="yr-humor">' + escapeHtml(fun.note) + '</p>' : '') +
+            '</article>'
+          );
+        }
       }
 
       var discord = communication.discord;
