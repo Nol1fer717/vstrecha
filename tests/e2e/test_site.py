@@ -172,7 +172,9 @@ def test_calendar_preview_all(page, live_server):
     cards.nth(11).click()
     page.wait_for_timeout(650)
     assert "is-open" in (cards.nth(11).get_attribute("class") or "")
-    assert "Встретились" in cards.nth(11).locator(".calendar-card__text").inner_text()
+    assert cards.nth(11).locator(".calendar-card__text").inner_text() == (
+        "С Новым Годом, надеюсь этот год будет ярче предыдущего"
+    )
 
 
 def test_calendar_banner_progress_matches_opened_cards(page, live_server):
@@ -193,7 +195,7 @@ def test_calendar_banner_progress_matches_opened_cards(page, live_server):
 
     cards.nth(1).click()
     page.wait_for_timeout(60)
-    assert "is-open" not in (cards.nth(1).get_attribute("class") or "")
+    assert "is-open" in (cards.nth(1).get_attribute("class") or "")
     assert page.locator("[data-calendar-dots] i.is-lit").count() == 3
     assert "is-lit" in (dots.nth(1).get_attribute("class") or "")
 
@@ -266,6 +268,48 @@ def test_calendar_quiz_questions_and_answers(page, live_server):
     assert "is-correct" in (card23.locator('[data-calendar-option="Карина"]').get_attribute("class") or "")
 
 
+def test_local_storage_resets_on_new_build(page, live_server):
+    build1 = "Wed, 23 Dec 2026 16:00:00 GMT"
+    build2 = "Thu, 24 Dec 2026 10:00:00 GMT"
+    version = {"value": build1}
+
+    def handle_build(route):
+        if route.request.method == "HEAD":
+            route.fulfill(status=200, headers={"Last-Modified": version["value"]})
+        else:
+            route.continue_()
+
+    page.route("**/build.js*", handle_build)
+    page.goto(live_server + "/?preview=calendar&calendar=all")
+    overlay = page.locator("[data-calendar-overlay]")
+    overlay.wait_for(state="visible")
+    page.wait_for_function(
+        "(value) => localStorage.getItem('countdownAppVersion') === value", arg=build1
+    )
+    card25 = overlay.locator('[data-calendar-card][data-date="2026-12-25"]')
+    card25.click()
+    page.wait_for_timeout(650)
+    assert "2026-12-25" in page.evaluate("localStorage.getItem('countdownCalendarOpened')")
+    page.evaluate(
+        "localStorage.setItem('countdownPhotoSaved', '1'); localStorage.setItem('otherKey', 'keep');"
+    )
+
+    version["value"] = build2
+    page.reload()
+    page.wait_for_function(
+        "(value) => localStorage.getItem('countdownAppVersion') === value", arg=build2, timeout=10000
+    )
+    overlay = page.locator("[data-calendar-overlay]")
+    overlay.wait_for(state="visible")
+    assert page.evaluate("localStorage.getItem('countdownCalendarOpened')") is None
+    assert page.evaluate("localStorage.getItem('countdownCalendarAnswers')") is None
+    assert page.evaluate("localStorage.getItem('countdownPhotoSaved')") is None
+    assert page.evaluate("localStorage.getItem('otherKey')") == "keep"
+    assert "is-open" not in (
+        overlay.locator('[data-calendar-card][data-date="2026-12-25"]').get_attribute("class") or ""
+    )
+
+
 def test_calendar_completion_and_midnight_unlock(page, live_server):
     route_time(page, "2027-01-01T00:30:00+03:00")
     page.goto(live_server + "/")
@@ -291,7 +335,7 @@ def test_calendar_completion_and_midnight_unlock(page, live_server):
 
     final.wait_for(state="visible")
     assert final.text_content().strip() == (
-        "Все 12 окошек открыты. Самое главное уже совсем рядом. Я очень жду нашей встречи. 🥹"
+        "Все 12 окошек открыты. Самое главное уже совсем рядом. Я очень жду нашей встречи 🥰"
     )
     last_card = overlay.locator('[data-calendar-card][data-date="2027-01-01"]')
     assert "is-finale" in (last_card.get_attribute("class") or "")

@@ -78,7 +78,7 @@ Stage-сервер: `201.8.90.176`, пользователь `deploy`, SSH-кл�
 
 Что делает `deploy-stage`:
 
-1. `rsync -az --delete countdown/` → `/var/www/countdown/`;
+1. `rsync -az --delete countdown/` → `/var/www/countdown/`; у `countdown/build.js` обновляется `Last-Modified`, и при первом открытии сайта после деплоя это очищает старые ключи `countdown*` в `localStorage`;
 2. `rsync -az countdown-api/meeting_api.py` → `/opt/countdown-api/meeting_api.py`;
 3. `sudo -n systemctl restart countdown-meeting && sudo -n nginx -t && sudo -n systemctl reload nginx`;
 4. smoke: `/`, `/time`, `/api/meeting` отвечают, `/api/photos` без кода — `403`.

@@ -32,6 +32,7 @@
   var PHOTO_SAVED_KEY = "countdownPhotoSaved";
   var CALENDAR_STORAGE_KEY = "countdownCalendarOpened";
   var CALENDAR_ANSWERS_KEY = "countdownCalendarAnswers";
+  var APP_BUILD_KEY = "countdownAppVersion";
   var STAGE_TIMER_KEY = "countdownStageTimer";
   var RESULTS_SEEN_KEY = "countdownResultsSeen";
   var HIGHLIGHT_WATCHED_KEY = "countdownValorantHighlightWatched";
@@ -1644,6 +1645,38 @@
     try { window.localStorage.removeItem(key); } catch (e) {}
   }
 
+  function clearAppLocalStorage() {
+    try {
+      var keys = [];
+      for (var i = 0; i < window.localStorage.length; i++) {
+        var key = window.localStorage.key(i);
+        if (key && key.indexOf("countdown") === 0) keys.push(key);
+      }
+      keys.forEach(function (key) {
+        window.localStorage.removeItem(key);
+      });
+    } catch (e) {}
+  }
+
+  function checkAppBuildVersion() {
+    if (typeof window.fetch !== "function") return;
+    var url = "build.js?t=" + Date.now();
+    window.fetch(url, { method: "HEAD", cache: "no-store" }).then(function (response) {
+      if (!response || !response.ok) return;
+      var build = response.headers.get("last-modified") || response.headers.get("etag");
+      if (!build) return;
+      var stored = localGet(APP_BUILD_KEY);
+      if (stored === build) return;
+      var hadStorage = false;
+      try { hadStorage = window.localStorage.length > 0; } catch (e) {}
+      clearAppLocalStorage();
+      localSet(APP_BUILD_KEY, build);
+      if (stored !== null || hadStorage) {
+        window.location.reload();
+      }
+    }).catch(function () {});
+  }
+
   function formatPhotoDate(epoch) {
     var date = new Date(epoch !== undefined ? epoch * 1000 : target.getTime());
     try {
@@ -1976,15 +2009,16 @@
       card.classList.add("is-shake");
       return;
     }
-    var isOpen = card.classList.toggle("is-open");
-    updateCalendarCardFlipState(card, isOpen);
-    if (isOpen) {
-      var wasOpened = !!calendarOpened[date];
-      calendarOpened[date] = true;
-      if (!wasOpened) saveCalendarOpened();
-      if (!wasOpened) spawnCalendarSparks(card);
-      updateCalendarProgressUi();
+    if (calendarOpened[date] || card.classList.contains("is-open")) {
+      if (hint) hint.textContent = "";
+      return;
     }
+    card.classList.add("is-open");
+    updateCalendarCardFlipState(card, true);
+    calendarOpened[date] = true;
+    saveCalendarOpened();
+    spawnCalendarSparks(card);
+    updateCalendarProgressUi();
     renderCalendarBanner();
     if (hint) hint.textContent = "";
   }
@@ -3033,6 +3067,7 @@
   }
 
   function init() {
+    checkAppBuildVersion();
     setStaticText();
     loadResultsSeenChapters();
 
