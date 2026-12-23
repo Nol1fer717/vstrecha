@@ -1198,48 +1198,6 @@
       gap: 8px;
     }
 
-    .calendar-constellation {
-      width: min(120px, 44%);
-      margin: 0 auto 2px;
-      opacity: 0.9;
-      transition: opacity 300ms ease;
-    }
-
-    .calendar-constellation svg {
-      display: block;
-      width: 100%;
-      height: auto;
-      overflow: visible;
-    }
-
-    .calendar-constellation__line {
-      fill: none;
-      stroke: rgba(242, 238, 231, 0.16);
-      stroke-width: 1;
-      stroke-dasharray: 2 5;
-      stroke-linecap: round;
-      transition: stroke 400ms ease, filter 400ms ease;
-    }
-
-    .calendar-constellation__star {
-      fill: rgba(242, 238, 231, 0.22);
-      transition: fill 400ms ease, filter 400ms ease, r 300ms ease;
-    }
-
-    .calendar-constellation__star.is-lit {
-      fill: var(--gold);
-      filter: drop-shadow(0 0 6px rgba(229, 196, 139, 0.85));
-    }
-
-    .calendar-constellation.is-complete {
-      opacity: 1;
-    }
-
-    .calendar-constellation.is-complete .calendar-constellation__line {
-      stroke: rgba(229, 196, 139, 0.42);
-      filter: drop-shadow(0 0 8px rgba(229, 196, 139, 0.35));
-    }
-
     .calendar-card {
       position: relative;
       aspect-ratio: 1 / 0.9;
@@ -3373,25 +3331,8 @@
       </div>
       <h2 class="sheet__title" id="calendar-title"><span data-calendar-days>12 дней</span> <span>до встречи</span></h2>
       <p class="sheet__lead">Каждый день открывается одно окошко. Заглядывай сюда до встречи.</p>
-      <div class="calendar-constellation" data-calendar-constellation aria-hidden="true">
-        <svg viewBox="0 0 240 104" role="presentation" focusable="false">
-          <path class="calendar-constellation__line" d="M120 29.2 L132 16.6 L182.4 10 L216 32.1 L182.4 60.1 L132 83 L120 94 L108 83 L57.6 60.1 L24 32.1 L57.6 10 L108 16.6 Z"></path>
-          <circle class="calendar-constellation__star" data-calendar-star cx="120" cy="29.2" r="3.2"></circle>
-          <circle class="calendar-constellation__star" data-calendar-star cx="132" cy="16.6" r="3.2"></circle>
-          <circle class="calendar-constellation__star" data-calendar-star cx="182.4" cy="10" r="3.2"></circle>
-          <circle class="calendar-constellation__star" data-calendar-star cx="216" cy="32.1" r="3.2"></circle>
-          <circle class="calendar-constellation__star" data-calendar-star cx="182.4" cy="60.1" r="3.2"></circle>
-          <circle class="calendar-constellation__star" data-calendar-star cx="132" cy="83" r="3.2"></circle>
-          <circle class="calendar-constellation__star" data-calendar-star cx="120" cy="94" r="3.2"></circle>
-          <circle class="calendar-constellation__star" data-calendar-star cx="108" cy="83" r="3.2"></circle>
-          <circle class="calendar-constellation__star" data-calendar-star cx="57.6" cy="60.1" r="3.2"></circle>
-          <circle class="calendar-constellation__star" data-calendar-star cx="24" cy="32.1" r="3.2"></circle>
-          <circle class="calendar-constellation__star" data-calendar-star cx="57.6" cy="10" r="3.2"></circle>
-          <circle class="calendar-constellation__star" data-calendar-star cx="108" cy="16.6" r="3.2"></circle>
-        </svg>
-      </div>
       <div class="calendar__grid" data-calendar-grid></div>
-      <p class="calendar__final" data-calendar-final hidden>Все 12 окошек открыты. Самое главное уже совсем рядом. Я очень жду нашей встречи.</p>
+      <p class="calendar__final" data-calendar-final hidden>Все 12 окошек открыты. Самое главное уже совсем рядом. Я очень жду нашей встречи. 🥹</p>
       <p class="calendar__hint" data-calendar-hint aria-live="polite"></p>
     </section>
   </div>

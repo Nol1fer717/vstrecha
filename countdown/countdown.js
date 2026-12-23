@@ -1737,13 +1737,6 @@
 
   function updateCalendarProgressUi() {
     var allOpened = allCalendarOpened();
-    document.querySelectorAll("[data-calendar-star]").forEach(function (star, index) {
-      var item = calendarItems[index];
-      star.classList.toggle("is-lit", !!(item && calendarOpened[item.date]));
-    });
-    document.querySelectorAll("[data-calendar-constellation]").forEach(function (node) {
-      node.classList.toggle("is-complete", allOpened);
-    });
     document.querySelectorAll("[data-calendar-final]").forEach(function (node) {
       if (allOpened) {
         var wasHidden = node.hidden;
