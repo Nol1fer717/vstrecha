@@ -646,6 +646,29 @@
         }
       }
 
+      var dictionary = communication.dictionary;
+      if (dictionary) {
+        var dictSections = Array.isArray(dictionary.sections) ? dictionary.sections : [];
+        var dictHtml = dictSections.map(function (section) {
+          var items = Array.isArray(section.items) ? section.items : [];
+          return '<div class="yr-dict__section">' +
+            '<h4 class="yr-dict__section-title">' + escapeHtml(section.title || "") + '</h4>' +
+            '<ol class="yr-dict__list">' + items.map(function (item, itemIndex) {
+              return '<li class="yr-dict__item">' +
+                '<span class="yr-dict__num">' + String(itemIndex + 1).padStart(2, "0") + '</span>' +
+                '<div><span class="yr-dict__word">' + escapeHtml(item.word || "") + '</span></div></li>';
+            }).join("") + '</ol></div>';
+        }).join("");
+        communicationSlides.push(
+          '<article class="yr-slide" aria-label="' + escapeHtml(dictionary.title || "Наш словарь года") + '">' +
+            resultsKickerHtml(dictionary.kicker || "Глава 02 · Общение · Словарь", [], false) +
+            '<h3 class="yr-title yr-title--sm">' + escapeHtml(dictionary.title || "Наш словарь года") + '</h3>' +
+            (dictionary.lede ? '<p class="yr-dict__lede">' + escapeHtml(dictionary.lede) + '</p>' : '') +
+            '<div class="yr-dict">' + dictHtml + '</div>' +
+          '</article>'
+        );
+      }
+
       var discord = communication.discord;
       if (discord) {
         communicationSlides.push(

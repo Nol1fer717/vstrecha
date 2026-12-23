@@ -1964,6 +1964,80 @@
       max-width: 100%;
     }
 
+    .yr-dict {
+      display: grid;
+      gap: 18px;
+      width: min(620px, 100%);
+      text-align: left;
+    }
+
+    .yr-dict__lede {
+      margin: 0;
+      max-width: 34ch;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+      text-align: center;
+    }
+
+    .yr-dict__section {
+      display: grid;
+      gap: 4px;
+    }
+
+    .yr-dict__section-title {
+      margin: 0 0 4px;
+      color: var(--gold);
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: 400;
+      font-size: clamp(22px, 3.6vw, 28px);
+      letter-spacing: -0.02em;
+    }
+
+    .yr-dict__list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+    }
+
+    .yr-dict__item {
+      display: grid;
+      grid-template-columns: 24px minmax(0, 1fr);
+      gap: 8px;
+      padding: 9px 0;
+      border-bottom: 1px solid rgba(242, 238, 231, 0.08);
+    }
+
+    .yr-dict__item:last-child {
+      border-bottom: 0;
+    }
+
+    .yr-dict__num {
+      padding-top: 4px;
+      color: var(--gold);
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: 10px;
+      opacity: 0.7;
+    }
+
+    .yr-dict__word {
+      display: block;
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.35;
+    }
+
+    .yr-dict__note {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 12px;
+      font-style: italic;
+      line-height: 1.4;
+    }
+
     .yr-highlight {
       display: grid;
       justify-items: center;
@@ -2797,9 +2871,9 @@
           <span class="yr-picker-choice__copy">
             <span class="yr-picker-choice__num">Глава 02</span>
             <span class="yr-picker-choice__title">Общение</span>
-            <span class="yr-picker-choice__desc">Telegram и Discord: переписка, голос, стикеры и рекорды</span>
+            <span class="yr-picker-choice__desc">Telegram и Discord: переписка, голос, стикеры, рекорды и словарь</span>
           </span>
-          <span class="yr-picker-choice__meta">7 слайдов</span>
+          <span class="yr-picker-choice__meta">8 слайдов</span>
         </button>
       </div>
     </div>

@@ -256,9 +256,14 @@ def test_final_results_plan_and_photo_open(page, live_server):
     results.wait_for(state="visible")
     assert page.url.endswith("#results/communication")
     dot_count = results.locator("[data-results-dot]").count()
-    assert dot_count == 7
+    assert dot_count == 8
     assert f"1 / {dot_count}" in results.locator("[data-results-counter]").inner_text()
     results_text = results.text_content().replace("\u00a0", " ")
+    assert "Наш словарь года" in results_text
+    assert "Фразы, которые мы придумали за год и, надеюсь, придумаем еще" in results_text
+    assert "наториальная карта" in results_text
+    assert "баб и детка" in results_text
+    assert "финальный босс любого обсуждения" not in results_text
     assert "20 482" in results_text
     assert "93 880" in results_text
     assert "суток в голосовом чате" in results_text
@@ -764,7 +769,7 @@ def test_results_mobile_layout(page, live_server, width, height):
         "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('2 /')"
     )
     dot_count = results.locator("[data-results-dot]").count()
-    assert dot_count == 7
+    assert dot_count == 8
     results.locator("[data-results-dot]").last.click()
     page.wait_for_function(
         "(total) => document.querySelector('[data-results-counter]').textContent.trim().startsWith(total + ' /')",
