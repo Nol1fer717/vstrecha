@@ -242,7 +242,12 @@ def test_calendar_quiz_questions_and_answers(page, live_server):
     assert correct25.is_disabled()
     assert card25.locator(".calendar-option.is-wrong").count() == 0
     saved = json.loads(page.evaluate("localStorage.getItem('countdownCalendarAnswers')"))
-    assert saved == {"2026-12-25": "500–700"}
+    assert saved == {
+        "2026-12-25": {
+            "choice": "500–700",
+            "question": "Сколько матчей мы сыграли вместе?",
+        }
+    }
 
     # Wrong answer: selected option is red, correct one is green, no explanation revealed.
     card23.click()
@@ -255,7 +260,16 @@ def test_calendar_quiz_questions_and_answers(page, live_server):
     assert wrong23.is_disabled() and correct23.is_disabled()
     assert "16 февраля" not in card23.text_content()
     saved = json.loads(page.evaluate("localStorage.getItem('countdownCalendarAnswers')"))
-    assert saved == {"2026-12-25": "500–700", "2026-12-23": "Юра"}
+    assert saved == {
+        "2026-12-25": {
+            "choice": "500–700",
+            "question": "Сколько матчей мы сыграли вместе?",
+        },
+        "2026-12-23": {
+            "choice": "Юра",
+            "question": "Кто написал первое сообщение в нашем году?",
+        },
+    }
 
     page.reload()
     overlay = page.locator("[data-calendar-overlay]")
@@ -268,45 +282,44 @@ def test_calendar_quiz_questions_and_answers(page, live_server):
     assert "is-correct" in (card23.locator('[data-calendar-option="Карина"]').get_attribute("class") or "")
 
 
-def test_local_storage_resets_on_new_build(page, live_server):
-    build1 = "Wed, 23 Dec 2026 16:00:00 GMT"
-    build2 = "Thu, 24 Dec 2026 10:00:00 GMT"
-    version = {"value": build1}
-
-    def handle_build(route):
-        if route.request.method == "HEAD":
-            route.fulfill(status=200, headers={"Last-Modified": version["value"]})
-        else:
-            route.continue_()
-
-    page.route("**/build.js*", handle_build)
+def test_calendar_ignores_old_answers_but_keeps_progress(page, live_server):
     page.goto(live_server + "/?preview=calendar&calendar=all")
     overlay = page.locator("[data-calendar-overlay]")
     overlay.wait_for(state="visible")
-    page.wait_for_function(
-        "(value) => localStorage.getItem('countdownAppVersion') === value", arg=build1
-    )
-    card25 = overlay.locator('[data-calendar-card][data-date="2026-12-25"]')
-    card25.click()
-    page.wait_for_timeout(650)
-    assert "2026-12-25" in page.evaluate("localStorage.getItem('countdownCalendarOpened')")
     page.evaluate(
-        "localStorage.setItem('countdownPhotoSaved', '1'); localStorage.setItem('otherKey', 'keep');"
+        """() => {
+            localStorage.setItem('countdownCalendarOpened', JSON.stringify({'2026-12-25': true, '2026-12-21': true}));
+            localStorage.setItem('countdownCalendarAnswers', JSON.stringify({
+                '2026-12-25': { choice: 'Больше 700', question: 'Старый вопрос' },
+                '2026-12-23': 'Ты',
+            }));
+            localStorage.setItem('countdownPhotoSaved', '1');
+        }"""
     )
-
-    version["value"] = build2
     page.reload()
-    page.wait_for_function(
-        "(value) => localStorage.getItem('countdownAppVersion') === value", arg=build2, timeout=10000
-    )
     overlay = page.locator("[data-calendar-overlay]")
     overlay.wait_for(state="visible")
-    assert page.evaluate("localStorage.getItem('countdownCalendarOpened')") is None
-    assert page.evaluate("localStorage.getItem('countdownCalendarAnswers')") is None
-    assert page.evaluate("localStorage.getItem('countdownPhotoSaved')") is None
-    assert page.evaluate("localStorage.getItem('otherKey')") == "keep"
-    assert "is-open" not in (
-        overlay.locator('[data-calendar-card][data-date="2026-12-25"]').get_attribute("class") or ""
+
+    # Opened progress survives, while answers incompatible with new questions/options are dropped.
+    assert "is-open" in (
+        overlay.locator('[data-calendar-card][data-date="2026-12-21"]').get_attribute("class") or ""
+    )
+    card25 = overlay.locator('[data-calendar-card][data-date="2026-12-25"]')
+    assert "is-open" in (card25.get_attribute("class") or "")
+    correct25 = card25.locator('[data-calendar-option="500–700"]')
+    assert card25.locator(".calendar-option.is-correct, .calendar-option.is-wrong").count() == 0
+    assert not correct25.is_disabled()
+    correct25.click()
+    assert "is-correct" in (correct25.get_attribute("class") or "")
+    assert page.evaluate("localStorage.getItem('countdownPhotoSaved')") == "1"
+
+    card23 = overlay.locator('[data-calendar-card][data-date="2026-12-23"]')
+    assert card23.locator(".calendar-option.is-correct, .calendar-option.is-wrong").count() == 0
+    card23.click()
+    page.wait_for_timeout(600)
+    card23.locator('[data-calendar-option="Карина"]').click()
+    assert "is-correct" in (
+        card23.locator('[data-calendar-option="Карина"]').get_attribute("class") or ""
     )
 
 

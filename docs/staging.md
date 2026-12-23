@@ -31,8 +31,8 @@ scp -r countdown/* root@201.8.90.176:/var/www/countdown/
 ssh root@201.8.90.176 "chown -R www-data:www-data /var/www/countdown && nginx -t && systemctl reload nginx"
 ```
 
-> [!note] Сброс localStorage после релиза
-> Версия сборки — это заголовок `Last-Modified` файла `countdown/build.js`, который обновляется при каждом деплое. При первом открытии сайта после релиза `countdown.js` делает `HEAD`-запрос к `build.js`, видит новую версию, очищает старые ключи `countdown*` в `localStorage` (календарь, ответы, итоги, хайлайт, фото, stage-таймер) и один раз перезагружает страницу.
+> [!note] Прогресс между релизами
+> Прогресс в `localStorage` при деплое не сбрасывается. Старые ответы календаря проверяются на совместимость с текущим вопросом и вариантами и игнорируются, если вопрос изменился.
 
 Если менялся `countdown-api/`:
 
@@ -51,8 +51,8 @@ scp -r countdown/* root@143.246.41.175:/var/www/countdown/
 ssh root@143.246.41.175 "chown -R www-data:www-data /var/www/countdown && nginx -t && systemctl reload nginx"
 ```
 
-> [!note] Сброс localStorage после релиза
-> На production работает тот же механизм: `HEAD`-запрос к `countdown/build.js` читает обновлённый `Last-Modified` после деплоя и очищает старые ключи `countdown*` в `localStorage` при первом открытии сайта. На stage файлы при каждом деплое получают новое время изменения в GitHub Actions, поэтому версия там меняется автоматически.
+> [!note] Прогресс между релизами
+> На production прогресс в `localStorage` также сохраняется между релизами; несовместимые старые ответы календаря игнорируются автоматически.
 
 Проверка:
 

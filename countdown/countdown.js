@@ -32,7 +32,6 @@
   var PHOTO_SAVED_KEY = "countdownPhotoSaved";
   var CALENDAR_STORAGE_KEY = "countdownCalendarOpened";
   var CALENDAR_ANSWERS_KEY = "countdownCalendarAnswers";
-  var APP_BUILD_KEY = "countdownAppVersion";
   var STAGE_TIMER_KEY = "countdownStageTimer";
   var RESULTS_SEEN_KEY = "countdownResultsSeen";
   var HIGHLIGHT_WATCHED_KEY = "countdownValorantHighlightWatched";
@@ -1645,38 +1644,6 @@
     try { window.localStorage.removeItem(key); } catch (e) {}
   }
 
-  function clearAppLocalStorage() {
-    try {
-      var keys = [];
-      for (var i = 0; i < window.localStorage.length; i++) {
-        var key = window.localStorage.key(i);
-        if (key && key.indexOf("countdown") === 0) keys.push(key);
-      }
-      keys.forEach(function (key) {
-        window.localStorage.removeItem(key);
-      });
-    } catch (e) {}
-  }
-
-  function checkAppBuildVersion() {
-    if (typeof window.fetch !== "function") return;
-    var url = "build.js?t=" + Date.now();
-    window.fetch(url, { method: "HEAD", cache: "no-store" }).then(function (response) {
-      if (!response || !response.ok) return;
-      var build = response.headers.get("last-modified") || response.headers.get("etag");
-      if (!build) return;
-      var stored = localGet(APP_BUILD_KEY);
-      if (stored === build) return;
-      var hadStorage = false;
-      try { hadStorage = window.localStorage.length > 0; } catch (e) {}
-      clearAppLocalStorage();
-      localSet(APP_BUILD_KEY, build);
-      if (stored !== null || hadStorage) {
-        window.location.reload();
-      }
-    }).catch(function () {});
-  }
-
   function formatPhotoDate(epoch) {
     var date = new Date(epoch !== undefined ? epoch * 1000 : target.getTime());
     try {
@@ -1760,6 +1727,27 @@
 
   function calendarIsQuiz(item) {
     return !!(item && Array.isArray(item.options) && item.options.length > 0);
+  }
+
+  function calendarAnswerFor(item) {
+    if (!calendarIsQuiz(item)) return null;
+    var raw = calendarAnswers[item.date];
+    if (raw === null || raw === undefined) return null;
+    var choice = typeof raw === "string" ? raw : raw.choice;
+    if (typeof choice !== "string" || item.options.indexOf(choice) < 0) return null;
+    if (raw && typeof raw === "object" && raw.question && raw.question !== item.text) return null;
+    return choice;
+  }
+
+  function pruneCalendarAnswers() {
+    var changed = false;
+    calendarItems.forEach(function (item) {
+      if (calendarAnswers[item.date] !== undefined && !calendarAnswerFor(item)) {
+        delete calendarAnswers[item.date];
+        changed = true;
+      }
+    });
+    if (changed) saveCalendarAnswers();
   }
 
   function allCalendarOpened() {
@@ -1902,7 +1890,7 @@
       var unlocked = calendarForceOpen || now >= unlockMs;
       var opened = unlocked && !!calendarOpened[item.date];
       var quiz = calendarIsQuiz(item);
-      var answer = calendarAnswers[item.date];
+      var answer = calendarAnswerFor(item);
       var number = String(index + 1).padStart(2, "0");
       var label = calendarDateLabel(item);
       var isFinalCard = item.date === "2027-01-01";
@@ -1969,12 +1957,12 @@
   function onCalendarOptionClick(card, button) {
     if (card.classList.contains("is-locked")) return;
     var date = card.getAttribute("data-date");
-    if (!date || calendarAnswers[date]) return;
+    if (!date) return;
     var item = calendarItemByDate(date);
-    if (!calendarIsQuiz(item)) return;
+    if (!calendarIsQuiz(item) || calendarAnswerFor(item)) return;
     var choice = button.getAttribute("data-calendar-option");
     if (!choice) return;
-    calendarAnswers[date] = choice;
+    calendarAnswers[date] = { choice: choice, question: item.text || "" };
     saveCalendarAnswers();
     card.querySelectorAll("[data-calendar-option]").forEach(function (node) {
       node.disabled = true;
@@ -3067,13 +3055,13 @@
   }
 
   function init() {
-    checkAppBuildVersion();
     setStaticText();
     loadResultsSeenChapters();
 
     calendarItems = getCalendarItems();
     loadCalendarOpened();
     loadCalendarAnswers();
+    pruneCalendarAnswers();
     renderCalendarBanner();
     if (!calendarItems.length) {
       document.querySelectorAll("[data-calendar-open]").forEach(function (node) {
