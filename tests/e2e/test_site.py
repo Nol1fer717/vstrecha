@@ -222,7 +222,7 @@ def test_final_results_plan_and_photo_open(page, live_server):
     assert "609" in results_text
     assert "Юра" in results_text
     assert "Карина" in results_text
-    assert "17 682" in results_text
+    assert "20 482" in results_text
     assert "93 880" in results_text
     assert "суток в голосовом чате" in results_text
     assert "305" in results_text

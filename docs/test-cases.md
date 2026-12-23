@@ -33,7 +33,7 @@ updated: 2026-12-20
 | `TC-MEET-002` | Первое нажатие побеждает | Два `POST` после цели | Первый `201`, второй `200` с тем же `epoch`; `GET` возвращает его же | `test_meeting_first_click_wins` |
 | `TC-MEET-003` | Пустое хранилище | `GET /api/meeting` до нажатия | `{"epoch": null}` | `test_meeting_get_initially_null` |
 | `TC-FINAL-001` | Финальный экран | Открыть `?preview=final` | Видны «УРА!», кнопки «Фото-будка» и «Итоги года»; кнопки «А что дальше?» на финале нет | `tests/e2e/test_site.py::test_final_results_plan_and_photo_open` |
-| `TC-RESULTS-001` | Свайп-история итогов | Открыть `?preview=results` | Открыты итоги, 13 слайдов, счётчик `1 / 13`, есть 609, «Юра» и «Карина», 17 682 сообщения, 93 880 минут, 305 дней, подпись Discord, нет ников | `test_final_results_plan_and_photo_open` |
+| `TC-RESULTS-001` | Свайп-история итогов | Открыть `?preview=results` | Открыты итоги, 13 слайдов, счётчик `1 / 13`, есть 609, «Юра» и «Карина», 20 482 сообщения, 93 880 минут, 305 дней, подпись Discord, нет ников | `test_final_results_plan_and_photo_open` |
 | `TC-RESULTS-002` | Навигация по слайдам | «→» → последняя точка | Счётчик меняется на `2 / 13`, затем `13 / 13`, точек 13 | `test_final_results_plan_and_photo_open` |
 | `TC-RESULTS-003` | План из итогов | Последний слайд → «А что дальше?» → «назад» | Открывается план, `#plan`; возврат в итоги, `#results` | `test_final_results_plan_and_photo_open` |
 | `TC-PLAN-001` | План на Москву | Прямой заход на `#plan` после встречи → «назад» | Открывается план с заголовком «А дальше:», возврат на финал, `#final` | `test_plan_route_persists_on_reload` |

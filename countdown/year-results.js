@@ -236,26 +236,26 @@ window.YEAR_RESULTS = {
     "sub": "2026",
     "telegram": {
       "kicker": "Глава 02 · Общение · Telegram",
-      "totalMessages": 17682,
-      "period": "16 февраля — 4 декабря 2026",
+      "totalMessages": 20482,
+      "period": "с 16 февраля по 23 декабря 2026",
       "bySender": [
         {
           "name": "Юра",
-          "messages": 9046
+          "messages": 10564
         },
         {
           "name": "Карина",
-          "messages": 8636
+          "messages": 9918
         }
       ],
       "starters": [
         {
           "name": "Карина",
-          "count": 206
+          "count": 217
         },
         {
           "name": "Юра",
-          "count": 67
+          "count": 76
         }
       ],
       "firstMessage": {
@@ -277,30 +277,30 @@ window.YEAR_RESULTS = {
       "cards": [
         {
           "value": "3 744",
-          "label": "сообщений в самый активный месяц — май"
+          "label": "сообщений в самый активный месяц (май)"
         },
         {
-          "value": "8 157",
-          "label": "вечером (18:00–00:00) — любимое время"
+          "value": "9 191",
+          "label": "сообщений вечером, с 18:00 до 00:00"
         },
         {
-          "value": "1 019",
-          "label": "фото"
+          "value": "192",
+          "label": "стикера"
         },
         {
-          "value": "161",
-          "label": "стикер"
-        },
-        {
-          "value": "43",
+          "value": "50",
           "label": "голосовых"
         },
         {
-          "value": "59",
-          "label": "кружочков"
+          "value": "63",
+          "label": "кружочка"
+        },
+        {
+          "value": "166",
+          "label": "видео"
         }
       ],
-      "note": "и ещё 110 видео"
+      "note": "и 3 132 сообщения после полуночи"
     },
     "discord": {
       "kicker": "Глава 02 · Общение · Discord",
