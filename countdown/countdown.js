@@ -419,7 +419,7 @@
       '<article class="yr-slide" aria-label="Итоги года">' +
         resultsKickerHtml(chapter.kicker || "Глава 01 · Valorant", ["valorant"], true) +
         '<h2 class="yr-title" tabindex="-1">Итоги <em>года</em></h2>' +
-        '<p class="yr-label">' + resultsMatchesLabel(total) + ' в одной команде — Юра и Карина</p>' +
+        '<p class="yr-label">' + resultsMatchesLabel(total) + ' вместе. Даже пинг не разлучит нас 😉</p>' +
         '<p class="yr-sub">' + escapeHtml(year) + ' · данные на ' + escapeHtml(dataDate) + '</p>' +
         '<p class="yr-hint">свайпни влево →</p>' +
       '</article>'
