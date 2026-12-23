@@ -58,6 +58,10 @@
   var resultsBuilt = false;
   var planReturnToResults = false;
   var resultsScrollRaf = null;
+  var resultsTouchStartX = 0;
+  var resultsTouchStartY = 0;
+  var resultsTouchAxis = null;
+  var resultsSwipeHandled = false;
 
   function realNowDate() {
     if (serverAnchorMs !== null && perfAnchorMs !== null) {
@@ -2110,7 +2114,45 @@
           syncResultsIndexFromScroll();
         });
       });
+      resultsTrack.addEventListener("touchstart", function (event) {
+        if (!resultsOpen || !event.touches || event.touches.length !== 1) return;
+        var touch = event.touches[0];
+        resultsTouchStartX = touch.clientX;
+        resultsTouchStartY = touch.clientY;
+        resultsTouchAxis = null;
+        resultsSwipeHandled = false;
+      }, { passive: true });
+      resultsTrack.addEventListener("touchmove", function (event) {
+        if (!resultsOpen || !event.touches || event.touches.length !== 1) return;
+        var touch = event.touches[0];
+        var dx = touch.clientX - resultsTouchStartX;
+        var dy = touch.clientY - resultsTouchStartY;
+        if (!resultsTouchAxis && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
+          resultsTouchAxis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+        }
+        if (resultsTouchAxis === "x" && event.cancelable) {
+          event.preventDefault();
+        }
+      }, { passive: false });
+      resultsTrack.addEventListener("touchend", function (event) {
+        if (!resultsOpen || resultsTouchAxis !== "x") return;
+        var touch = event.changedTouches && event.changedTouches[0];
+        if (!touch) return;
+        var dx = touch.clientX - resultsTouchStartX;
+        var dy = touch.clientY - resultsTouchStartY;
+        var threshold = Math.max(40, resultsTrack.clientWidth * 0.12);
+        if (Math.abs(dx) >= threshold && Math.abs(dx) > Math.abs(dy) * 1.2) {
+          resultsSwipeHandled = true;
+          goResultsSlide(resultsIndex + (dx < 0 ? 1 : -1));
+        }
+      }, { passive: true });
       resultsTrack.addEventListener("click", function (event) {
+        if (resultsSwipeHandled) {
+          event.preventDefault();
+          event.stopPropagation();
+          resultsSwipeHandled = false;
+          return;
+        }
         var target = event.target && event.target.closest ? event.target.closest("[data-results-plan]") : null;
         if (target) {
           showPlan(true);

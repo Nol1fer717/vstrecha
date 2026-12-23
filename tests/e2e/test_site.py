@@ -533,6 +533,97 @@ def test_results_route_before_meeting_is_ignored(page, live_server):
     page.wait_for_function("() => window.location.hash === ''")
 
 
+@pytest.mark.parametrize("width,height", [(414, 896), (412, 915)])
+def test_results_agent_slides_on_mobile(page, live_server, width, height):
+    page.set_viewport_size({"width": width, "height": height})
+    page.goto(live_server + "/?preview=results")
+    results = page.locator("[data-results]")
+    results.wait_for(state="visible")
+    for index, expected_name in [(4, "Jett"), (5, "Sage")]:
+        metrics = page.evaluate(
+            """(index) => {
+                const track = document.querySelector('[data-results-track]');
+                track.style.scrollBehavior = 'auto';
+                track.scrollLeft = index * track.clientWidth;
+                const slide = track.querySelectorAll('.yr-slide')[index];
+                slide.scrollTop = 0;
+                const sr = slide.getBoundingClientRect();
+                const first = slide.querySelector('.yr-top-agent');
+                const fr = first.getBoundingClientRect();
+                return {
+                    name: first.querySelector('.yr-top-agent__name').textContent.trim(),
+                    top: fr.top,
+                    bottom: fr.bottom,
+                    slideTop: sr.top,
+                    slideBottom: sr.bottom,
+                    scrollWidth: document.documentElement.scrollWidth,
+                    innerWidth: window.innerWidth,
+                };
+            }""",
+            index,
+        )
+        assert metrics["name"] == expected_name
+        assert metrics["top"] >= metrics["slideTop"] - 1
+        assert metrics["bottom"] <= metrics["slideBottom"] + 1
+        assert metrics["scrollWidth"] <= metrics["innerWidth"] + 1
+
+
+def test_results_swipe_is_one_slide(page, live_server):
+    page.set_viewport_size({"width": 414, "height": 896})
+    page.goto(live_server + "/?preview=results")
+    results = page.locator("[data-results]")
+    results.wait_for(state="visible")
+    total = results.locator("[data-results-dot]").count()
+    page.evaluate(
+        """() => {
+            const track = document.querySelector('[data-results-track]');
+            track.style.scrollBehavior = 'auto';
+            track.scrollLeft = 0;
+            window.__protoSwipe = function(dx) {
+                const startX = 280;
+                const startY = 420;
+                const makeTouch = (x) => new Touch({
+                    identifier: 1,
+                    target: track,
+                    clientX: x,
+                    clientY: startY,
+                });
+                track.dispatchEvent(new TouchEvent('touchstart', {
+                    bubbles: true,
+                    cancelable: true,
+                    touches: [makeTouch(startX)],
+                    changedTouches: [makeTouch(startX)],
+                }));
+                track.dispatchEvent(new TouchEvent('touchmove', {
+                    bubbles: true,
+                    cancelable: true,
+                    touches: [makeTouch(startX + dx)],
+                    changedTouches: [makeTouch(startX + dx)],
+                }));
+                track.dispatchEvent(new TouchEvent('touchend', {
+                    bubbles: true,
+                    cancelable: true,
+                    touches: [],
+                    changedTouches: [makeTouch(startX + dx)],
+                }));
+            };
+        }"""
+    )
+    page.evaluate("window.__protoSwipe(-360)")
+    page.wait_for_function(
+        "(total) => document.querySelector('[data-results-counter]').textContent.trim().startsWith('2 / ' + total)",
+        arg=str(total),
+    )
+    page.evaluate("window.__protoSwipe(360)")
+    page.wait_for_function(
+        "(total) => document.querySelector('[data-results-counter]').textContent.trim().startsWith('1 / ' + total)",
+        arg=str(total),
+    )
+    page.evaluate("window.__protoSwipe(-10)")
+    page.wait_for_timeout(100)
+    assert page.locator("[data-results-counter]").inner_text().strip().startswith(f"1 / {total}")
+
+
 @pytest.mark.parametrize("width,height", [(390, 844), (412, 915), (414, 896)])
 def test_results_mobile_layout(page, live_server, width, height):
     page.set_viewport_size({"width": width, "height": height})
