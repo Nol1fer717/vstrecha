@@ -566,7 +566,7 @@
             '<p class="yr-label">минут в голосовом чате</p>' +
             '<p class="yr-caption">' + escapeHtml(discord.caption || "Время, проведённое вместе в Discord") + '</p>' +
             resultsCardsHtml([
-              { value: "≈ " + resultsGroupedNumber(discord.voiceDays), label: "дней в голосовом чате" },
+              { value: "≈ " + resultsGroupedNumber(discord.voiceDays), label: "суток в голосовом чате" },
               { value: resultsGroupedNumber(discord.serverDays), label: "дней на любимом сервере" }
             ]) +
           '</article>'

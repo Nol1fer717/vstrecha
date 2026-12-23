@@ -224,6 +224,7 @@ def test_final_results_plan_and_photo_open(page, live_server):
     assert "Карина" in results_text
     assert "17 682" in results_text
     assert "93 880" in results_text
+    assert "суток в голосовом чате" in results_text
     assert "305" in results_text
     assert "Время, проведённое вместе в Discord" in results_text
     assert "мизулина" not in results_text.lower()
