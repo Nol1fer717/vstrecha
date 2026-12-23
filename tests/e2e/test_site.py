@@ -662,6 +662,151 @@ def test_valorant_highlight_flow(page, live_server):
     assert skip.is_hidden()
 
 
+def test_results_picker_cards_content(page, live_server):
+    page.goto(live_server + "/?preview=results")
+    picker = page.locator("[data-results-picker]")
+    picker.wait_for(state="visible")
+
+    assert picker.locator(".yr-picker__title").text_content().replace("\u00a0", " ").strip() == "Выбери главу"
+    assert picker.locator(".yr-picker__lede").count() == 0
+    assert picker.locator(".yr-picker-choice").count() == 2
+
+    valorant = picker.locator('[data-results-chapter="valorant"]')
+    communication = picker.locator('[data-results-chapter="communication"]')
+    assert valorant.locator(".yr-picker-choice__num").text_content().strip() == "Глава 01"
+    assert valorant.locator(".yr-picker-choice__title").text_content().strip() == "Valorant"
+    assert valorant.locator(".yr-badge--valorant").count() == 1
+    assert communication.locator(".yr-picker-choice__num").text_content().strip() == "Глава 02"
+    assert communication.locator(".yr-picker-choice__title").text_content().strip() == "Общение"
+    assert communication.locator(".yr-badge--telegram").count() == 1
+    assert communication.locator(".yr-badge--discord").count() == 1
+
+    picker_text = picker.text_content()
+    assert picker.locator(".yr-picker-choice__desc").count() == 0
+    assert picker.locator(".yr-picker-choice__meta").count() == 0
+    assert "слайд" not in picker_text.lower()
+    assert "Можно смотреть по отдельности" not in picker_text
+
+
+def test_communication_dictionary_slide(page, live_server):
+    page.goto(live_server + "/?preview=results-communication")
+    results = page.locator("[data-results]")
+    results.wait_for(state="visible")
+    assert results.locator("[data-results-dot]").count() == 8
+
+    results.locator("[data-results-dot]").last.click()
+    page.wait_for_function(
+        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('8 /')"
+    )
+    slides = results.locator(".yr-slide")
+    assert slides.count() == 8
+    discord_slide = slides.nth(6)
+    assert "минут в голосовом чате" in discord_slide.text_content()
+    dictionary = slides.last
+
+    kicker = dictionary.locator(".yr-kicker").text_content()
+    assert "Глава 02 · Общение · Discord" in kicker
+    assert dictionary.locator(".yr-badge--discord").count() == 1
+    assert dictionary.locator(".yr-badge--telegram").count() == 0
+    assert dictionary.locator(".yr-title").text_content().strip() == "Наш словарь года"
+    assert dictionary.locator(".yr-dict__lede").text_content().strip() == (
+        "Фразы, которые мы придумали за год и, надеюсь, придумаем еще"
+    )
+
+    sections = dictionary.locator(".yr-dict__section")
+    assert sections.count() == 2
+    titles = [sections.nth(i).locator(".yr-dict__section-title").text_content().strip() for i in range(2)]
+    assert titles == ["Мои рофло фразы", "Твои рофло фразы"]
+
+    first_words = [node.text_content().strip() for node in sections.nth(0).locator(".yr-dict__word").all()]
+    assert first_words == [
+        "наториальная карта",
+        "яна бэнэна",
+        "ласт негр",
+        "я бургер",
+        "ортодонт сказала у меня привкус в целом норм",
+        "дай мне мохито",
+        "щас на гитхаб загружу, там будет обнова чуть получше, но пока также хуево",
+        "фебрарь",
+    ]
+    second_words = [node.text_content().strip() for node in sections.nth(1).locator(".yr-dict__word").all()]
+    assert second_words == ["баб и детка"]
+
+    assert dictionary.locator(".yr-dict__note").count() == 0
+    dictionary_text = dictionary.text_content()
+    assert "Мои рофло слова" not in dictionary_text
+    assert "Карина" not in dictionary_text
+
+
+def test_valorant_highlight_players_and_pause(page, live_server):
+    page.goto(live_server + "/?preview=results-valorant")
+    results = page.locator("[data-results]")
+    results.wait_for(state="visible")
+    results.locator("[data-results-dot]").last.click()
+    page.wait_for_function(
+        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('7 /')"
+    )
+
+    slide = results.locator(".yr-slide").last
+    assert slide.locator(".yr-caption").count() == 0
+    assert results.locator("[data-highlight-transition]").text_content().strip() == (
+        "Ладно, посмеялись и хватит. Теперь к серьёзным движениям"
+    )
+
+    joke_video = results.locator('[data-highlight-video="joke"]')
+    real_video = results.locator('[data-highlight-video="real"]')
+    for video, src, poster in (
+        (joke_video, "assets/valorant/highlight-joke.mp4", "assets/valorant/highlight-joke.jpg"),
+        (real_video, "assets/valorant/highlight-real.mp4", "assets/valorant/highlight-real.jpg"),
+    ):
+        assert video.get_attribute("controls") is not None
+        assert video.get_attribute("autoplay") is None
+        assert video.locator("source").get_attribute("src") == src
+        assert video.get_attribute("poster") == poster
+        assert video.evaluate("video => video.muted") is False
+
+    # Both videos ended -> watched state persists across reload and shows both players.
+    page.evaluate(
+        "document.querySelector('[data-highlight-video=\"joke\"]').dispatchEvent(new Event('ended'))"
+    )
+    page.evaluate(
+        "document.querySelector('[data-highlight-video=\"real\"]').dispatchEvent(new Event('ended'))"
+    )
+    assert page.evaluate("localStorage.getItem('countdownValorantHighlightWatched')") == "1"
+
+    page.reload()
+    results = page.locator("[data-results]")
+    results.wait_for(state="visible")
+    results.locator("[data-results-dot]").last.click()
+    page.wait_for_function(
+        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('7 /')"
+    )
+    assert results.locator('[data-highlight-item="joke"]').is_visible()
+    assert results.locator('[data-highlight-item="real"]').is_visible()
+    assert results.locator("[data-highlight-transition]").is_hidden()
+
+    # Playing one video in the choice state pauses the other.
+    paused = page.evaluate(
+        """() => {
+            const joke = document.querySelector('[data-highlight-video="joke"]');
+            const real = document.querySelector('[data-highlight-video="real"]');
+            const counts = { joke: 0, real: 0 };
+            for (const [name, video] of [['joke', joke], ['real', real]]) {
+                Object.defineProperty(video, 'paused', { configurable: true, get: () => false });
+                const originalPause = video.pause.bind(video);
+                video.pause = function () {
+                    counts[name] += 1;
+                    originalPause();
+                };
+            }
+            joke.dispatchEvent(new Event('play'));
+            real.dispatchEvent(new Event('play'));
+            return counts;
+        }"""
+    )
+    assert paused == {"joke": 1, "real": 1}
+
+
 @pytest.mark.parametrize("width,height", [(414, 896), (412, 915)])
 def test_results_agent_slides_on_mobile(page, live_server, width, height):
     page.set_viewport_size({"width": width, "height": height})
