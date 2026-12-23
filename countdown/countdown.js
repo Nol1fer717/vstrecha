@@ -2764,7 +2764,19 @@
 
   function setupStageTools() {
     var tools = document.querySelector("[data-stage-tools]");
-    if (!tools) return;
+    if (!tools) {
+      var host = document.querySelector("main.page .panel");
+      if (!host) return;
+      tools = document.createElement("div");
+      tools.className = "stage-tools";
+      tools.setAttribute("data-stage-tools", "");
+      tools.innerHTML =
+        '<span class="stage-tools__label">Stage-тест</span>' +
+        '<button class="stage-tools__btn" type="button" data-stage-reset>Сбросить таймер</button>' +
+        '<button class="stage-tools__btn" type="button" data-stage-restore>Вернуть таймер</button>' +
+        '<span class="stage-tools__status" data-stage-status></span>';
+      host.appendChild(tools);
+    }
     tools.hidden = false;
     var status = tools.querySelector("[data-stage-status]");
     if (status) {
