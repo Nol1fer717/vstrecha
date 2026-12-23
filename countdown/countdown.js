@@ -61,7 +61,11 @@
   var resultsChapter = null;
   var resultsHtmlByChapter = null;
   var resultsSeenChapters = {};
+  var resultsSummaryOpen = false;
   var activeHighlightRoot = null;
+  var summaryCardCache = null;
+  var summaryCardPromise = null;
+  var SUMMARY_FILENAME = "nashi-itogi-2026.png";
   var planReturnToResults = false;
   var resultsScrollRaf = null;
   var resultsTouchStartX = 0;
@@ -256,9 +260,10 @@
     pauseActiveHighlight();
     resultsOpen = false;
     resultsChapter = null;
+    resultsSummaryOpen = false;
     planReturnToResults = false;
     document.body.classList.remove("has-results");
-    document.querySelectorAll("[data-results], [data-results-picker]").forEach(function (node) {
+    document.querySelectorAll("[data-results], [data-results-picker], [data-results-summary]").forEach(function (node) {
       node.setAttribute("hidden", "");
     });
     document.querySelectorAll("[data-plan]").forEach(function (node) {
@@ -287,8 +292,9 @@
       pauseActiveHighlight();
       resultsOpen = false;
       resultsChapter = null;
+      resultsSummaryOpen = false;
       document.body.classList.remove("has-results");
-      document.querySelectorAll("[data-results], [data-results-picker]").forEach(function (node) {
+      document.querySelectorAll("[data-results], [data-results-picker], [data-results-summary]").forEach(function (node) {
         node.setAttribute("hidden", "");
       });
     }
@@ -726,6 +732,7 @@
     if (prev) prev.disabled = resultsIndex === 0;
     if (next) next.disabled = resultsIndex === total - 1;
     syncHighlightForCurrentSlide();
+    updateChapterSummaryButtons();
   }
 
   function resetHighlightVideo(video) {
@@ -841,6 +848,481 @@
     activeHighlightRoot = null;
   }
 
+  function summaryData() {
+    var data = window.YEAR_RESULTS || {};
+    var chapter = data.chapter || {};
+    var score = chapter.score || {};
+    var wins = Number(score.wins) || 0;
+    var losses = Number(score.losses) || 0;
+    var draws = Number(score.draws) || 0;
+    var total = Number(chapter.totalMatches) || 0;
+    var decided = wins + losses;
+    var winrate = decided > 0 ? Math.round((wins / decided) * 100) : 0;
+    var players = Array.isArray(chapter.players) ? chapter.players : [];
+    var favorites = players.map(function (player) {
+      var agents = Array.isArray(player.agents) ? player.agents.slice() : [];
+      agents.sort(function (a, b) {
+        return (Number(b.matches) || 0) - (Number(a.matches) || 0);
+      });
+      return agents.length ? (agents[0].name || "") : "";
+    }).filter(Boolean);
+    var communication = data.communication || {};
+    var telegram = communication.telegram || {};
+    var discord = communication.discord || {};
+    var messages = Number(telegram.totalMessages) || 0;
+    var voiceMinutes = Number(discord.voiceMinutes) || 0;
+    var voiceDays = Number(discord.voiceDays) || Math.round(voiceMinutes / 1440);
+    var serverDays = Number(discord.serverDays) || 0;
+    var grouped = function (value) {
+      return String(Math.round(Number(value) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
+    };
+    return {
+      totalMatches: grouped(total),
+      wins: grouped(wins),
+      losses: grouped(losses),
+      draws: grouped(draws),
+      winrate: winrate,
+      favoriteAgents: favorites.join(" и "),
+      totalMessages: grouped(messages),
+      voiceMinutes: grouped(voiceMinutes),
+      voiceDays: voiceDays,
+      serverDays: grouped(serverDays),
+      moodFirst: grouped(total) + " матчей, " + grouped(messages) + " сообщения",
+      moodSecond: "и " + voiceDays + " суток в голосе — наш 2026"
+    };
+  }
+
+  function loadSummaryImage(src) {
+    return new Promise(function (resolve) {
+      var image = new Image();
+      image.onload = function () { resolve(image); };
+      image.onerror = function () { resolve(null); };
+      image.src = src;
+    });
+  }
+
+  function summaryCanvasToBlob(canvas) {
+    return new Promise(function (resolve, reject) {
+      if (typeof canvas.toBlob === "function") {
+        canvas.toBlob(function (blob) {
+          if (blob) resolve(blob);
+          else reject(new Error("empty blob"));
+        }, "image/png");
+        return;
+      }
+      try {
+        var dataUrl = canvas.toDataURL("image/png");
+        var binary = window.atob(dataUrl.split(",")[1]);
+        var bytes = new Uint8Array(binary.length);
+        for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        resolve(new Blob([bytes], { type: "image/png" }));
+      } catch (error) {
+        reject(error);
+      }
+    });
+  }
+
+  function summaryRoundRect(ctx, x, y, w, h, radius) {
+    var r = Math.min(radius, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function summaryFont(weight, size, family, italic) {
+    return (italic ? "italic " : "") + weight + " " + size + "px " + family;
+  }
+
+  function summaryTrackedText(ctx, text, x, y, spacing, align) {
+    var chars = String(text || "").split("");
+    var widths = chars.map(function (ch) { return ctx.measureText(ch).width; });
+    var total = widths.reduce(function (acc, width) { return acc + width; }, 0) +
+      spacing * Math.max(0, chars.length - 1);
+    var cursor = align === "center" ? x - total / 2 : x;
+    var previousAlign = ctx.textAlign;
+    ctx.textAlign = "left";
+    chars.forEach(function (ch, index) {
+      ctx.fillText(ch, cursor, y);
+      cursor += widths[index] + spacing;
+    });
+    ctx.textAlign = previousAlign;
+  }
+
+  function summaryDrawBadge(ctx, image, x, y, size, bg, border, fallback) {
+    summaryRoundRect(ctx, x, y, size, size, size * 0.28);
+    ctx.fillStyle = bg;
+    ctx.fill();
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    if (image && image.width) {
+      var iconSize = size * 0.52;
+      ctx.drawImage(image, x + (size - iconSize) / 2, y + (size - iconSize) / 2, iconSize, iconSize);
+    } else {
+      var previousAlign = ctx.textAlign;
+      var previousBaseline = ctx.textBaseline;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#f2eee7";
+      ctx.font = summaryFont("700", Math.round(size * 0.4), '"Segoe UI", system-ui, sans-serif');
+      ctx.fillText(fallback || "", x + size / 2, y + size / 2);
+      ctx.textAlign = previousAlign;
+      ctx.textBaseline = previousBaseline;
+    }
+  }
+
+  function summaryDrawPanel(ctx, x, y, w, h, tintTop, tintBottom) {
+    ctx.save();
+    summaryRoundRect(ctx, x, y, w, h, 44);
+    ctx.clip();
+    ctx.fillStyle = "rgba(255, 255, 255, 0.035)";
+    ctx.fillRect(x, y, w, h);
+    var top = ctx.createRadialGradient(x + w * 0.88, y + 40, 0, x + w * 0.88, y + 40, w * 0.75);
+    top.addColorStop(0, tintTop);
+    top.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = top;
+    ctx.fillRect(x, y, w, h);
+    var bottom = ctx.createRadialGradient(x + 40, y + h * 0.9, 0, x + 40, y + h * 0.9, w * 0.65);
+    bottom.addColorStop(0, tintBottom);
+    bottom.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = bottom;
+    ctx.fillRect(x, y, w, h);
+    ctx.restore();
+    ctx.save();
+    summaryRoundRect(ctx, x, y, w, h, 44);
+    ctx.strokeStyle = "rgba(242, 238, 231, 0.12)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function summaryDrawPill(ctx, x, y, w, h, number, word, color, bg, border) {
+    summaryRoundRect(ctx, x, y, w, h, h / 2);
+    ctx.fillStyle = bg;
+    ctx.fill();
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.textBaseline = "middle";
+    ctx.textAlign = "left";
+    ctx.font = summaryFont("700", 25, '"Segoe UI", system-ui, sans-serif');
+    var numberWidth = ctx.measureText(number).width;
+    ctx.font = summaryFont("400", 21, '"Segoe UI", system-ui, sans-serif');
+    var wordWidth = ctx.measureText(" " + word).width;
+    var start = x + (w - numberWidth - wordWidth) / 2;
+    ctx.font = summaryFont("700", 25, '"Segoe UI", system-ui, sans-serif');
+    ctx.fillStyle = color;
+    ctx.fillText(number, start, y + h / 2 + 1);
+    ctx.font = summaryFont("400", 21, '"Segoe UI", system-ui, sans-serif');
+    ctx.fillStyle = "rgba(242, 238, 231, 0.78)";
+    ctx.fillText(" " + word, start + numberWidth, y + h / 2 + 1);
+    ctx.textBaseline = "alphabetic";
+  }
+
+  function drawSummaryCard(images) {
+    var canvas = document.createElement("canvas");
+    canvas.width = 1080;
+    canvas.height = 1920;
+    var ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Canvas 2D unavailable");
+    var data = summaryData();
+    var serif = 'Georgia, "Times New Roman", serif';
+    var sans = '"Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif';
+
+    var bg = ctx.createLinearGradient(0, 0, 0, 1920);
+    bg.addColorStop(0, "#0a0e17");
+    bg.addColorStop(0.55, "#080b12");
+    bg.addColorStop(1, "#070910");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 1080, 1920);
+
+    function glow(cx, cy, radius, color) {
+      var gradient = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+      gradient.addColorStop(0, color);
+      gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = gradient;
+      ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+    }
+    glow(540, 90, 650, "rgba(82, 101, 148, 0.28)");
+    glow(980, 560, 460, "rgba(255, 70, 85, 0.08)");
+    glow(110, 1450, 500, "rgba(132, 192, 158, 0.09)");
+    glow(930, 1700, 500, "rgba(88, 101, 242, 0.08)");
+
+    summaryRoundRect(ctx, 40, 40, 1000, 1840, 56);
+    ctx.strokeStyle = "rgba(242, 238, 231, 0.16)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = "#f2eee7";
+    ctx.font = summaryFont("400", 86, serif);
+    ctx.fillText("Наши итоги", 540, 205);
+    ctx.fillStyle = "#e5c48b";
+    ctx.font = summaryFont("400", 116, serif, true);
+    ctx.fillText("2026", 540, 330);
+
+    var left = 144;
+    var rightEdge = 936;
+
+    // Valorant
+    var vx = 96;
+    var vy = 400;
+    var vw = 888;
+    var vh = 540;
+    summaryDrawPanel(ctx, vx, vy, vw, vh, "rgba(255, 70, 85, 0.10)", "rgba(255, 255, 255, 0)");
+    summaryDrawBadge(ctx, images.valorant, left, vy + 44, 68,
+      "rgba(255, 70, 85, 0.12)", "rgba(255, 70, 85, 0.42)", "V");
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#e5c48b";
+    ctx.font = summaryFont("700", 23, sans);
+    summaryTrackedText(ctx, "VALORANT", left + 92, vy + 44 + 34, 3.5, "left");
+
+    ctx.textBaseline = "alphabetic";
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#e5c48b";
+    ctx.font = summaryFont("400", 150, serif);
+    ctx.fillText(data.totalMatches, left, vy + 222);
+
+    var vRight = left + 360;
+    ctx.fillStyle = "#f2eee7";
+    ctx.font = summaryFont("400", 36, serif, true);
+    ctx.fillText("матчей вместе", vRight, vy + 164);
+
+    ctx.fillStyle = "#8e98aa";
+    ctx.font = summaryFont("700", 20, sans);
+    summaryTrackedText(ctx, "ВИНРЕЙТ", vRight, vy + 204, 2.2, "left");
+
+    ctx.fillStyle = "#84c09e";
+    ctx.font = summaryFont("400", 54, serif);
+    var winrateText = data.winrate + "%";
+    ctx.fillText(winrateText, vRight, vy + 262);
+    var winrateWidth = ctx.measureText(winrateText).width;
+    ctx.fillStyle = "#f2eee7";
+    ctx.font = summaryFont("400", 27, serif, true);
+    ctx.fillText("побед", vRight + winrateWidth + 12, vy + 260);
+
+    var pillTop = vy + 365;
+    var pillHeight = 64;
+    var pillGap = 14;
+    var pillWidth = (vw - 96 - pillGap * 2) / 3;
+    summaryDrawPill(ctx, left, pillTop, pillWidth, pillHeight, data.wins, "побед",
+      "#84c09e", "rgba(132, 192, 158, 0.10)", "rgba(132, 192, 158, 0.28)");
+    summaryDrawPill(ctx, left + pillWidth + pillGap, pillTop, pillWidth, pillHeight, data.draws, "ничьих",
+      "#f2eee7", "rgba(242, 238, 231, 0.07)", "rgba(242, 238, 231, 0.18)");
+    summaryDrawPill(ctx, left + (pillWidth + pillGap) * 2, pillTop, pillWidth, pillHeight, data.losses, "поражений",
+      "#c98784", "rgba(201, 135, 132, 0.10)", "rgba(201, 135, 132, 0.28)");
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#8e98aa";
+    ctx.font = summaryFont("400", 25, sans);
+    var agentsLabel = "Любимые персонажи: ";
+    ctx.fillText(agentsLabel, left, vy + 465);
+    var agentsLabelWidth = ctx.measureText(agentsLabel).width;
+    ctx.fillStyle = "#f2eee7";
+    ctx.font = summaryFont("600", 25, sans);
+    ctx.fillText(data.favoriteAgents, left + agentsLabelWidth, vy + 465);
+
+    // Communication
+    var cy = 985;
+    var ch = 540;
+    summaryDrawPanel(ctx, vx, cy, vw, ch, "rgba(88, 101, 242, 0.12)", "rgba(38, 165, 228, 0.06)");
+    summaryDrawBadge(ctx, images.telegram, left, cy + 44, 64,
+      "rgba(38, 165, 228, 0.12)", "rgba(38, 165, 228, 0.42)", "T");
+    summaryDrawBadge(ctx, images.discord, left + 78, cy + 44, 64,
+      "rgba(88, 101, 242, 0.14)", "rgba(88, 101, 242, 0.45)", "D");
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#e5c48b";
+    ctx.font = summaryFont("700", 23, sans);
+    summaryTrackedText(ctx, "ОБЩЕНИЕ", left + 170, cy + 44 + 32, 3.5, "left");
+
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = "#e5c48b";
+    ctx.font = summaryFont("400", 132, serif);
+    ctx.fillText(data.totalMessages, left, cy + 222);
+
+    var cRight = left + 460;
+    ctx.fillStyle = "#f2eee7";
+    ctx.font = summaryFont("400", 36, serif, true);
+    ctx.fillText("сообщения", cRight, cy + 176);
+    ctx.fillText("в Telegram", cRight, cy + 222);
+
+    ctx.strokeStyle = "rgba(229, 196, 139, 0.16)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(544, cy + 295);
+    ctx.lineTo(544, cy + 462);
+    ctx.stroke();
+
+    ctx.fillStyle = "#e5c48b";
+    ctx.font = summaryFont("400", 64, serif);
+    ctx.fillText(data.voiceMinutes, left, cy + 372);
+    ctx.fillStyle = "#8e98aa";
+    ctx.font = summaryFont("400", 25, sans);
+    ctx.fillText("минут в голосе", left, cy + 414);
+    ctx.fillStyle = "#f2eee7";
+    ctx.font = summaryFont("400", 28, serif, true);
+    ctx.fillText("≈ " + data.voiceDays + " суток", left, cy + 455);
+
+    var mRight = 588;
+    ctx.fillStyle = "#e5c48b";
+    ctx.font = summaryFont("400", 64, serif);
+    ctx.fillText(data.serverDays, mRight, cy + 372);
+    ctx.fillStyle = "#8e98aa";
+    ctx.font = summaryFont("400", 24, sans);
+    ctx.fillText("дней на любимом сервере", mRight, cy + 414);
+
+    // Footer phrase
+    ctx.strokeStyle = "rgba(229, 196, 139, 0.45)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(492, 1585);
+    ctx.lineTo(588, 1585);
+    ctx.stroke();
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#f2eee7";
+    ctx.font = summaryFont("400", 44, serif, true);
+    ctx.fillText(data.moodFirst, 540, 1665);
+    ctx.fillText(data.moodSecond, 540, 1731);
+
+    return canvas;
+  }
+
+  function ensureSummaryCard() {
+    if (summaryCardCache) return Promise.resolve(summaryCardCache);
+    if (summaryCardPromise) return summaryCardPromise;
+    summaryCardPromise = Promise.all([
+      loadSummaryImage("assets/icons/valorant.svg"),
+      loadSummaryImage("assets/icons/telegram.svg"),
+      loadSummaryImage("assets/icons/discord.svg")
+    ]).then(function (images) {
+      var canvas = drawSummaryCard({
+        valorant: images[0],
+        telegram: images[1],
+        discord: images[2]
+      });
+      return summaryCanvasToBlob(canvas).then(function (blob) {
+        var url = "";
+        try { url = URL.createObjectURL(blob); } catch (error) {}
+        var card = { blob: blob, url: url };
+        summaryCardCache = card;
+        summaryCardPromise = null;
+        return card;
+      });
+    }).catch(function (error) {
+      summaryCardPromise = null;
+      throw error;
+    });
+    return summaryCardPromise;
+  }
+
+  function setSummaryBusy(busy) {
+    document.querySelectorAll("[data-summary-share], [data-summary-download]").forEach(function (button) {
+      button.disabled = !!busy;
+    });
+  }
+
+  function showSummaryError(show) {
+    document.querySelectorAll("[data-summary-error]").forEach(function (node) {
+      if (show) node.removeAttribute("hidden");
+      else node.setAttribute("hidden", "");
+    });
+  }
+
+  function loadSummaryPreview() {
+    var preview = document.querySelector("[data-summary-preview]");
+    if (!preview) return;
+    showSummaryError(false);
+    preview.hidden = true;
+    preview.removeAttribute("src");
+    setSummaryBusy(true);
+    ensureSummaryCard().then(function (card) {
+      if (resultsSummaryOpen) {
+        preview.src = card.url;
+        preview.hidden = false;
+      }
+      setSummaryBusy(false);
+    }).catch(function () {
+      if (resultsSummaryOpen) showSummaryError(true);
+      setSummaryBusy(false);
+    });
+  }
+
+  function triggerSummaryDownload(card) {
+    var link = document.createElement("a");
+    if ("download" in link) {
+      try {
+        link.href = card.url;
+        link.download = SUMMARY_FILENAME;
+        link.rel = "noopener";
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        return true;
+      } catch (error) {}
+    }
+    try {
+      var opened = window.open(card.url, "_blank");
+      if (opened) {
+        try { opened.opener = null; } catch (error) {}
+        return true;
+      }
+    } catch (error) {}
+    return false;
+  }
+
+  function downloadSummary() {
+    showSummaryError(false);
+    setSummaryBusy(true);
+    ensureSummaryCard().then(function (card) {
+      var ok = triggerSummaryDownload(card);
+      if (!ok) showSummaryError(true);
+      setSummaryBusy(false);
+    }).catch(function () {
+      showSummaryError(true);
+      setSummaryBusy(false);
+    });
+  }
+
+  function shareSummary() {
+    showSummaryError(false);
+    setSummaryBusy(true);
+    ensureSummaryCard().then(function (card) {
+      var file = null;
+      try {
+        file = new File([card.blob], SUMMARY_FILENAME, { type: "image/png" });
+      } catch (error) {}
+      var canShareFile = false;
+      if (file && navigator.share && typeof navigator.share === "function" &&
+          typeof navigator.canShare === "function") {
+        try { canShareFile = navigator.canShare({ files: [file] }); } catch (error) {}
+      }
+      if (canShareFile) {
+        return navigator.share({
+          files: [file],
+          title: "Наши итоги 2026",
+          text: "Наши итоги 2026"
+        }).catch(function (error) {
+          if (error && error.name === "AbortError") return;
+          if (!triggerSummaryDownload(card)) showSummaryError(true);
+        }).then(function () {
+          setSummaryBusy(false);
+        });
+      }
+      if (!triggerSummaryDownload(card)) showSummaryError(true);
+      setSummaryBusy(false);
+    }).catch(function () {
+      showSummaryError(true);
+      setSummaryBusy(false);
+    });
+  }
+
   function prefersReducedMotion() {
     return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }
@@ -889,15 +1371,33 @@
     } catch (error) {}
   }
 
+  function resultsSummaryUnlocked() {
+    return !!(resultsSeenChapters.valorant && resultsSeenChapters.communication);
+  }
+
+  function updateChapterSummaryButtons() {
+    var unlocked = resultsSummaryUnlocked();
+    var show = unlocked && resultsOpen && !resultsSummaryOpen && !!resultsChapter && resultsSlides.length > 0 &&
+      resultsIndex === resultsSlides.length - 1;
+    document.querySelectorAll("[data-results-summary-cta]").forEach(function (node) {
+      if (show) {
+        node.removeAttribute("hidden");
+      } else {
+        node.setAttribute("hidden", "");
+      }
+    });
+  }
+
   function updateResultsPickerPlan() {
-    var unlocked = !!(resultsSeenChapters.valorant && resultsSeenChapters.communication);
-    document.querySelectorAll("[data-results-picker-plan]").forEach(function (node) {
+    var unlocked = resultsSummaryUnlocked();
+    document.querySelectorAll("[data-results-picker-plan], [data-results-picker-summary]").forEach(function (node) {
       if (unlocked) {
         node.removeAttribute("hidden");
       } else {
         node.setAttribute("hidden", "");
       }
     });
+    updateChapterSummaryButtons();
   }
 
   function markResultsChapterSeen(chapterKey) {
@@ -913,6 +1413,7 @@
     pauseActiveHighlight();
     resultsOpen = true;
     resultsChapter = null;
+    resultsSummaryOpen = false;
     planReturnToResults = false;
     updateResultsPickerPlan();
     document.body.classList.remove("is-plan");
@@ -926,7 +1427,7 @@
     document.querySelectorAll("[data-arrived]").forEach(function (node) {
       node.setAttribute("hidden", "");
     });
-    document.querySelectorAll("[data-results]").forEach(function (node) {
+    document.querySelectorAll("[data-results], [data-results-summary]").forEach(function (node) {
       node.setAttribute("hidden", "");
     });
     document.querySelectorAll("[data-results-picker]").forEach(function (node) {
@@ -941,6 +1442,7 @@
     pauseActiveHighlight();
     if (!renderResultsChapter(chapterKey)) return;
     resultsOpen = true;
+    resultsSummaryOpen = false;
     planReturnToResults = false;
     document.body.classList.remove("is-plan");
     document.body.classList.add("has-results");
@@ -953,15 +1455,48 @@
     document.querySelectorAll("[data-arrived]").forEach(function (node) {
       node.setAttribute("hidden", "");
     });
-    document.querySelectorAll("[data-results-picker]").forEach(function (node) {
+    document.querySelectorAll("[data-results-picker], [data-results-summary]").forEach(function (node) {
       node.setAttribute("hidden", "");
     });
     document.querySelectorAll("[data-results]").forEach(function (node) {
       node.removeAttribute("hidden");
     });
     markResultsChapterSeen(chapterKey);
+    updateChapterSummaryButtons();
     setText("[data-sr-status]", chapterKey === "valorant" ? "Итоги года: Valorant." : "Итоги года: Общение.");
     focusResultsHeading("[data-results] .yr-slide .yr-title");
+    return true;
+  }
+
+  function showResultsSummary() {
+    if (!arrived) return false;
+    if (!resultsSummaryUnlocked()) return false;
+    pauseActiveHighlight();
+    resultsOpen = true;
+    resultsChapter = null;
+    resultsSummaryOpen = true;
+    planReturnToResults = false;
+    document.body.classList.remove("is-plan");
+    document.body.classList.add("has-results");
+    document.querySelectorAll("[data-countdown]").forEach(function (node) {
+      node.setAttribute("hidden", "");
+    });
+    document.querySelectorAll("[data-plan]").forEach(function (node) {
+      node.setAttribute("hidden", "");
+    });
+    document.querySelectorAll("[data-arrived]").forEach(function (node) {
+      node.setAttribute("hidden", "");
+    });
+    document.querySelectorAll("[data-results], [data-results-picker]").forEach(function (node) {
+      node.setAttribute("hidden", "");
+    });
+    document.querySelectorAll("[data-results-summary]").forEach(function (node) {
+      node.removeAttribute("hidden");
+    });
+    updateChapterSummaryButtons();
+    setText("[data-sr-status]", "Сводка года.");
+    focusResultsHeading("[data-results-summary] .yr-summary__title");
+    loadSummaryPreview();
     return true;
   }
 
@@ -969,14 +1504,16 @@
     pauseActiveHighlight();
     resultsOpen = false;
     resultsChapter = null;
+    resultsSummaryOpen = false;
     planReturnToResults = false;
     document.body.classList.remove("has-results");
-    document.querySelectorAll("[data-results]").forEach(function (node) {
+    document.querySelectorAll("[data-results], [data-results-summary]").forEach(function (node) {
       node.setAttribute("hidden", "");
     });
     document.querySelectorAll("[data-results-picker]").forEach(function (node) {
       node.setAttribute("hidden", "");
     });
+    updateChapterSummaryButtons();
     if (restoreFinal === false) return;
     document.querySelectorAll("[data-arrived]").forEach(function (node) {
       node.removeAttribute("hidden");
@@ -1321,6 +1858,7 @@
       raw === "results" ||
       raw === "results/valorant" ||
       raw === "results/communication" ||
+      raw === "results/summary" ||
       raw === "photo" ||
       raw === "gallery" ||
       raw === "calendar"
@@ -1342,6 +1880,7 @@
     }
     if (arrived) {
       if (document.body.classList.contains("is-plan")) return "plan";
+      if (resultsSummaryOpen) return "results/summary";
       if (resultsOpen) return resultsChapter ? "results/" + resultsChapter : "results";
       return "final";
     }
@@ -1382,6 +1921,10 @@
       if (calendarItems.length) return "calendar";
       return arrived ? "final" : "";
     }
+    if (route === "results/summary") {
+      if (!arrived) return "";
+      return resultsSummaryUnlocked() ? "results/summary" : "results";
+    }
     if (route === "plan" || route === "results" || route === "photo" || route === "gallery" ||
         route === "results/valorant" || route === "results/communication") {
       return arrived ? route : "";
@@ -1415,16 +1958,22 @@
     if (target === "results") {
       if (activeOverlay) hideOverlay(activeOverlay);
       if (document.body.classList.contains("is-plan")) hidePlan();
-      if (!resultsOpen || resultsChapter !== null) {
+      if (!resultsOpen || resultsChapter !== null || resultsSummaryOpen) {
         showResultsPicker();
       }
+      return;
+    }
+    if (target === "results/summary") {
+      if (activeOverlay) hideOverlay(activeOverlay);
+      if (document.body.classList.contains("is-plan")) hidePlan();
+      if (!resultsSummaryOpen) showResultsSummary();
       return;
     }
     if (target === "results/valorant" || target === "results/communication") {
       if (activeOverlay) hideOverlay(activeOverlay);
       if (document.body.classList.contains("is-plan")) hidePlan();
       var chapterKey = target.split("/")[1];
-      if (!resultsOpen || resultsChapter !== chapterKey) {
+      if (!resultsOpen || resultsSummaryOpen || resultsChapter !== chapterKey) {
         showResultsChapter(chapterKey);
       }
       return;
@@ -2359,6 +2908,22 @@
         setRoute("plan");
       });
     });
+    document.querySelectorAll("[data-results-picker-summary], [data-results-summary-open]").forEach(function (node) {
+      node.addEventListener("click", function () {
+        if (showResultsSummary()) setRoute("results/summary");
+      });
+    });
+    var summaryBack = document.querySelector("[data-summary-back]");
+    if (summaryBack) {
+      summaryBack.addEventListener("click", function () {
+        showResultsPicker();
+        setRoute("results", true);
+      });
+    }
+    var summaryShare = document.querySelector("[data-summary-share]");
+    if (summaryShare) summaryShare.addEventListener("click", shareSummary);
+    var summaryDownload = document.querySelector("[data-summary-download]");
+    if (summaryDownload) summaryDownload.addEventListener("click", downloadSummary);
     var resultsCloseBtn = document.querySelector("[data-results-close]");
     if (resultsCloseBtn) {
       resultsCloseBtn.addEventListener("click", function () {
@@ -2536,6 +3101,11 @@
           setRoute(backToResults ? "results" : "final", true);
           return;
         }
+        if (resultsSummaryOpen) {
+          showResultsPicker();
+          setRoute("results", true);
+          return;
+        }
         if (resultsOpen) {
           if (resultsChapter) {
             showResultsPicker();
@@ -2615,6 +3185,12 @@
         unlockMeeting();
         showFinal();
         showResultsChapter("communication");
+      } else if (preview === "results-summary") {
+        unlockMeeting();
+        showFinal();
+        markResultsChapterSeen("valorant");
+        markResultsChapterSeen("communication");
+        showResultsSummary();
       } else if (preview === "photo") {
         unlockMeeting();
         showFinal();

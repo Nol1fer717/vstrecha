@@ -2486,6 +2486,66 @@
 
     .yr-plan-link:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
 
+    .yr-picker__summary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+      padding: 12px 28px;
+      border: 1px solid var(--gold);
+      border-radius: 999px;
+      background: var(--gold);
+      color: #0a0e17;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 180ms ease, border-color 180ms ease, transform 180ms ease;
+    }
+
+    .yr-picker__summary:hover {
+      background: #edd3a4;
+      border-color: #edd3a4;
+      transform: translateY(-1px);
+    }
+
+    .yr-picker__summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+
+    .yr-summary-cta {
+      display: flex;
+      justify-content: center;
+      padding: 0 16px 4px;
+    }
+
+    .yr-summary-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 10px 24px;
+      border: 1px solid var(--gold);
+      border-radius: 999px;
+      background: rgba(229, 196, 139, 0.08);
+      color: var(--gold);
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 180ms ease, color 180ms ease, transform 180ms ease;
+    }
+
+    .yr-summary-link:hover {
+      background: var(--gold);
+      color: #0a0e17;
+      transform: translateY(-1px);
+    }
+
+    .yr-summary-link:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+
     .yr-nav {
       display: flex;
       align-items: center;
@@ -2734,6 +2794,138 @@
       text-transform: uppercase;
     }
 
+    .results-summary {
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      background:
+        radial-gradient(circle at 50% -12%, rgba(82, 101, 148, 0.26), transparent 42rem),
+        radial-gradient(circle at 82% 88%, rgba(108, 76, 126, 0.18), transparent 36rem),
+        linear-gradient(180deg, #0a0e17 0%, var(--bg) 55%, #070910 100%);
+      color: var(--ink);
+      overflow: hidden;
+      animation: overlayIn 220ms ease both;
+    }
+
+    .results-summary[hidden] { display: none !important; }
+
+    .yr-summary__body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: clamp(10px, 2vh, 16px);
+      min-height: 0;
+      height: 100%;
+      padding: 0 clamp(16px, 4vw, 32px) clamp(14px, 3vw, 22px);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .yr-summary__head {
+      flex: 0 0 auto;
+      display: grid;
+      justify-items: center;
+      gap: 4px;
+      text-align: center;
+    }
+
+    .yr-summary__title {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: 400;
+      font-size: clamp(32px, 5.4vw, 50px);
+      line-height: 1;
+      letter-spacing: -0.04em;
+    }
+
+    .yr-summary__title em {
+      color: var(--gold);
+      font-style: italic;
+    }
+
+    .yr-summary__title:focus { outline: none; }
+
+    .yr-summary__stage {
+      flex: 1 1 auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 0;
+    }
+
+    .yr-summary__preview {
+      display: block;
+      width: auto;
+      height: auto;
+      max-width: min(100%, 420px);
+      max-height: 100%;
+      border-radius: 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    }
+
+    .yr-summary__preview[hidden] { display: none !important; }
+
+    .yr-summary__error {
+      flex: 0 0 auto;
+      margin: 0;
+      color: #c98784;
+      font-size: 12px;
+      line-height: 1.4;
+      text-align: center;
+    }
+
+    .yr-summary__actions {
+      flex: 0 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .yr-summary__btn {
+      min-height: 46px;
+      padding: 0 22px;
+      border: 1px solid rgba(229, 196, 139, 0.4);
+      border-radius: 999px;
+      background: rgba(229, 196, 139, 0.06);
+      color: var(--gold);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 180ms ease, border-color 180ms ease, color 180ms ease, transform 180ms ease;
+    }
+
+    .yr-summary__btn:hover {
+      border-color: rgba(229, 196, 139, 0.65);
+      background: rgba(229, 196, 139, 0.14);
+      transform: translateY(-1px);
+    }
+
+    .yr-summary__btn--gold {
+      border-color: var(--gold);
+      background: var(--gold);
+      color: #0a0e17;
+    }
+
+    .yr-summary__btn--gold:hover {
+      background: #edd3a4;
+      border-color: #edd3a4;
+    }
+
+    .yr-summary__btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+
+    .yr-summary__btn:disabled {
+      opacity: 0.5;
+      cursor: default;
+      transform: none;
+    }
+
     @media (max-width: 620px) {
       .yr-acts { gap: 4px; }
       .yr-act__label { font-size: 8px; }
@@ -2980,8 +3172,30 @@
       </div>
     </div>
     <div class="yr-picker__foot">
+      <button class="yr-picker__summary" type="button" data-results-picker-summary hidden>Сводка года</button>
       <button class="yr-plan-link" type="button" data-results-picker-plan hidden>А что дальше? <span>План на Москву</span></button>
       <p class="yr-picker__foot-note">Valorant · Telegram · Discord</p>
+    </div>
+  </section>
+
+  <section class="results-summary" data-results-summary hidden aria-labelledby="summary-title">
+    <div class="yr-picker__bar">
+      <button class="yr-back" type="button" data-summary-back>к главам</button>
+      <span class="yr-picker__stamp">2026</span>
+    </div>
+    <div class="yr-summary__body">
+      <header class="yr-summary__head">
+        <p class="yr-kicker">Итоги года</p>
+        <h2 class="yr-summary__title" id="summary-title" tabindex="-1">Сводка <em>года</em></h2>
+      </header>
+      <div class="yr-summary__stage">
+        <img class="yr-summary__preview" data-summary-preview alt="Наши итоги 2026: 609 матчей вместе, винрейт 56%, 20 482 сообщения в Telegram, 93 880 минут в голосе Discord, 305 дней на любимом сервере" hidden>
+      </div>
+      <p class="yr-summary__error" data-summary-error hidden role="alert">Не получилось собрать картинку. Попробуй ещё раз</p>
+      <div class="yr-summary__actions">
+        <button class="yr-summary__btn yr-summary__btn--gold" type="button" data-summary-share>Поделиться</button>
+        <button class="yr-summary__btn" type="button" data-summary-download>Скачать PNG</button>
+      </div>
     </div>
   </section>
 
@@ -2991,6 +3205,9 @@
       <span class="yr-counter" data-results-counter aria-live="polite"></span>
     </div>
     <div class="yr-track" data-results-track></div>
+    <div class="yr-summary-cta" data-results-summary-cta hidden>
+      <button class="yr-summary-link" type="button" data-results-summary-open>Сводка года</button>
+    </div>
     <div class="yr-nav">
       <button class="yr-arrow" type="button" data-results-prev aria-label="Предыдущий слайд">←</button>
       <div class="yr-dots" data-results-dots></div>

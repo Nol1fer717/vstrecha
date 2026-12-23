@@ -1,5 +1,6 @@
 import json
 import re
+import struct
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -387,6 +388,179 @@ def test_valorant_winrate_slide(page, live_server):
     assert pills.nth(0).locator("strong").evaluate("node => getComputedStyle(node).color") == "rgb(132, 192, 158)"
     assert pills.nth(1).locator("strong").evaluate("node => getComputedStyle(node).color") == "rgb(242, 238, 231)"
     assert pills.nth(2).locator("strong").evaluate("node => getComputedStyle(node).color") == "rgb(201, 135, 132)"
+
+
+def test_results_summary_unlock_and_navigation(page, live_server):
+    page.goto(live_server + "/?preview=results")
+    picker = page.locator("[data-results-picker]")
+    picker.wait_for(state="visible")
+    assert picker.locator("[data-results-picker-summary]").is_hidden()
+    assert picker.locator("[data-results-picker-plan]").is_hidden()
+
+    # Direct summary route before both chapters are seen falls back to the picker.
+    page.goto(live_server + "/?preview=results#results/summary")
+    picker = page.locator("[data-results-picker]")
+    picker.wait_for(state="visible")
+    page.wait_for_function("() => window.location.hash === '#results'")
+    assert page.locator("[data-results-summary]").is_hidden()
+
+    picker.locator('[data-results-chapter="valorant"]').click()
+    results = page.locator("[data-results]")
+    results.wait_for(state="visible")
+    results.locator("[data-results-dot]").last.click()
+    page.wait_for_function(
+        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('7 /')"
+    )
+    assert results.locator("[data-results-summary-cta]").is_hidden()
+
+    results.locator("[data-results-close]").click()
+    picker.wait_for(state="visible")
+    picker.locator('[data-results-chapter="communication"]').click()
+    results.wait_for(state="visible")
+    results.locator("[data-results-dot]").last.click()
+    page.wait_for_function(
+        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('8 /')"
+    )
+    cta = results.locator("[data-results-summary-cta]")
+    cta.wait_for(state="visible")
+    cta.locator("[data-results-summary-open]").click()
+
+    summary = page.locator("[data-results-summary]")
+    summary.wait_for(state="visible")
+    assert page.url.endswith("#results/summary")
+    preview = summary.locator("[data-summary-preview]")
+    preview.wait_for(state="visible")
+    assert preview.evaluate("img => [img.naturalWidth, img.naturalHeight]") == [1080, 1920]
+    assert summary.locator(".yr-summary__title").text_content().strip() == "Сводка года"
+    assert summary.locator("[data-summary-share]").text_content().strip() == "Поделиться"
+    assert summary.locator("[data-summary-download]").text_content().strip() == "Скачать PNG"
+    assert summary.locator("[data-summary-error]").is_hidden()
+
+    summary.locator("[data-summary-back]").click()
+    picker.wait_for(state="visible")
+    assert page.url.endswith("#results")
+    assert summary.is_hidden()
+    assert picker.locator("[data-results-picker-summary]").is_visible()
+    assert picker.locator("[data-results-picker-plan]").is_visible()
+
+    picker.locator("[data-results-picker-summary]").click()
+    summary.wait_for(state="visible")
+    assert page.url.endswith("#results/summary")
+
+    page.reload()
+    summary = page.locator("[data-results-summary]")
+    summary.wait_for(state="visible")
+    assert page.url.endswith("#results/summary")
+    summary.locator("[data-summary-preview]").wait_for(state="visible")
+
+    page.keyboard.press("Escape")
+    picker.wait_for(state="visible")
+    assert page.url.endswith("#results")
+    assert summary.is_hidden()
+
+
+def test_results_summary_download_and_share(page, live_server):
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(live_server + "/?preview=results-summary")
+    summary = page.locator("[data-results-summary]")
+    summary.wait_for(state="visible")
+    preview = summary.locator("[data-summary-preview]")
+    preview.wait_for(state="visible")
+    assert page.url.endswith("#results/summary")
+
+    metrics = page.evaluate(
+        "({scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth})"
+    )
+    assert metrics["scrollWidth"] <= metrics["innerWidth"] + 1
+    box = preview.bounding_box()
+    assert box is not None and box["width"] > 0 and box["height"] > 0
+    assert box["x"] >= 0 and box["x"] + box["width"] <= 391
+    assert box["y"] >= 0 and box["y"] + box["height"] <= 845
+    assert summary.locator("[data-summary-share]").is_visible()
+    assert summary.locator("[data-summary-download]").is_visible()
+
+    with page.expect_download() as download_info:
+        summary.locator("[data-summary-download]").click()
+    download = download_info.value
+    assert download.suggested_filename == "nashi-itogi-2026.png"
+    with open(download.path(), "rb") as handle:
+        data = handle.read()
+    assert data.startswith(b"\x89PNG\r\n\x1a\n")
+    assert struct.unpack(">II", data[16:24]) == (1080, 1920)
+
+    page.evaluate(
+        """() => {
+            window.__shared = null;
+            Object.defineProperty(navigator, 'share', {
+                configurable: true,
+                value: function (payload) {
+                    window.__shared = {
+                        title: payload.title,
+                        text: payload.text,
+                        fileName: payload.files[0].name,
+                        type: payload.files[0].type,
+                        size: payload.files[0].size,
+                    };
+                    return Promise.resolve();
+                },
+            });
+            Object.defineProperty(navigator, 'canShare', {
+                configurable: true,
+                value: function () { return true; },
+            });
+        }"""
+    )
+    summary.locator("[data-summary-share]").click()
+    page.wait_for_function("() => window.__shared !== null")
+    shared = page.evaluate("window.__shared")
+    assert shared["title"] == "Наши итоги 2026"
+    assert shared["text"] == "Наши итоги 2026"
+    assert shared["fileName"] == "nashi-itogi-2026.png"
+    assert shared["type"] == "image/png"
+    assert shared["size"] > 1000
+    page.wait_for_function("() => !document.querySelector('[data-summary-share]').disabled")
+
+    # Cancelling the native share sheet must not download the card.
+    downloads = []
+    page.on("download", lambda item: downloads.append(item))
+    page.evaluate(
+        """() => {
+            Object.defineProperty(navigator, 'share', {
+                configurable: true,
+                value: function () {
+                    return Promise.reject(new DOMException('Cancelled', 'AbortError'));
+                },
+            });
+        }"""
+    )
+    summary.locator("[data-summary-share]").click()
+    page.wait_for_function("() => !document.querySelector('[data-summary-share]').disabled")
+    page.wait_for_timeout(200)
+    assert downloads == []
+
+    # Without file sharing support the share button falls back to a PNG download.
+    page.evaluate(
+        "() => Object.defineProperty(navigator, 'canShare', { configurable: true, value: function () { return false; } })"
+    )
+    with page.expect_download() as fallback_info:
+        summary.locator("[data-summary-share]").click()
+    assert fallback_info.value.suggested_filename == "nashi-itogi-2026.png"
+
+
+def test_results_summary_error_state(page, live_server):
+    page.add_init_script("HTMLCanvasElement.prototype.toBlob = function (callback) { callback(null); };")
+    page.goto(live_server + "/?preview=results-summary")
+    summary = page.locator("[data-results-summary]")
+    summary.wait_for(state="visible")
+    error = summary.locator("[data-summary-error]")
+    error.wait_for(state="visible")
+    assert "Не получилось собрать картинку" in error.text_content()
+    assert summary.locator("[data-summary-preview]").is_hidden()
+    assert not summary.locator("[data-summary-download]").is_disabled()
+    summary.locator("[data-summary-download]").click()
+    page.wait_for_timeout(200)
+    assert error.is_visible()
+    assert not summary.locator("[data-summary-download]").is_disabled()
 
 
 def test_photo_retake(page, live_server, test_png):
