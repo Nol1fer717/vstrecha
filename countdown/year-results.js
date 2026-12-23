@@ -228,7 +228,19 @@ window.YEAR_RESULTS = {
           }
         ]
       }
-    ]
+    ],
+    "highlight": {
+      "title": "Твой хайлайт года 🔥",
+      "transition": "Ладно, посмеялись и хватит. Теперь к серьёзным движениям",
+      "joke": {
+        "src": "assets/valorant/highlight-joke.mp4",
+        "poster": "assets/valorant/highlight-joke.jpg"
+      },
+      "real": {
+        "src": "assets/valorant/highlight-real.mp4",
+        "poster": "assets/valorant/highlight-real.jpg"
+      }
+    }
   },
   "communication": {
     "kicker": "Глава 02 · Общение",

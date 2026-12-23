@@ -33,6 +33,7 @@
   var CALENDAR_STORAGE_KEY = "countdownCalendarOpened";
   var STAGE_TIMER_KEY = "countdownStageTimer";
   var RESULTS_SEEN_KEY = "countdownResultsSeen";
+  var HIGHLIGHT_WATCHED_KEY = "countdownValorantHighlightWatched";
   var stageOverrideNowMs = null;
   var firstShotEpoch = null;
   var firstShotIso = null;
@@ -60,6 +61,7 @@
   var resultsChapter = null;
   var resultsHtmlByChapter = null;
   var resultsSeenChapters = {};
+  var activeHighlightRoot = null;
   var planReturnToResults = false;
   var resultsScrollRaf = null;
   var resultsTouchStartX = 0;
@@ -251,6 +253,7 @@
     document.querySelectorAll("[data-countdown]").forEach(function (node) {
       node.setAttribute("hidden", "");
     });
+    pauseActiveHighlight();
     resultsOpen = false;
     resultsChapter = null;
     planReturnToResults = false;
@@ -281,6 +284,7 @@
 
   function showPlan(fromResults) {
     if (resultsOpen || resultsChapter) {
+      pauseActiveHighlight();
       resultsOpen = false;
       resultsChapter = null;
       document.body.classList.remove("has-results");
@@ -521,6 +525,32 @@
       );
     });
 
+    var highlight = chapter.highlight;
+    if (highlight) {
+      var joke = highlight.joke || {};
+      var real = highlight.real || {};
+      valorantSlides.push(
+        '<article class="yr-slide yr-slide--highlight" aria-label="' + escapeHtml(highlight.title || "Твой хайлайт года 🔥") + '">' +
+          resultsKickerHtml(chapter.kicker || "Глава 01 · Valorant", ["valorant"], false) +
+          '<h3 class="yr-title yr-title--sm">' + escapeHtml(highlight.title || "Твой хайлайт года 🔥") + '</h3>' +
+          '<div class="yr-highlight" data-highlight-root>' +
+            '<div class="yr-highlight__item" data-highlight-item="joke">' +
+              '<video class="yr-highlight__video" data-highlight-video="joke" controls playsinline preload="metadata" poster="' + escapeHtml(joke.poster || "") + '">' +
+                '<source src="' + escapeHtml(joke.src || "") + '" type="video/mp4">' +
+              '</video>' +
+            '</div>' +
+            '<p class="yr-highlight__transition" data-highlight-transition hidden>' + escapeHtml(highlight.transition || "") + '</p>' +
+            '<div class="yr-highlight__item" data-highlight-item="real" hidden>' +
+              '<video class="yr-highlight__video" data-highlight-video="real" controls playsinline preload="metadata" poster="' + escapeHtml(real.poster || "") + '">' +
+                '<source src="' + escapeHtml(real.src || "") + '" type="video/mp4">' +
+              '</video>' +
+            '</div>' +
+          '</div>' +
+          '<button class="yr-highlight__skip" type="button" data-highlight-skip>Пропустить</button>' +
+        '</article>'
+      );
+    }
+
     var communication = data.communication;
     if (communication) {
       communicationSlides.push(
@@ -653,6 +683,7 @@
       return '<button class="yr-dot" type="button" data-results-dot="' + index +
         '" aria-label="Слайд ' + (index + 1) + '"></button>';
     }).join("");
+    setupHighlightSlide();
     resultsIndex = 0;
     updateResultsUi();
     window.requestAnimationFrame(function () {
@@ -676,6 +707,120 @@
     var next = document.querySelector("[data-results-next]");
     if (prev) prev.disabled = resultsIndex === 0;
     if (next) next.disabled = resultsIndex === total - 1;
+    syncHighlightForCurrentSlide();
+  }
+
+  function resetHighlightVideo(video) {
+    if (!video) return;
+    try { video.pause(); } catch (error) {}
+    try {
+      if (video.currentTime !== 0) video.currentTime = 0;
+    } catch (error) {}
+  }
+
+  function setupHighlightSlide() {
+    activeHighlightRoot = null;
+    var root = document.querySelector("[data-results] [data-highlight-root]");
+    if (!root) return;
+    var jokeItem = root.querySelector('[data-highlight-item="joke"]');
+    var realItem = root.querySelector('[data-highlight-item="real"]');
+    var transition = root.querySelector("[data-highlight-transition]");
+    var slide = root.closest ? root.closest(".yr-slide") : null;
+    var skip = slide ? slide.querySelector("[data-highlight-skip]") : null;
+    var jokeVideo = root.querySelector('[data-highlight-video="joke"]');
+    var realVideo = root.querySelector('[data-highlight-video="real"]');
+    var state = { mode: "first", jokeEnded: false, realEnded: false, active: false };
+    root.__highlightState = state;
+
+    function setMode(mode) {
+      state.mode = mode;
+      if (jokeItem) jokeItem.hidden = mode === "second";
+      if (realItem) realItem.hidden = mode === "first";
+      if (transition) transition.hidden = mode !== "second";
+      if (skip) skip.hidden = mode !== "first";
+    }
+
+    root.__setHighlightMode = setMode;
+    root.__videos = [jokeVideo, realVideo].filter(Boolean);
+
+    if (jokeVideo) {
+      jokeVideo.addEventListener("ended", function () {
+        if (!state.active || state.mode !== "first") return;
+        state.jokeEnded = true;
+        setMode("second");
+      });
+    }
+    if (realVideo) {
+      realVideo.addEventListener("ended", function () {
+        if (!state.active) return;
+        state.realEnded = true;
+        if (state.jokeEnded && state.realEnded) {
+          localSet(HIGHLIGHT_WATCHED_KEY, "1");
+        }
+      });
+    }
+    [jokeVideo, realVideo].forEach(function (video) {
+      if (!video) return;
+      video.addEventListener("play", function () {
+        [jokeVideo, realVideo].forEach(function (other) {
+          if (other && other !== video && !other.paused) other.pause();
+        });
+      });
+    });
+    if (skip) {
+      skip.addEventListener("click", function () {
+        if (state.mode !== "first") return;
+        if (jokeVideo) {
+          try { jokeVideo.pause(); } catch (error) {}
+        }
+        setMode("second");
+      });
+    }
+    setMode("first");
+  }
+
+  function activateHighlight(root) {
+    if (!root || !root.__highlightState) return;
+    var state = root.__highlightState;
+    var watched = localGet(HIGHLIGHT_WATCHED_KEY) === "1";
+    state.active = true;
+    state.jokeEnded = watched;
+    state.realEnded = watched;
+    resetHighlightVideo(root.querySelector('[data-highlight-video="joke"]'));
+    resetHighlightVideo(root.querySelector('[data-highlight-video="real"]'));
+    root.__setHighlightMode(watched ? "choice" : "first");
+  }
+
+  function deactivateHighlight(root) {
+    if (!root || !root.__highlightState) return;
+    var state = root.__highlightState;
+    state.active = false;
+    (root.__videos || []).forEach(resetHighlightVideo);
+    var watched = localGet(HIGHLIGHT_WATCHED_KEY) === "1";
+    if (!watched) {
+      state.jokeEnded = false;
+      state.realEnded = false;
+    }
+    root.__setHighlightMode(watched ? "choice" : "first");
+  }
+
+  function syncHighlightForCurrentSlide() {
+    var currentRoot = null;
+    if (resultsOpen && resultsChapter && resultsSlides.length) {
+      var slide = resultsSlides[resultsIndex];
+      currentRoot = slide ? slide.querySelector("[data-highlight-root]") : null;
+    }
+    if (currentRoot === activeHighlightRoot) return;
+    if (activeHighlightRoot) deactivateHighlight(activeHighlightRoot);
+    activeHighlightRoot = currentRoot;
+    if (activeHighlightRoot) activateHighlight(activeHighlightRoot);
+  }
+
+  function pauseActiveHighlight() {
+    if (!activeHighlightRoot) return;
+    var root = activeHighlightRoot;
+    deactivateHighlight(root);
+    activeHighlightRoot = null;
   }
 
   function prefersReducedMotion() {
@@ -747,6 +892,7 @@
   function showResultsPicker() {
     if (!arrived) return;
     if (!buildResultsSlides()) return;
+    pauseActiveHighlight();
     resultsOpen = true;
     resultsChapter = null;
     planReturnToResults = false;
@@ -774,6 +920,7 @@
 
   function showResultsChapter(chapterKey) {
     if (!arrived) return;
+    pauseActiveHighlight();
     if (!renderResultsChapter(chapterKey)) return;
     resultsOpen = true;
     planReturnToResults = false;
@@ -801,6 +948,7 @@
   }
 
   function hideResults(restoreFinal) {
+    pauseActiveHighlight();
     resultsOpen = false;
     resultsChapter = null;
     planReturnToResults = false;

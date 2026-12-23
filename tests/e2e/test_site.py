@@ -224,10 +224,11 @@ def test_final_results_plan_and_photo_open(page, live_server):
     results.wait_for(state="visible")
     assert page.url.endswith("#results/valorant")
     dot_count = results.locator("[data-results-dot]").count()
-    assert dot_count == 6
+    assert dot_count == 7
     assert f"1 / {dot_count}" in results.locator("[data-results-counter]").inner_text()
     valorant_text = results.text_content().replace("\u00a0", " ")
     assert "609 матчей вместе. Даже пинг не разлучит нас 😉" in valorant_text
+    assert "Твой хайлайт года 🔥" in valorant_text
     assert "Юра" in valorant_text
     assert "Карина" in valorant_text
     assert "мизулина" not in valorant_text.lower()
@@ -482,7 +483,7 @@ def test_results_route_persists_on_reload(page, live_server):
     results.wait_for(state="visible")
     assert page.locator("[data-arrived]").is_hidden()
     assert page.url.endswith("#results/valorant")
-    assert page.locator("[data-results-dot]").count() == 6
+    assert page.locator("[data-results-dot]").count() == 7
 
     page.keyboard.press("Escape")
     picker.wait_for(state="visible")
@@ -576,6 +577,74 @@ def test_results_route_before_meeting_is_ignored(page, live_server):
         assert page.locator("[data-results]").is_hidden()
         assert page.locator("[data-results-picker]").is_hidden()
         page.wait_for_function("() => window.location.hash === ''")
+
+
+def test_valorant_highlight_flow(page, live_server):
+    page.goto(live_server + "/?preview=results-valorant")
+    results = page.locator("[data-results]")
+    results.wait_for(state="visible")
+    assert results.locator("[data-results-dot]").count() == 7
+
+    results.locator("[data-results-dot]").last.click()
+    page.wait_for_function(
+        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('7 /')"
+    )
+    joke_item = results.locator('[data-highlight-item="joke"]')
+    real_item = results.locator('[data-highlight-item="real"]')
+    transition = results.locator("[data-highlight-transition]")
+    skip = results.locator("[data-highlight-skip]")
+    joke_item.wait_for(state="visible")
+    assert real_item.is_hidden()
+    assert transition.is_hidden()
+    assert skip.is_visible()
+
+    # Skip the joke video, watch only the real one: both are not considered watched.
+    skip.click()
+    transition.wait_for(state="visible")
+    real_item.wait_for(state="visible")
+    assert joke_item.is_hidden()
+    assert skip.is_hidden()
+    page.evaluate(
+        "document.querySelector('[data-highlight-video=\"real\"]').dispatchEvent(new Event('ended'))"
+    )
+    assert page.evaluate("localStorage.getItem('countdownValorantHighlightWatched')") is None
+
+    # Leaving before both videos ended resets the slide to the first stage.
+    results.locator("[data-results-dot]").first.click()
+    page.wait_for_function(
+        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('1 /')"
+    )
+    results.locator("[data-results-dot]").last.click()
+    page.wait_for_function(
+        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('7 /')"
+    )
+    joke_item.wait_for(state="visible")
+    assert real_item.is_hidden()
+
+    # Both videos watched: remember it, and on return show both players.
+    page.evaluate(
+        "document.querySelector('[data-highlight-video=\"joke\"]').dispatchEvent(new Event('ended'))"
+    )
+    transition.wait_for(state="visible")
+    real_item.wait_for(state="visible")
+    assert joke_item.is_hidden()
+    page.evaluate(
+        "document.querySelector('[data-highlight-video=\"real\"]').dispatchEvent(new Event('ended'))"
+    )
+    assert page.evaluate("localStorage.getItem('countdownValorantHighlightWatched')") == "1"
+
+    results.locator("[data-results-dot]").first.click()
+    page.wait_for_function(
+        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('1 /')"
+    )
+    results.locator("[data-results-dot]").last.click()
+    page.wait_for_function(
+        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('7 /')"
+    )
+    assert joke_item.is_visible()
+    assert real_item.is_visible()
+    assert transition.is_hidden()
+    assert skip.is_hidden()
 
 
 @pytest.mark.parametrize("width,height", [(414, 896), (412, 915)])
