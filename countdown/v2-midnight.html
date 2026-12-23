@@ -925,7 +925,7 @@
       position: relative;
       z-index: 1;
       width: min(560px, 100%);
-      max-height: min(92svh, 900px);
+      max-height: min(94svh, 940px);
       overflow-y: auto;
       padding: clamp(22px, 4vw, 34px);
       border: 1px solid var(--line);
@@ -1195,7 +1195,49 @@
     .calendar__grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 10px;
+      gap: 8px;
+    }
+
+    .calendar-constellation {
+      width: min(120px, 44%);
+      margin: 0 auto 2px;
+      opacity: 0.9;
+      transition: opacity 300ms ease;
+    }
+
+    .calendar-constellation svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      overflow: visible;
+    }
+
+    .calendar-constellation__line {
+      fill: none;
+      stroke: rgba(242, 238, 231, 0.16);
+      stroke-width: 1;
+      stroke-dasharray: 2 5;
+      stroke-linecap: round;
+      transition: stroke 400ms ease, filter 400ms ease;
+    }
+
+    .calendar-constellation__star {
+      fill: rgba(242, 238, 231, 0.22);
+      transition: fill 400ms ease, filter 400ms ease, r 300ms ease;
+    }
+
+    .calendar-constellation__star.is-lit {
+      fill: var(--gold);
+      filter: drop-shadow(0 0 6px rgba(229, 196, 139, 0.85));
+    }
+
+    .calendar-constellation.is-complete {
+      opacity: 1;
+    }
+
+    .calendar-constellation.is-complete .calendar-constellation__line {
+      stroke: rgba(229, 196, 139, 0.42);
+      filter: drop-shadow(0 0 8px rgba(229, 196, 139, 0.35));
     }
 
     .calendar-card {
@@ -1209,9 +1251,10 @@
       text-align: left;
       cursor: pointer;
       perspective: 900px;
+      transform: perspective(700px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+      transition: transform 140ms ease;
+      will-change: transform;
     }
-
-    .calendar-card:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 16px; }
 
     .calendar-card__inner {
       position: absolute;
@@ -1239,8 +1282,16 @@
     }
 
     .calendar-card__front {
+      appearance: none;
+      width: 100%;
+      font: inherit;
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
       background: linear-gradient(145deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02));
     }
+
+    .calendar-card__front:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 16px; }
 
     .calendar-card__front::after {
       content: "";
@@ -1277,7 +1328,7 @@
     }
 
     .calendar-card.is-locked { cursor: not-allowed; }
-    .calendar-card.is-locked .calendar-card__front { opacity: 0.55; }
+    .calendar-card.is-locked .calendar-card__front { opacity: 0.55; cursor: not-allowed; }
 
     .calendar-card__back {
       justify-content: center;
@@ -1300,6 +1351,111 @@
       font-family: Georgia, "Times New Roman", serif;
       font-size: clamp(12px, 2.8vw, 14px);
       line-height: 1.3;
+    }
+
+    .calendar-options {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px;
+      margin-top: 2px;
+    }
+
+    .calendar-option {
+      appearance: none;
+      min-height: 24px;
+      padding: 4px 5px;
+      border: 1px solid rgba(242, 238, 231, 0.14);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.035);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 9.5px;
+      font-weight: 600;
+      line-height: 1.15;
+      text-align: center;
+      cursor: pointer;
+      transition: border-color 160ms ease, background 160ms ease, color 160ms ease;
+    }
+
+    .calendar-option:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+
+    .calendar-option:hover:not(:disabled) {
+      border-color: rgba(229, 196, 139, 0.48);
+      background: rgba(229, 196, 139, 0.08);
+    }
+
+    .calendar-option:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 2px;
+    }
+
+    .calendar-option:disabled { cursor: default; }
+
+    .calendar-option.is-correct {
+      border-color: rgba(132, 192, 158, 0.7);
+      background: rgba(132, 192, 158, 0.18);
+      color: #a9d8bc;
+      box-shadow: 0 0 16px rgba(132, 192, 158, 0.12);
+    }
+
+    .calendar-option.is-wrong {
+      border-color: rgba(201, 135, 132, 0.7);
+      background: rgba(201, 135, 132, 0.16);
+      color: #d9a6a3;
+    }
+
+    .calendar-sparks {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      overflow: visible;
+      pointer-events: none;
+    }
+
+    .calendar-sparks i {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 8px rgba(229, 196, 139, 0.9);
+      animation: calendarSpark 600ms ease-out both;
+    }
+
+    @keyframes calendarSpark {
+      0% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+      100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.2); }
+    }
+
+    .calendar-card.is-finale .calendar-card__front,
+    .calendar-card.is-finale .calendar-card__back {
+      border-color: rgba(229, 196, 139, 0.55);
+      box-shadow: 0 0 28px rgba(229, 196, 139, 0.22), inset 0 0 24px rgba(229, 196, 139, 0.07);
+    }
+
+    .calendar-card.is-finale .calendar-card__front::after {
+      background: radial-gradient(circle at 80% 20%, rgba(229, 196, 139, 0.32), transparent 65%);
+    }
+
+    .calendar__final {
+      margin: 14px auto 6px;
+      max-width: 34ch;
+      color: var(--gold);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(15px, 2.6vw, 18px);
+      font-style: italic;
+      line-height: 1.35;
+      text-align: center;
+      animation: calendarFinalIn 500ms ease both;
+    }
+
+    @keyframes calendarFinalIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
     .calendar-card.is-shake { animation: calendarShake 350ms ease; }
@@ -3217,7 +3373,25 @@
       </div>
       <h2 class="sheet__title" id="calendar-title"><span data-calendar-days>12 дней</span> <span>до встречи</span></h2>
       <p class="sheet__lead">Каждый день открывается одно окошко. Заглядывай сюда до встречи.</p>
+      <div class="calendar-constellation" data-calendar-constellation aria-hidden="true">
+        <svg viewBox="0 0 240 104" role="presentation" focusable="false">
+          <path class="calendar-constellation__line" d="M120 29.2 L132 16.6 L182.4 10 L216 32.1 L182.4 60.1 L132 83 L120 94 L108 83 L57.6 60.1 L24 32.1 L57.6 10 L108 16.6 Z"></path>
+          <circle class="calendar-constellation__star" data-calendar-star cx="120" cy="29.2" r="3.2"></circle>
+          <circle class="calendar-constellation__star" data-calendar-star cx="132" cy="16.6" r="3.2"></circle>
+          <circle class="calendar-constellation__star" data-calendar-star cx="182.4" cy="10" r="3.2"></circle>
+          <circle class="calendar-constellation__star" data-calendar-star cx="216" cy="32.1" r="3.2"></circle>
+          <circle class="calendar-constellation__star" data-calendar-star cx="182.4" cy="60.1" r="3.2"></circle>
+          <circle class="calendar-constellation__star" data-calendar-star cx="132" cy="83" r="3.2"></circle>
+          <circle class="calendar-constellation__star" data-calendar-star cx="120" cy="94" r="3.2"></circle>
+          <circle class="calendar-constellation__star" data-calendar-star cx="108" cy="83" r="3.2"></circle>
+          <circle class="calendar-constellation__star" data-calendar-star cx="57.6" cy="60.1" r="3.2"></circle>
+          <circle class="calendar-constellation__star" data-calendar-star cx="24" cy="32.1" r="3.2"></circle>
+          <circle class="calendar-constellation__star" data-calendar-star cx="57.6" cy="10" r="3.2"></circle>
+          <circle class="calendar-constellation__star" data-calendar-star cx="108" cy="16.6" r="3.2"></circle>
+        </svg>
+      </div>
       <div class="calendar__grid" data-calendar-grid></div>
+      <p class="calendar__final" data-calendar-final hidden>Все 12 окошек открыты. Самое главное уже совсем рядом. Я очень жду нашей встречи.</p>
       <p class="calendar__hint" data-calendar-hint aria-live="polite"></p>
     </section>
   </div>

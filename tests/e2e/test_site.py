@@ -193,13 +193,123 @@ def test_calendar_banner_progress_matches_opened_cards(page, live_server):
 
     cards.nth(1).click()
     page.wait_for_timeout(60)
-    assert page.locator("[data-calendar-dots] i.is-lit").count() == 2
-    assert "is-lit" not in (dots.nth(1).get_attribute("class") or "")
+    assert "is-open" not in (cards.nth(1).get_attribute("class") or "")
+    assert page.locator("[data-calendar-dots] i.is-lit").count() == 3
+    assert "is-lit" in (dots.nth(1).get_attribute("class") or "")
 
     page.reload()
     overlay = page.locator("[data-calendar-overlay]")
     overlay.wait_for(state="visible")
-    assert page.locator("[data-calendar-dots] i.is-lit").count() == 2
+    assert page.locator("[data-calendar-dots] i.is-lit").count() == 3
+    assert "is-open" in (cards.nth(1).get_attribute("class") or "")
+
+
+def test_calendar_quiz_questions_and_answers(page, live_server):
+    page.goto(live_server + "/?preview=calendar&calendar=all")
+    overlay = page.locator("[data-calendar-overlay]")
+    overlay.wait_for(state="visible")
+
+    card23 = overlay.locator('[data-calendar-card][data-date="2026-12-23"]')
+    card25 = overlay.locator('[data-calendar-card][data-date="2026-12-25"]')
+    card27 = overlay.locator('[data-calendar-card][data-date="2026-12-27"]')
+    card30 = overlay.locator('[data-calendar-card][data-date="2026-12-30"]')
+
+    assert card23.locator(".calendar-card__text").text_content() == "Кто написал первое сообщение в нашем году?"
+    assert card23.locator("[data-calendar-option]").all_text_contents() == ["Я", "Ты"]
+    assert card25.locator(".calendar-card__text").text_content() == "Сколько матчей мы сыграли вместе?"
+    assert card25.locator("[data-calendar-option]").all_text_contents() == ["До 500", "500–700", "Больше 700"]
+    assert card27.locator(".calendar-card__text").text_content() == "Кто чаще начинал новые разговоры?"
+    assert card27.locator("[data-calendar-option]").all_text_contents() == ["Я", "Ты", "Поровну"]
+    assert card30.locator(".calendar-card__text").text_content() == "Какой месяц был самым болтливым в Telegram?"
+    assert card30.locator("[data-calendar-option]").all_text_contents() == ["Март", "Май", "Октябрь"]
+
+    # Desktop tilt responds to the pointer.
+    box = card25.bounding_box()
+    page.mouse.move(box["x"] + box["width"] * 0.8, box["y"] + box["height"] * 0.2)
+    page.wait_for_timeout(60)
+    assert card25.evaluate("node => node.style.getPropertyValue('--tilt-x')") != ""
+
+    # Correct answer: green highlight, persisted, no exact-answer text.
+    card25.click()
+    page.wait_for_timeout(600)
+    assert card25.locator(".calendar-sparks").count() == 1
+    assert "609" not in card25.text_content()
+    correct25 = card25.locator('[data-calendar-option="500–700"]')
+    correct25.click()
+    assert "is-correct" in (correct25.get_attribute("class") or "")
+    assert correct25.is_disabled()
+    assert card25.locator(".calendar-option.is-wrong").count() == 0
+    saved = json.loads(page.evaluate("localStorage.getItem('countdownCalendarAnswers')"))
+    assert saved == {"2026-12-25": "500–700"}
+
+    # Wrong answer: selected option is red, correct one is green, no explanation revealed.
+    card23.click()
+    page.wait_for_timeout(600)
+    wrong23 = card23.locator('[data-calendar-option="Я"]')
+    correct23 = card23.locator('[data-calendar-option="Ты"]')
+    wrong23.click()
+    assert "is-wrong" in (wrong23.get_attribute("class") or "")
+    assert "is-correct" in (correct23.get_attribute("class") or "")
+    assert wrong23.is_disabled() and correct23.is_disabled()
+    assert "16 февраля" not in card23.text_content()
+    saved = json.loads(page.evaluate("localStorage.getItem('countdownCalendarAnswers')"))
+    assert saved == {"2026-12-25": "500–700", "2026-12-23": "Я"}
+
+    page.reload()
+    overlay = page.locator("[data-calendar-overlay]")
+    overlay.wait_for(state="visible")
+    card25 = overlay.locator('[data-calendar-card][data-date="2026-12-25"]')
+    card23 = overlay.locator('[data-calendar-card][data-date="2026-12-23"]')
+    assert "is-open" in (card25.get_attribute("class") or "")
+    assert "is-correct" in (card25.locator('[data-calendar-option="500–700"]').get_attribute("class") or "")
+    assert "is-wrong" in (card23.locator('[data-calendar-option="Я"]').get_attribute("class") or "")
+    assert "is-correct" in (card23.locator('[data-calendar-option="Ты"]').get_attribute("class") or "")
+
+
+def test_calendar_completion_and_midnight_unlock(page, live_server):
+    route_time(page, "2027-01-01T00:30:00+03:00")
+    page.goto(live_server + "/")
+    page.wait_for_selector('html[data-time-source="server"]')
+    page.locator("[data-calendar-open]").click()
+    overlay = page.locator("[data-calendar-overlay]")
+    overlay.wait_for(state="visible")
+    last_card = overlay.locator('[data-calendar-card][data-date="2027-01-01"]')
+    assert "is-locked" not in (last_card.get_attribute("class") or "")
+
+    page.goto(live_server + "/?preview=calendar&calendar=all")
+    overlay = page.locator("[data-calendar-overlay]")
+    overlay.wait_for(state="visible")
+    cards = overlay.locator("[data-calendar-card]")
+    constellation = overlay.locator("[data-calendar-constellation]")
+    stars = overlay.locator("[data-calendar-star]")
+    final = overlay.locator("[data-calendar-final]")
+
+    assert stars.count() == 12
+    assert overlay.locator("[data-calendar-star].is-lit").count() == 0
+    assert final.is_hidden()
+
+    for index in range(12):
+        cards.nth(index).click()
+        page.wait_for_timeout(40)
+
+    assert overlay.locator("[data-calendar-star].is-lit").count() == 12
+    assert "is-complete" in (constellation.get_attribute("class") or "")
+    final.wait_for(state="visible")
+    assert final.text_content().strip() == (
+        "Все 12 окошек открыты. Самое главное уже совсем рядом. Я очень жду нашей встречи."
+    )
+    last_card = overlay.locator('[data-calendar-card][data-date="2027-01-01"]')
+    assert "is-finale" in (last_card.get_attribute("class") or "")
+    assert page.locator("[data-calendar-dots] i.is-lit").count() == 12
+
+    page.reload()
+    overlay = page.locator("[data-calendar-overlay]")
+    overlay.wait_for(state="visible")
+    assert overlay.locator("[data-calendar-star].is-lit").count() == 12
+    assert overlay.locator("[data-calendar-final]").is_visible()
+    assert "is-finale" in (
+        overlay.locator('[data-calendar-card][data-date="2027-01-01"]').get_attribute("class") or ""
+    )
 
 
 def test_final_results_plan_and_photo_open(page, live_server):

@@ -31,6 +31,7 @@
   var PHOTO_FRAMED_KEY = "countdownPhotoFramed";
   var PHOTO_SAVED_KEY = "countdownPhotoSaved";
   var CALENDAR_STORAGE_KEY = "countdownCalendarOpened";
+  var CALENDAR_ANSWERS_KEY = "countdownCalendarAnswers";
   var STAGE_TIMER_KEY = "countdownStageTimer";
   var RESULTS_SEEN_KEY = "countdownResultsSeen";
   var HIGHLIGHT_WATCHED_KEY = "countdownValorantHighlightWatched";
@@ -42,6 +43,8 @@
   var calendarForceOpen = false;
   var calendarItems = [];
   var calendarOpened = {};
+  var calendarAnswers = {};
+  var calendarTiltCard = null;
   var photoDataUrl = null;
   var photoFramedDataUrl = null;
   var photoWidth = 0;
@@ -1701,6 +1704,90 @@
     localSet(CALENDAR_STORAGE_KEY, JSON.stringify(calendarOpened));
   }
 
+  function loadCalendarAnswers() {
+    calendarAnswers = {};
+    try {
+      var raw = localGet(CALENDAR_ANSWERS_KEY);
+      if (raw) calendarAnswers = JSON.parse(raw) || {};
+    } catch (e) {
+      calendarAnswers = {};
+    }
+  }
+
+  function saveCalendarAnswers() {
+    localSet(CALENDAR_ANSWERS_KEY, JSON.stringify(calendarAnswers));
+  }
+
+  function calendarItemByDate(date) {
+    for (var i = 0; i < calendarItems.length; i++) {
+      if (calendarItems[i].date === date) return calendarItems[i];
+    }
+    return null;
+  }
+
+  function calendarIsQuiz(item) {
+    return !!(item && Array.isArray(item.options) && item.options.length > 0);
+  }
+
+  function allCalendarOpened() {
+    return calendarItems.length > 0 && calendarItems.every(function (item) {
+      return !!calendarOpened[item.date];
+    });
+  }
+
+  function updateCalendarProgressUi() {
+    var allOpened = allCalendarOpened();
+    document.querySelectorAll("[data-calendar-star]").forEach(function (star, index) {
+      var item = calendarItems[index];
+      star.classList.toggle("is-lit", !!(item && calendarOpened[item.date]));
+    });
+    document.querySelectorAll("[data-calendar-constellation]").forEach(function (node) {
+      node.classList.toggle("is-complete", allOpened);
+    });
+    document.querySelectorAll("[data-calendar-final]").forEach(function (node) {
+      if (allOpened) {
+        var wasHidden = node.hidden;
+        node.removeAttribute("hidden");
+        if (wasHidden && typeof node.scrollIntoView === "function") {
+          window.setTimeout(function () {
+            try {
+              node.scrollIntoView({
+                block: "nearest",
+                behavior: prefersReducedMotion() ? "auto" : "smooth"
+              });
+            } catch (error) {}
+          }, 450);
+        }
+      } else {
+        node.setAttribute("hidden", "");
+      }
+    });
+    document.querySelectorAll('[data-calendar-card][data-date="2027-01-01"]').forEach(function (card) {
+      card.classList.toggle("is-finale", allOpened);
+    });
+  }
+
+  function spawnCalendarSparks(card) {
+    if (!card) return;
+    var layer = document.createElement("span");
+    layer.className = "calendar-sparks";
+    layer.setAttribute("aria-hidden", "true");
+    var offsets = [
+      [-34, -24], [32, -28], [-42, 8], [44, 12], [-18, -36], [22, 30], [0, -32]
+    ];
+    offsets.forEach(function (point, index) {
+      var spark = document.createElement("i");
+      spark.style.setProperty("--dx", point[0] + "px");
+      spark.style.setProperty("--dy", point[1] + "px");
+      spark.style.animationDelay = (index * 25) + "ms";
+      layer.appendChild(spark);
+    });
+    card.appendChild(layer);
+    window.setTimeout(function () {
+      if (layer.parentNode) layer.parentNode.removeChild(layer);
+    }, 800);
+  }
+
   function calendarUnlockTime(item) {
     if (item.unlockISO) {
       var isoTime = new Date(item.unlockISO).getTime();
@@ -1776,6 +1863,7 @@
     if (button) {
       button.setAttribute("aria-label", "Открыть календарь ожидания: " + count + " " + word);
     }
+    updateCalendarProgressUi();
   }
 
   function renderCalendar() {
@@ -1787,23 +1875,42 @@
       var unlockMs = calendarUnlockTime(item);
       var unlocked = calendarForceOpen || now >= unlockMs;
       var opened = unlocked && !!calendarOpened[item.date];
+      var quiz = calendarIsQuiz(item);
+      var answer = calendarAnswers[item.date];
       var number = String(index + 1).padStart(2, "0");
       var label = calendarDateLabel(item);
-      var classes = "calendar-card" + (unlocked ? "" : " is-locked") + (opened ? " is-open" : "");
+      var isFinalCard = item.date === "2027-01-01";
+      var classes = "calendar-card" + (unlocked ? "" : " is-locked") + (opened ? " is-open" : "") +
+        (isFinalCard && allCalendarOpened() ? " is-finale" : "");
       var aria = label + (unlocked ? "" : " — пока закрыто");
-      html += '<button class="' + classes + '" type="button" data-calendar-card data-date="' + escapeHtml(item.date) + '" data-unlock="' + unlockMs + '" aria-label="' + escapeHtml(aria) + '" aria-pressed="' + (opened ? "true" : "false") + '">';
-      html += '<span class="calendar-card__inner">';
-      html += '<span class="calendar-card__front">';
+      html += '<div class="' + classes + '" data-calendar-card data-date="' + escapeHtml(item.date) + '" data-unlock="' + unlockMs + '">';
+      html += '<div class="calendar-card__inner">';
+      html += '<button class="calendar-card__front" type="button" data-calendar-flip aria-label="' + escapeHtml(aria) + '" aria-expanded="' + (opened ? "true" : "false") + '"' + (unlocked ? "" : ' aria-disabled="true"') + '>';
       html += '<span class="calendar-card__num">' + number + '</span>';
       html += '<span class="calendar-card__date">' + escapeHtml(label) + '</span>';
       html += '<span class="calendar-card__lock" aria-hidden="true">' + (unlocked ? "✦" : "🔒") + '</span>';
-      html += '</span>';
-      html += '<span class="calendar-card__back">';
+      html += '</button>';
+      html += '<div class="calendar-card__back"' + (opened ? '' : ' aria-hidden="true"') + '>';
       html += '<span class="calendar-card__back-date">' + escapeHtml(label) + '</span>';
       html += '<span class="calendar-card__text">' + escapeHtml(item.text || "") + '</span>';
-      html += '</span>';
-      html += '</span>';
-      html += '</button>';
+      if (quiz) {
+        html += '<div class="calendar-options" role="group" aria-label="Варианты ответа">';
+        item.options.forEach(function (option) {
+          var optionClass = "calendar-option";
+          if (answer) {
+            if (option === item.correct) optionClass += " is-correct";
+            else if (option === answer) optionClass += " is-wrong";
+          }
+          var optionTab = opened && !answer ? "0" : "-1";
+          html += '<button class="' + optionClass + '" type="button" data-calendar-option="' +
+            escapeHtml(option) + '" tabindex="' + optionTab + '"' + (answer ? " disabled" : "") + '>' +
+            escapeHtml(option) + '</button>';
+        });
+        html += '</div>';
+      }
+      html += '</div>';
+      html += '</div>';
+      html += '</div>';
     });
     grid.innerHTML = html;
   }
@@ -1812,15 +1919,55 @@
     if (!calendarItems.length) return;
     var overlay = document.querySelector("[data-calendar-overlay]");
     if (!overlay) return;
+    resetCalendarTilt();
     renderCalendar();
     var hint = overlay.querySelector("[data-calendar-hint]");
     if (hint) hint.textContent = "";
     openOverlay(overlay);
   }
 
+  function updateCalendarCardFlipState(card, isOpen) {
+    var front = card.querySelector("[data-calendar-flip]");
+    if (front) front.setAttribute("aria-expanded", isOpen ? "true" : "false");
+    var back = card.querySelector(".calendar-card__back");
+    if (back) {
+      if (isOpen) back.removeAttribute("aria-hidden");
+      else back.setAttribute("aria-hidden", "true");
+    }
+    card.querySelectorAll("[data-calendar-option]").forEach(function (button) {
+      if (button.disabled) button.setAttribute("tabindex", "-1");
+      else button.setAttribute("tabindex", isOpen ? "0" : "-1");
+    });
+  }
+
+  function onCalendarOptionClick(card, button) {
+    if (card.classList.contains("is-locked")) return;
+    var date = card.getAttribute("data-date");
+    if (!date || calendarAnswers[date]) return;
+    var item = calendarItemByDate(date);
+    if (!calendarIsQuiz(item)) return;
+    var choice = button.getAttribute("data-calendar-option");
+    if (!choice) return;
+    calendarAnswers[date] = choice;
+    saveCalendarAnswers();
+    card.querySelectorAll("[data-calendar-option]").forEach(function (node) {
+      node.disabled = true;
+      node.setAttribute("tabindex", "-1");
+      node.classList.remove("is-correct", "is-wrong");
+      var value = node.getAttribute("data-calendar-option");
+      if (value === item.correct) node.classList.add("is-correct");
+      else if (value === choice) node.classList.add("is-wrong");
+    });
+  }
+
   function onCalendarGridClick(event) {
     var card = event.target.closest ? event.target.closest("[data-calendar-card]") : null;
     if (!card) return;
+    var option = event.target.closest ? event.target.closest("[data-calendar-option]") : null;
+    if (option) {
+      onCalendarOptionClick(card, option);
+      return;
+    }
     var date = card.getAttribute("data-date");
     var unlockMs = Number(card.getAttribute("data-unlock") || "0");
     var now = nowDate().getTime();
@@ -1837,15 +1984,41 @@
       return;
     }
     var isOpen = card.classList.toggle("is-open");
-    card.setAttribute("aria-pressed", isOpen ? "true" : "false");
+    updateCalendarCardFlipState(card, isOpen);
     if (isOpen) {
+      var wasOpened = !!calendarOpened[date];
       calendarOpened[date] = true;
-    } else {
-      delete calendarOpened[date];
+      if (!wasOpened) saveCalendarOpened();
+      if (!wasOpened) spawnCalendarSparks(card);
+      updateCalendarProgressUi();
     }
-    saveCalendarOpened();
     renderCalendarBanner();
     if (hint) hint.textContent = "";
+  }
+
+  function resetCalendarTilt() {
+    if (!calendarTiltCard) return;
+    calendarTiltCard.style.removeProperty("--tilt-x");
+    calendarTiltCard.style.removeProperty("--tilt-y");
+    calendarTiltCard = null;
+  }
+
+  function onCalendarGridPointerMove(event) {
+    if (event.pointerType === "touch") return;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var card = event.target.closest ? event.target.closest("[data-calendar-card]") : null;
+    if (!card || card.classList.contains("is-locked")) {
+      resetCalendarTilt();
+      return;
+    }
+    if (calendarTiltCard && calendarTiltCard !== card) resetCalendarTilt();
+    var rect = card.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    var px = (event.clientX - rect.left) / rect.width - 0.5;
+    var py = (event.clientY - rect.top) / rect.height - 0.5;
+    card.style.setProperty("--tilt-x", (-py * 5).toFixed(2) + "deg");
+    card.style.setProperty("--tilt-y", (px * 5).toFixed(2) + "deg");
+    calendarTiltCard = card;
   }
 
   // ----- Routes ----------------------------------------------------------
@@ -2872,6 +3045,7 @@
 
     calendarItems = getCalendarItems();
     loadCalendarOpened();
+    loadCalendarAnswers();
     renderCalendarBanner();
     if (!calendarItems.length) {
       document.querySelectorAll("[data-calendar-open]").forEach(function (node) {
@@ -3055,7 +3229,11 @@
     });
 
     var calendarGrid = document.querySelector("[data-calendar-grid]");
-    if (calendarGrid) calendarGrid.addEventListener("click", onCalendarGridClick);
+    if (calendarGrid) {
+      calendarGrid.addEventListener("click", onCalendarGridClick);
+      calendarGrid.addEventListener("pointermove", onCalendarGridPointerMove);
+      calendarGrid.addEventListener("pointerleave", resetCalendarTilt);
+    }
 
     var capture = document.querySelector("[data-photo-capture]");
     if (capture) capture.addEventListener("click", onPhotoCaptureClick);
