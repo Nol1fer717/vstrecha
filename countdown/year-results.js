@@ -229,5 +229,86 @@ window.YEAR_RESULTS = {
         ]
       }
     ]
+  },
+  "communication": {
+    "kicker": "Глава 02 · Общение",
+    "label": "Telegram и Discord — в цифрах",
+    "sub": "2026",
+    "telegram": {
+      "kicker": "Глава 02 · Общение · Telegram",
+      "totalMessages": 17682,
+      "period": "16 февраля — 4 декабря 2026",
+      "bySender": [
+        {
+          "name": "Юра",
+          "messages": 9046
+        },
+        {
+          "name": "Карина",
+          "messages": 8636
+        }
+      ],
+      "starters": [
+        {
+          "name": "Карина",
+          "count": 206
+        },
+        {
+          "name": "Юра",
+          "count": 67
+        }
+      ],
+      "firstMessage": {
+        "name": "Карина",
+        "label": "Первое сообщение года — от Карины",
+        "date": "16 февраля 2026"
+      },
+      "replyTypical": "10 секунд",
+      "replyMean": [
+        {
+          "name": "Юра",
+          "value": "≈ 6 мин"
+        },
+        {
+          "name": "Карина",
+          "value": "≈ 8 мин"
+        }
+      ],
+      "cards": [
+        {
+          "value": "3 744",
+          "label": "сообщений в самый активный месяц — май"
+        },
+        {
+          "value": "8 157",
+          "label": "вечером (18:00–00:00) — любимое время"
+        },
+        {
+          "value": "1 019",
+          "label": "фото"
+        },
+        {
+          "value": "161",
+          "label": "стикер"
+        },
+        {
+          "value": "43",
+          "label": "голосовых"
+        },
+        {
+          "value": "59",
+          "label": "кружочков"
+        }
+      ],
+      "note": "и ещё 110 видео"
+    },
+    "discord": {
+      "kicker": "Глава 02 · Общение · Discord",
+      "voiceMinutes": 93880,
+      "voiceDays": 65,
+      "serverDays": 305,
+      "caption": "Время, проведённое вместе в Discord"
+    },
+    "tiktok": null
   }
 };

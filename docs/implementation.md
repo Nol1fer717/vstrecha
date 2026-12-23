@@ -104,7 +104,7 @@ updated: 2026-12-13
   - `Esc` возвращает назад
 - `showResults()` / `hideResults()`:
   - `body.has-results`
-  - строит 7 слайдов из `window.YEAR_RESULTS` (`countdown/year-results.js`)
+  - строит слайды из `window.YEAR_RESULTS` (`countdown/year-results.js`): глава Valorant + глава «Общение» (Telegram, Discord) + финальный слайд плана
   - скрывает финал, показывает свайп-историю
   - `goResultsSlide()` / `syncResultsIndexFromScroll()` — навигация стрелками, точками и свайпом
   - `Esc` и «← на финал» возвращают на финал

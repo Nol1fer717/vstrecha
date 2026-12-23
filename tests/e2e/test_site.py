@@ -215,11 +215,17 @@ def test_final_results_plan_and_photo_open(page, live_server):
     results = page.locator("[data-results]")
     results.wait_for(state="visible")
     assert page.url.endswith("#results")
-    assert "1 / 7" in results.locator("[data-results-counter]").inner_text()
-    results_text = results.text_content()
+    dot_count = results.locator("[data-results-dot]").count()
+    assert dot_count == 13
+    assert f"1 / {dot_count}" in results.locator("[data-results-counter]").inner_text()
+    results_text = results.text_content().replace("\u00a0", " ")
     assert "609" in results_text
     assert "Юра" in results_text
     assert "Карина" in results_text
+    assert "17 682" in results_text
+    assert "93 880" in results_text
+    assert "305" in results_text
+    assert "Время, проведённое вместе в Discord" in results_text
     assert "мизулина" not in results_text.lower()
     assert "YUR0KY" not in results_text
 
@@ -227,10 +233,10 @@ def test_final_results_plan_and_photo_open(page, live_server):
     page.wait_for_function(
         "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('2 /')"
     )
-    assert page.locator("[data-results-dot]").count() == 7
     results.locator("[data-results-dot]").last.click()
     page.wait_for_function(
-        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('7 /')"
+        "(total) => document.querySelector('[data-results-counter]').textContent.trim().startsWith(total + ' /')",
+        arg=str(dot_count),
     )
     results.locator("[data-results-plan]").click()
     plan = page.locator("[data-plan]")
@@ -530,9 +536,11 @@ def test_results_mobile_layout(page, live_server, width, height):
     page.wait_for_function(
         "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('2 /')"
     )
+    dot_count = results.locator("[data-results-dot]").count()
     results.locator("[data-results-dot]").last.click()
     page.wait_for_function(
-        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('7 /')"
+        "(total) => document.querySelector('[data-results-counter]').textContent.trim().startsWith(total + ' /')",
+        arg=str(dot_count),
     )
     assert results.locator("[data-results-plan]").is_visible()
 

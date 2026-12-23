@@ -1812,6 +1812,59 @@
       font-size: clamp(96px, 24vw, 190px);
     }
 
+    .yr-big--long {
+      font-size: clamp(58px, 15vw, 124px);
+      white-space: nowrap;
+    }
+
+    .yr-cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      width: min(620px, 100%);
+      margin-top: 4px;
+    }
+
+    .yr-card {
+      display: grid;
+      gap: 4px;
+      align-content: center;
+      padding: 14px 16px;
+      border: 1px solid rgba(242, 238, 231, 0.1);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.035);
+      text-align: left;
+    }
+
+    .yr-card strong {
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: 400;
+      font-size: clamp(24px, 4vw, 32px);
+      line-height: 1;
+      letter-spacing: -0.03em;
+      color: var(--gold);
+      white-space: nowrap;
+    }
+
+    .yr-card span {
+      color: var(--ink);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      line-height: 1.35;
+      text-transform: uppercase;
+    }
+
+    .yr-caption {
+      margin: 4px 0 0;
+      max-width: 28ch;
+      color: var(--gold);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(19px, 3vw, 26px);
+      font-style: italic;
+      line-height: 1.25;
+    }
+
     .yr-label {
       margin: 0;
       max-width: 24ch;

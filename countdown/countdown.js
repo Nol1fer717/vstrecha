@@ -337,6 +337,20 @@
     return Math.round(number) + "%";
   }
 
+  function resultsGroupedNumber(value) {
+    var number = Number(value);
+    if (!isFinite(number)) return escapeHtml(String(value || ""));
+    return String(Math.round(number)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
+  }
+
+  function resultsCardsHtml(cards) {
+    if (!Array.isArray(cards) || !cards.length) return "";
+    return '<div class="yr-cards">' + cards.map(function (card) {
+      return '<div class="yr-card"><strong>' + escapeHtml(String(card.value || "")) + '</strong>' +
+        '<span>' + escapeHtml(String(card.label || "")) + '</span></div>';
+    }).join("") + '</div>';
+  }
+
   function buildResultsSlides() {
     if (resultsBuilt) return resultsSlides.length > 0;
     resultsBuilt = true;
@@ -465,13 +479,108 @@
       );
     });
 
+    var communication = data.communication;
+    if (communication) {
+      slidesHtml.push(
+        '<article class="yr-slide" aria-label="Глава Общение">' +
+          '<p class="yr-kicker">' + escapeHtml(communication.kicker || "Глава 02 · Общение") + '</p>' +
+          '<h3 class="yr-title">Наше <em>общение</em></h3>' +
+          '<p class="yr-label">' + escapeHtml(communication.label || "Telegram и Discord — в цифрах") + '</p>' +
+          '<p class="yr-sub">' + escapeHtml(communication.sub || year) + '</p>' +
+          '<p class="yr-hint">свайпни влево →</p>' +
+        '</article>'
+      );
+
+      var telegram = communication.telegram;
+      if (telegram) {
+        var tgKicker = telegram.kicker || "Глава 02 · Общение · Telegram";
+        var tgTotal = Number(telegram.totalMessages) || 0;
+        var tgSenders = Array.isArray(telegram.bySender) ? telegram.bySender : [];
+        var tgSenderTotal = tgSenders.reduce(function (acc, item) {
+          return acc + (Number(item.messages) || 0);
+        }, 0) || 1;
+        var tgSplit = tgSenders.slice(0, 2).map(function (item, index) {
+          var width = (Number(item.messages) || 0) / tgSenderTotal * 100;
+          return '<span class="yr-bar__' + (index === 0 ? "w" : "l") + '" style="width:' + width.toFixed(3) + '%"></span>';
+        }).join("");
+        var tgLegend = tgSenders.map(function (item) {
+          return '<span><strong>' + escapeHtml(item.name || "") + '</strong> ' +
+            resultsGroupedNumber(item.messages) + '</span>';
+        }).join("");
+        slidesHtml.push(
+          '<article class="yr-slide" aria-label="Telegram: сообщения">' +
+            '<p class="yr-kicker">' + escapeHtml(tgKicker) + '</p>' +
+            '<div class="yr-big yr-big--long">' + resultsGroupedNumber(tgTotal) + '</div>' +
+            '<p class="yr-label">сообщений в Telegram</p>' +
+            '<div class="yr-result">' +
+              '<div class="yr-bar" aria-hidden="true">' + tgSplit + '</div>' +
+              '<div class="yr-legend">' + tgLegend + '</div>' +
+            '</div>' +
+            '<p class="yr-sub">' + escapeHtml(telegram.period || "") + '</p>' +
+          '</article>'
+        );
+
+        var starters = Array.isArray(telegram.starters) ? telegram.starters : [];
+        var firstMessage = telegram.firstMessage || {};
+        slidesHtml.push(
+          '<article class="yr-slide" aria-label="Telegram: новые разговоры">' +
+            '<p class="yr-kicker">' + escapeHtml(tgKicker) + '</p>' +
+            '<h3 class="yr-title yr-title--sm">Кто начинает разговор</h3>' +
+            '<p class="yr-sub">новые разговоры после паузы больше 6 часов</p>' +
+            resultsCardsHtml(starters.map(function (item) {
+              return { value: resultsGroupedNumber(item.count), label: item.name || "" };
+            })) +
+            '<p class="yr-label">' + escapeHtml(firstMessage.label || ("Первое сообщение года — от " + (firstMessage.name || ""))) + '</p>' +
+            '<p class="yr-sub">' + escapeHtml(firstMessage.date || "") + '</p>' +
+          '</article>'
+        );
+
+        var replyMean = Array.isArray(telegram.replyMean) ? telegram.replyMean : [];
+        slidesHtml.push(
+          '<article class="yr-slide" aria-label="Telegram: скорость ответа">' +
+            '<p class="yr-kicker">' + escapeHtml(tgKicker) + '</p>' +
+            '<div class="yr-big yr-big--long">' + escapeHtml(telegram.replyTypical || "") + '</div>' +
+            '<p class="yr-label">обычно отвечаем друг другу</p>' +
+            resultsCardsHtml(replyMean.map(function (item) {
+              return { value: item.value || "", label: (item.name || "") + " · среднее время ответа" };
+            })) +
+          '</article>'
+        );
+
+        slidesHtml.push(
+          '<article class="yr-slide" aria-label="Telegram: ритм и медиа">' +
+            '<p class="yr-kicker">' + escapeHtml(tgKicker) + '</p>' +
+            '<h3 class="yr-title yr-title--sm">Ритм и медиа</h3>' +
+            resultsCardsHtml(telegram.cards || []) +
+            (telegram.note ? '<p class="yr-sub">' + escapeHtml(telegram.note) + '</p>' : '') +
+          '</article>'
+        );
+      }
+
+      var discord = communication.discord;
+      if (discord) {
+        slidesHtml.push(
+          '<article class="yr-slide" aria-label="Discord">' +
+            '<p class="yr-kicker">' + escapeHtml(discord.kicker || "Глава 02 · Общение · Discord") + '</p>' +
+            '<div class="yr-big yr-big--long">' + resultsGroupedNumber(discord.voiceMinutes) + '</div>' +
+            '<p class="yr-label">минут в голосовом чате</p>' +
+            '<p class="yr-caption">' + escapeHtml(discord.caption || "Время, проведённое вместе в Discord") + '</p>' +
+            resultsCardsHtml([
+              { value: "≈ " + resultsGroupedNumber(discord.voiceDays), label: "дней в голосовом чате" },
+              { value: resultsGroupedNumber(discord.serverDays), label: "дней на любимом сервере" }
+            ]) +
+          '</article>'
+        );
+      }
+    }
+
     slidesHtml.push(
       '<article class="yr-slide" aria-label="План на Москву">' +
         '<p class="yr-kicker">Дальше</p>' +
         '<h2 class="yr-title">Дальше — <em>Москва</em></h2>' +
         '<p class="yr-label">План на 1–11 января уже ждёт</p>' +
         '<button class="yr-plan-link" type="button" data-results-plan>А что дальше? <span>План на Москву →</span></button>' +
-        '<p class="yr-sub">данные на ' + escapeHtml(dataDate) + '</p>' +
+        '<p class="yr-sub">2026 · Юра и Карина</p>' +
       '</article>'
     );
 
