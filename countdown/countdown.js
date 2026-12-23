@@ -428,7 +428,7 @@
         '<h2 class="yr-title" tabindex="-1">Итоги <em>года</em></h2>' +
         '<p class="yr-label">' + resultsMatchesLabel(total) + ' вместе. Даже пинг не разлучит нас 😉</p>' +
         '<p class="yr-sub">' + escapeHtml(year) + ' · данные на ' + escapeHtml(dataDate) + '</p>' +
-        '<p class="yr-hint">свайпни влево →</p>' +
+        '<p class="yr-hint">свайпни влево</p>' +
       '</article>'
     );
 
@@ -529,7 +529,7 @@
           '<h3 class="yr-title">Наше <em>общение</em></h3>' +
           '<p class="yr-label">' + escapeHtml(communication.label || "Telegram и Discord — в цифрах") + '</p>' +
           '<p class="yr-sub">' + escapeHtml(communication.sub || year) + '</p>' +
-          '<p class="yr-hint">свайпни влево →</p>' +
+          '<p class="yr-hint">свайпни влево</p>' +
         '</article>'
       );
 
