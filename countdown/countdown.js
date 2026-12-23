@@ -412,7 +412,6 @@
     var draws = Number(score.draws) || 0;
     var decided = wins + losses;
     var winrate = decided > 0 ? (wins / decided) * 100 : 0;
-    var scoreTotal = wins + losses + draws || 1;
     var year = data.year || "";
     var players = Array.isArray(chapter.players) ? chapter.players.slice() : [];
     if (!players.length && Array.isArray(chapter.agents)) {
@@ -442,20 +441,20 @@
     );
 
     valorantSlides.push(
-      '<article class="yr-slide" aria-label="Счёт совместных игр">' +
-        resultsKickerHtml("Счёт совместных игр", ["valorant"], false) +
-        '<div class="yr-big yr-big--score">' + Math.round(winrate) + '%</div>' +
-        '<p class="yr-label">побед</p>' +
-        '<div class="yr-result">' +
-          '<div class="yr-bar" aria-hidden="true">' +
-            '<span class="yr-bar__w" style="width:' + (wins / scoreTotal * 100).toFixed(3) + '%"></span>' +
-            '<span class="yr-bar__l" style="width:' + (losses / scoreTotal * 100).toFixed(3) + '%"></span>' +
-            '<span class="yr-bar__d" style="width:' + (draws / scoreTotal * 100).toFixed(3) + '%"></span>' +
+      '<article class="yr-slide yr-slide--winrate" aria-label="Наш винрейт">' +
+        resultsKickerHtml("Наш винрейт", ["valorant"], false) +
+        '<div class="yr-winrate">' +
+          '<div class="yr-big yr-big--score yr-winrate__score">' + Math.round(winrate) + '%</div>' +
+          '<p class="yr-label yr-winrate__label">побед</p>' +
+          '<div class="yr-scorebar" aria-hidden="true">' +
+            '<span class="yr-scorebar__w" style="flex:' + wins + ' 1 0"></span>' +
+            '<span class="yr-scorebar__d" style="flex:' + draws + ' 1 0"></span>' +
+            '<span class="yr-scorebar__l" style="flex:' + losses + ' 1 0"></span>' +
           '</div>' +
-          '<div class="yr-legend">' +
-            '<span><strong>' + wins + '</strong> побед</span>' +
-            '<span><strong>' + losses + '</strong> поражений</span>' +
-            '<span><strong>' + draws + '</strong> ничьих</span>' +
+          '<div class="yr-scorelegend">' +
+            '<span class="yr-scorepill yr-scorepill--w"><strong>' + wins + '</strong> побед</span>' +
+            '<span class="yr-scorepill yr-scorepill--d"><strong>' + draws + '</strong> ничьих</span>' +
+            '<span class="yr-scorepill yr-scorepill--l"><strong>' + losses + '</strong> поражений</span>' +
           '</div>' +
         '</div>' +
       '</article>'

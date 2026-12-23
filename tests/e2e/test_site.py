@@ -343,6 +343,52 @@ def test_valorant_slides_copy_updates(page, live_server):
     assert acts.locator(".yr-sub").count() == 0
 
 
+def test_valorant_winrate_slide(page, live_server):
+    page.goto(live_server + "/?preview=results-valorant")
+    results = page.locator("[data-results]")
+    results.wait_for(state="visible")
+    slide = results.locator(".yr-slide").nth(2)
+
+    assert slide.get_attribute("aria-label") == "Наш винрейт"
+    assert slide.locator(".yr-kicker").text_content().strip() == "Наш винрейт"
+    assert "Счёт совместных игр" not in slide.text_content()
+
+    card = slide.locator(".yr-winrate")
+    assert card.is_visible()
+    card_style = card.evaluate(
+        "node => { const s = getComputedStyle(node); return { radius: s.borderTopLeftRadius, border: parseFloat(s.borderTopWidth) }; }"
+    )
+    assert card_style["radius"] == "28px"
+    assert card_style["border"] >= 1
+
+    score = slide.locator(".yr-winrate__score")
+    assert score.text_content().strip() == "56%"
+    assert score.evaluate("node => getComputedStyle(node).color") == "rgb(132, 192, 158)"
+
+    bar = slide.locator(".yr-scorebar")
+    assert bar.locator("span").count() == 3
+    classes = bar.locator("span").evaluate_all("nodes => nodes.map(n => n.className)")
+    assert classes == ["yr-scorebar__w", "yr-scorebar__d", "yr-scorebar__l"]
+    boxes = bar.locator("span").evaluate_all(
+        "nodes => nodes.map(n => { const r = n.getBoundingClientRect(); return { left: r.left, right: r.right, width: r.width }; })"
+    )
+    assert boxes[0]["left"] < boxes[1]["left"] < boxes[2]["left"]
+    assert boxes[0]["right"] <= boxes[1]["right"] <= boxes[2]["right"]
+    assert boxes[0]["width"] > boxes[2]["width"] > boxes[1]["width"] > 0
+    assert bar.locator(".yr-scorebar__d").evaluate("node => getComputedStyle(node).backgroundColor") == "rgb(242, 238, 231)"
+
+    pills = slide.locator(".yr-scorepill")
+    assert pills.count() == 3
+    assert [pills.nth(i).text_content().strip() for i in range(3)] == [
+        "333 побед",
+        "14 ничьих",
+        "262 поражений",
+    ]
+    assert pills.nth(0).locator("strong").evaluate("node => getComputedStyle(node).color") == "rgb(132, 192, 158)"
+    assert pills.nth(1).locator("strong").evaluate("node => getComputedStyle(node).color") == "rgb(242, 238, 231)"
+    assert pills.nth(2).locator("strong").evaluate("node => getComputedStyle(node).color") == "rgb(201, 135, 132)"
+
+
 def test_photo_retake(page, live_server, test_png):
     page.goto(live_server + "/?preview=photo")
     overlay = page.locator("[data-photo-overlay]")

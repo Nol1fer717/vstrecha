@@ -2140,6 +2140,113 @@
       50% { opacity: 1; transform: translateX(6px); }
     }
 
+    .yr-slide--winrate {
+      --win-tone: #84c09e;
+      --win-soft: rgba(132, 192, 158, 0.12);
+      --draw-tone: #f2eee7;
+      --draw-soft: rgba(242, 238, 231, 0.08);
+      --loss-tone: #c98784;
+      --loss-soft: rgba(201, 135, 132, 0.12);
+    }
+
+    .yr-winrate {
+      display: grid;
+      justify-items: center;
+      gap: 14px;
+      width: min(620px, 100%);
+      padding: clamp(20px, 4vw, 30px);
+      border: 1px solid rgba(242, 238, 231, 0.11);
+      border-radius: 28px;
+      background:
+        radial-gradient(circle at 15% 10%, rgba(132, 192, 158, 0.09), transparent 42%),
+        radial-gradient(circle at 85% 90%, rgba(201, 135, 132, 0.08), transparent 44%),
+        rgba(255, 255, 255, 0.028);
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    .yr-winrate__score {
+      color: var(--win-tone);
+      text-shadow: 0 12px 44px rgba(132, 192, 158, 0.14);
+    }
+
+    .yr-winrate__label {
+      margin-top: -4px;
+    }
+
+    .yr-scorebar {
+      display: flex;
+      gap: 3px;
+      width: 100%;
+      height: 18px;
+      padding: 3px;
+      border: 1px solid rgba(242, 238, 231, 0.08);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      overflow: hidden;
+    }
+
+    .yr-scorebar span {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+    }
+
+    .yr-scorebar__w {
+      background: linear-gradient(180deg, #95cdac, #6fa98b);
+    }
+
+    .yr-scorebar__d {
+      min-width: 8px;
+      background: var(--draw-tone);
+      box-shadow: 0 0 12px rgba(242, 238, 231, 0.35);
+    }
+
+    .yr-scorebar__l {
+      background: linear-gradient(180deg, #d39895, #b3726f);
+    }
+
+    .yr-scorelegend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .yr-scorepill {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+      padding: 7px 12px;
+      border: 1px solid rgba(242, 238, 231, 0.1);
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 0.04em;
+    }
+
+    .yr-scorepill strong {
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .yr-scorepill--w {
+      border-color: rgba(132, 192, 158, 0.22);
+      background: var(--win-soft);
+    }
+    .yr-scorepill--w strong { color: var(--win-tone); }
+
+    .yr-scorepill--d {
+      border-color: rgba(242, 238, 231, 0.16);
+      background: var(--draw-soft);
+    }
+    .yr-scorepill--d strong { color: var(--draw-tone); }
+
+    .yr-scorepill--l {
+      border-color: rgba(201, 135, 132, 0.22);
+      background: var(--loss-soft);
+    }
+    .yr-scorepill--l strong { color: var(--loss-tone); }
+
     .yr-result {
       display: grid;
       gap: 14px;
