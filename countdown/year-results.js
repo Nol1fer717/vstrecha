@@ -334,7 +334,19 @@ window.YEAR_RESULTS = {
           }
         ],
         "note": "Ещё голосовые: у меня 32, у тебя 18. Видео: у меня 92, у тебя 74. Кружочки: у тебя 36, у меня 27."
-      }
+      },
+      "stickers": [
+        {
+          "label": "Мой топ-1 стикер",
+          "count": "18 раз",
+          "src": "assets/stickers/yura-top.webp"
+        },
+        {
+          "label": "Твой топ-1 стикер",
+          "count": "19 раз",
+          "src": "assets/stickers/karina-top.webp"
+        }
+      ]
     },
     "discord": {
       "kicker": "Глава 02 · Общение · Discord",

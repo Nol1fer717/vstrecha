@@ -236,6 +236,9 @@ def test_final_results_plan_and_photo_open(page, live_server):
     assert results.locator(".yr-badge--discord").count() >= 1
     assert results.locator(".yr-agent-icon--top").count() == 6
     assert results.locator(".yr-agent-icon--table").count() >= 29
+    assert results.locator(".yr-sticker img").count() == 2
+    assert "Мой топ-1 стикер" in results_text
+    assert "Твой топ-1 стикер" in results_text
     assert "мизулина" not in results_text.lower()
     assert "YUR0KY" not in results_text
 

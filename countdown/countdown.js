@@ -351,6 +351,17 @@
     }).join("") + '</div>';
   }
 
+  function resultsStickersHtml(stickers) {
+    if (!Array.isArray(stickers) || !stickers.length) return "";
+    return '<div class="yr-stickers">' + stickers.map(function (sticker) {
+      return '<div class="yr-sticker">' +
+        '<img src="' + escapeHtml(String(sticker.src || "")) + '" alt="" loading="lazy">' +
+        '<span>' + escapeHtml(String(sticker.label || "")) + '</span>' +
+        (sticker.count ? '<small>' + escapeHtml(String(sticker.count)) + '</small>' : '') +
+        '</div>';
+    }).join("") + '</div>';
+  }
+
   function resultsAgentSlug(name) {
     return String(name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   }
@@ -576,6 +587,7 @@
             tgKickerHtml +
             '<h3 class="yr-title yr-title--sm">Ритм и медиа</h3>' +
             resultsCardsHtml(telegram.cards || []) +
+            resultsStickersHtml(telegram.stickers) +
             (telegram.note ? '<p class="yr-humor">' + escapeHtml(telegram.note) + '</p>' : '') +
           '</article>'
         );
