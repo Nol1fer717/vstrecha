@@ -231,6 +231,11 @@ def test_final_results_plan_and_photo_open(page, live_server):
     assert "сообщение подряд у тебя. У меня 21" in results_text
     assert "Первое сообщение года тоже твоё" in results_text
     assert "В среднем 76 сообщений в день" in results_text
+    assert results.locator(".yr-badge--valorant").count() >= 1
+    assert results.locator(".yr-badge--telegram").count() >= 1
+    assert results.locator(".yr-badge--discord").count() >= 1
+    assert results.locator(".yr-agent-icon--top").count() == 6
+    assert results.locator(".yr-agent-icon--table").count() >= 29
     assert "мизулина" not in results_text.lower()
     assert "YUR0KY" not in results_text
 

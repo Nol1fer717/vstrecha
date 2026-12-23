@@ -1772,11 +1772,64 @@
 
     .yr-kicker {
       margin: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
       color: var(--gold);
       font-size: 10px;
       font-weight: 700;
       letter-spacing: 0.22em;
       text-transform: uppercase;
+    }
+
+    .yr-badge {
+      display: inline-grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      flex: 0 0 auto;
+      border-radius: 10px;
+      border: 1px solid rgba(242, 238, 231, 0.14);
+      background: rgba(255, 255, 255, 0.055);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .yr-badge img {
+      width: 16px;
+      height: 16px;
+      display: block;
+      object-fit: contain;
+    }
+
+    .yr-badge--valorant {
+      border-color: rgba(255, 70, 85, 0.42);
+      background: rgba(255, 70, 85, 0.12);
+      box-shadow: 0 0 24px rgba(255, 70, 85, 0.16);
+    }
+
+    .yr-badge--telegram {
+      border-color: rgba(38, 165, 228, 0.42);
+      background: rgba(38, 165, 228, 0.12);
+      box-shadow: 0 0 24px rgba(38, 165, 228, 0.16);
+    }
+
+    .yr-badge--discord {
+      border-color: rgba(88, 101, 242, 0.45);
+      background: rgba(88, 101, 242, 0.14);
+      box-shadow: 0 0 24px rgba(88, 101, 242, 0.18);
+    }
+
+    .yr-badge--lg {
+      width: 46px;
+      height: 46px;
+      border-radius: 16px;
+    }
+
+    .yr-badge--lg img {
+      width: 25px;
+      height: 25px;
     }
 
     .yr-title {
@@ -1999,13 +2052,40 @@
 
     .yr-top-agent {
       display: grid;
-      grid-template-columns: 28px minmax(0, 1fr) auto;
+      grid-template-columns: 28px 28px minmax(0, 1fr) auto;
       align-items: center;
       gap: 10px;
       padding: 12px 14px;
       border: 1px solid rgba(242, 238, 231, 0.08);
       border-radius: 14px;
       background: rgba(255, 255, 255, 0.035);
+    }
+
+    .yr-top-agent__icon-cell {
+      display: grid;
+      place-items: center;
+    }
+
+    .yr-agent-icon {
+      display: inline-block;
+      object-fit: cover;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 50%;
+      border: 1px solid rgba(229, 196, 139, 0.4);
+      box-shadow: 0 0 0 3px rgba(229, 196, 139, 0.07);
+    }
+
+    .yr-agent-icon--top {
+      width: 26px;
+      height: 26px;
+    }
+
+    .yr-agent-icon--table {
+      width: 19px;
+      height: 19px;
+      margin-right: 7px;
+      vertical-align: -4px;
+      border-color: rgba(229, 196, 139, 0.32);
     }
 
     .yr-top-agent:first-child {

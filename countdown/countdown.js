@@ -351,6 +351,25 @@
     }).join("") + '</div>';
   }
 
+  function resultsAgentSlug(name) {
+    return String(name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  }
+
+  function resultsAgentIconHtml(name, modifier) {
+    var slug = resultsAgentSlug(name);
+    if (!slug) return "";
+    return '<img class="yr-agent-icon yr-agent-icon--' + modifier + '" src="assets/agents/' + slug +
+      '.png" alt="" loading="lazy">';
+  }
+
+  function resultsKickerHtml(text, services, large) {
+    var badges = (Array.isArray(services) ? services : []).map(function (service) {
+      return '<span class="yr-badge yr-badge--' + service + (large ? " yr-badge--lg" : "") + '">' +
+        '<img src="assets/icons/' + service + '.svg" alt=""></span>';
+    }).join("");
+    return '<p class="yr-kicker">' + badges + escapeHtml(text || "") + '</p>';
+  }
+
   function buildResultsSlides() {
     if (resultsBuilt) return resultsSlides.length > 0;
     resultsBuilt = true;
@@ -383,7 +402,7 @@
 
     slidesHtml.push(
       '<article class="yr-slide" aria-label="Итоги года">' +
-        '<p class="yr-kicker">' + escapeHtml(chapter.kicker || "Глава 01 · Valorant") + '</p>' +
+        resultsKickerHtml(chapter.kicker || "Глава 01 · Valorant", ["valorant"], true) +
         '<h2 class="yr-title" tabindex="-1">Итоги <em>года</em></h2>' +
         '<p class="yr-label">' + resultsMatchesLabel(total) + ' в одной команде — Юра и Карина</p>' +
         '<p class="yr-sub">' + escapeHtml(year) + ' · данные на ' + escapeHtml(dataDate) + '</p>' +
@@ -401,7 +420,7 @@
 
     slidesHtml.push(
       '<article class="yr-slide" aria-label="Счёт совместных игр">' +
-        '<p class="yr-kicker">Счёт совместных игр</p>' +
+        resultsKickerHtml("Счёт совместных игр", ["valorant"], false) +
         '<div class="yr-big yr-big--score">' + Math.round(winrate) + '%</div>' +
         '<p class="yr-label">побед</p>' +
         '<div class="yr-result">' +
@@ -436,7 +455,7 @@
 
     slidesHtml.push(
       '<article class="yr-slide" aria-label="Матчи по актам">' +
-        '<p class="yr-kicker">По актам ' + escapeHtml(year) + '</p>' +
+        resultsKickerHtml("По актам " + year, ["valorant"], false) +
         '<h3 class="yr-title yr-title--sm">От A1 до A6</h3>' +
         '<div class="yr-acts">' + actsHtml + '</div>' +
         '<p class="yr-sub">матчей вместе в каждом акте</p>' +
@@ -451,6 +470,7 @@
         var matches = Number(row.matches) || 0;
         return '<li class="yr-top-agent">' +
           '<span class="yr-rank">' + (index + 1) + '</span>' +
+          '<span class="yr-top-agent__icon-cell">' + resultsAgentIconHtml(row.name, "top") + '</span>' +
           '<div><span class="yr-top-agent__name">' + escapeHtml(row.name || "") + '</span>' +
           '<span class="yr-top-agent__games">' + resultsMatchesLabel(matches) + '</span></div>' +
           '<div class="yr-top-agent__stats"><strong>' + resultsKdaLabel(row.kda) + ' KDA</strong>' +
@@ -458,7 +478,7 @@
           '</li>';
       }).join("");
       var rows = agents.map(function (row) {
-        return '<tr><td>' + escapeHtml(row.name || "") + '</td>' +
+        return '<tr><td>' + resultsAgentIconHtml(row.name, "table") + escapeHtml(row.name || "") + '</td>' +
           '<td>' + (Number(row.matches) || 0) + '</td>' +
           '<td>' + resultsKdaLabel(row.kda) + '</td>' +
           '<td>' + resultsWinrateLabel(row.winrate) + '</td></tr>';
@@ -466,7 +486,7 @@
 
       slidesHtml.push(
         '<article class="yr-slide" aria-label="Персонажи: ' + escapeHtml(player.name || "") + '">' +
-          '<p class="yr-kicker">' + escapeHtml(player.name || "") + '</p>' +
+          resultsKickerHtml(player.name || "", ["valorant"], false) +
           '<h3 class="yr-title yr-title--sm">Топ персонажей</h3>' +
           '<div class="yr-agents">' +
             '<ol class="yr-top-list">' + top + '</ol>' +
@@ -483,7 +503,7 @@
     if (communication) {
       slidesHtml.push(
         '<article class="yr-slide" aria-label="Глава Общение">' +
-          '<p class="yr-kicker">' + escapeHtml(communication.kicker || "Глава 02 · Общение") + '</p>' +
+          resultsKickerHtml(communication.kicker || "Глава 02 · Общение", ["telegram", "discord"], true) +
           '<h3 class="yr-title">Наше <em>общение</em></h3>' +
           '<p class="yr-label">' + escapeHtml(communication.label || "Telegram и Discord — в цифрах") + '</p>' +
           '<p class="yr-sub">' + escapeHtml(communication.sub || year) + '</p>' +
@@ -494,6 +514,7 @@
       var telegram = communication.telegram;
       if (telegram) {
         var tgKicker = telegram.kicker || "Глава 02 · Общение · Telegram";
+        var tgKickerHtml = resultsKickerHtml(tgKicker, ["telegram"], false);
         var tgTotal = Number(telegram.totalMessages) || 0;
         var tgSenders = Array.isArray(telegram.bySender) ? telegram.bySender : [];
         var tgSenderTotal = tgSenders.reduce(function (acc, item) {
@@ -509,7 +530,7 @@
         }).join("");
         slidesHtml.push(
           '<article class="yr-slide" aria-label="Telegram: сообщения">' +
-            '<p class="yr-kicker">' + escapeHtml(tgKicker) + '</p>' +
+            tgKickerHtml +
             '<div class="yr-big yr-big--long">' + resultsGroupedNumber(tgTotal) + '</div>' +
             '<p class="yr-label">сообщений в Telegram</p>' +
             '<div class="yr-result">' +
@@ -525,7 +546,7 @@
         var firstMessage = telegram.firstMessage || {};
         slidesHtml.push(
           '<article class="yr-slide" aria-label="Telegram: новые разговоры">' +
-            '<p class="yr-kicker">' + escapeHtml(tgKicker) + '</p>' +
+            tgKickerHtml +
             '<h3 class="yr-title yr-title--sm">Кто начинает разговор</h3>' +
             '<p class="yr-sub">новые разговоры после паузы больше 6 часов</p>' +
             resultsCardsHtml(starters.map(function (item) {
@@ -540,7 +561,7 @@
         var replyMean = Array.isArray(telegram.replyMean) ? telegram.replyMean : [];
         slidesHtml.push(
           '<article class="yr-slide" aria-label="Telegram: скорость ответа">' +
-            '<p class="yr-kicker">' + escapeHtml(tgKicker) + '</p>' +
+            tgKickerHtml +
             '<div class="yr-big yr-big--long">' + escapeHtml(telegram.replyTypical || "") + '</div>' +
             '<p class="yr-label">обычно отвечаем друг другу</p>' +
             resultsCardsHtml(replyMean.map(function (item) {
@@ -552,7 +573,7 @@
 
         slidesHtml.push(
           '<article class="yr-slide" aria-label="Telegram: ритм и медиа">' +
-            '<p class="yr-kicker">' + escapeHtml(tgKicker) + '</p>' +
+            tgKickerHtml +
             '<h3 class="yr-title yr-title--sm">Ритм и медиа</h3>' +
             resultsCardsHtml(telegram.cards || []) +
             (telegram.note ? '<p class="yr-humor">' + escapeHtml(telegram.note) + '</p>' : '') +
@@ -563,7 +584,7 @@
         if (fun) {
           slidesHtml.push(
             '<article class="yr-slide" aria-label="' + escapeHtml(fun.title || "Рекорды и привычки") + '">' +
-              '<p class="yr-kicker">' + escapeHtml(fun.kicker || tgKicker) + '</p>' +
+              resultsKickerHtml(fun.kicker || tgKicker, ["telegram"], false) +
               '<h3 class="yr-title yr-title--sm">' + escapeHtml(fun.title || "Рекорды и привычки") + '</h3>' +
               resultsCardsHtml(fun.cards || []) +
               (fun.note ? '<p class="yr-humor">' + escapeHtml(fun.note) + '</p>' : '') +
@@ -576,7 +597,7 @@
       if (discord) {
         slidesHtml.push(
           '<article class="yr-slide" aria-label="Discord">' +
-            '<p class="yr-kicker">' + escapeHtml(discord.kicker || "Глава 02 · Общение · Discord") + '</p>' +
+            resultsKickerHtml(discord.kicker || "Глава 02 · Общение · Discord", ["discord"], true) +
             '<div class="yr-big yr-big--long">' + resultsGroupedNumber(discord.voiceMinutes) + '</div>' +
             '<p class="yr-label">минут в голосовом чате</p>' +
             '<p class="yr-caption">' + escapeHtml(discord.caption || "Время, проведённое вместе в Discord") + '</p>' +
