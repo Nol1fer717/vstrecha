@@ -312,6 +312,37 @@ def test_final_results_plan_and_photo_open(page, live_server):
     assert page.locator("[data-photo-capture]").is_visible()
 
 
+def test_valorant_slides_copy_updates(page, live_server):
+    page.goto(live_server + "/?preview=results-valorant")
+    results = page.locator("[data-results]")
+    results.wait_for(state="visible")
+    slides = results.locator(".yr-slide")
+    assert slides.count() == 7
+
+    cover = slides.nth(0)
+    cover_text = cover.text_content().replace("\u00a0", " ")
+    assert "609 матчей вместе. Даже пинг не разлучит нас 😉" in cover_text
+    assert "данные на" not in cover_text.lower()
+    assert cover.locator(".yr-sub").count() == 0
+
+    totals = slides.nth(1)
+    totals_text = totals.text_content().replace("\u00a0", " ")
+    assert totals.locator(".yr-big").text_content().strip() == "609"
+    assert totals.locator(".yr-label").text_content().strip() == "матчей вместе за 2026 год"
+    assert "матчей в одной команде" not in totals_text.lower()
+    assert "Юра + Карина" not in totals_text
+    assert totals.locator(".yr-sub").count() == 0
+
+    acts = slides.nth(3)
+    acts_text = acts.text_content().replace("\u00a0", " ")
+    assert acts.locator(".yr-kicker").text_content().strip() == "Количество игр вместе по каждому акту"
+    assert "По актам" not in acts_text
+    assert "От A1 до A6" in acts_text
+    assert acts.locator(".yr-act").count() == 6
+    assert "матчей вместе в каждом акте" not in acts_text.lower()
+    assert acts.locator(".yr-sub").count() == 0
+
+
 def test_photo_retake(page, live_server, test_png):
     page.goto(live_server + "/?preview=photo")
     overlay = page.locator("[data-photo-overlay]")

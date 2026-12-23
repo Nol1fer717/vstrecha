@@ -414,7 +414,6 @@
     var winrate = decided > 0 ? (wins / decided) * 100 : 0;
     var scoreTotal = wins + losses + draws || 1;
     var year = data.year || "";
-    var dataDate = data.dataDate || "";
     var players = Array.isArray(chapter.players) ? chapter.players.slice() : [];
     if (!players.length && Array.isArray(chapter.agents)) {
       players = [
@@ -431,7 +430,6 @@
         resultsKickerHtml(chapter.kicker || "Глава 01 · Valorant", ["valorant"], true) +
         '<h2 class="yr-title" tabindex="-1">Итоги <em>года</em></h2>' +
         '<p class="yr-label">' + resultsMatchesLabel(total) + ' вместе. Даже пинг не разлучит нас 😉</p>' +
-        '<p class="yr-sub">' + escapeHtml(year) + ' · данные на ' + escapeHtml(dataDate) + '</p>' +
         '<p class="yr-hint">свайпни влево</p>' +
       '</article>'
     );
@@ -439,8 +437,7 @@
     valorantSlides.push(
       '<article class="yr-slide" aria-label="' + resultsMatchesLabel(total) + ' вместе">' +
         '<div class="yr-big">' + total + '</div>' +
-        '<p class="yr-label">матчей в одной команде за ' + escapeHtml(year) + ' год</p>' +
-        '<p class="yr-sub">Юра + Карина</p>' +
+        '<p class="yr-label">матчей вместе за ' + escapeHtml(year) + ' год</p>' +
       '</article>'
     );
 
@@ -480,11 +477,10 @@
     }).join("");
 
     valorantSlides.push(
-      '<article class="yr-slide" aria-label="Матчи по актам">' +
-        resultsKickerHtml("По актам " + year, ["valorant"], false) +
+      '<article class="yr-slide" aria-label="Количество игр вместе по каждому акту">' +
+        resultsKickerHtml("Количество игр вместе по каждому акту", ["valorant"], false) +
         '<h3 class="yr-title yr-title--sm">От A1 до A6</h3>' +
         '<div class="yr-acts">' + actsHtml + '</div>' +
-        '<p class="yr-sub">матчей вместе в каждом акте</p>' +
       '</article>'
     );
 
