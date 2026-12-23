@@ -2571,6 +2571,14 @@
       min-width: 0;
     }
 
+    .yr-picker-choice__num {
+      color: var(--gold);
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
     .yr-picker-choice__title {
       font-family: Georgia, "Times New Roman", serif;
       font-size: clamp(30px, 5vw, 40px);
@@ -2841,7 +2849,6 @@
       <header class="yr-picker__head">
         <p class="yr-kicker">Итоги года</p>
         <h2 class="yr-picker__title" id="results-picker-title" tabindex="-1">Выбери <em>главу</em></h2>
-        <p class="yr-picker__lede">Можно смотреть по отдельности: сначала Valorant, потом общение.</p>
       </header>
       <div class="yr-picker__choices">
         <button class="yr-picker-choice yr-picker-choice--valorant" type="button" data-results-chapter="valorant">
@@ -2849,6 +2856,7 @@
             <span class="yr-badge yr-badge--valorant yr-badge--lg"><img src="assets/icons/valorant.svg" alt=""></span>
           </span>
           <span class="yr-picker-choice__copy">
+            <span class="yr-picker-choice__num">Глава 01</span>
             <span class="yr-picker-choice__title">Valorant</span>
           </span>
         </button>
@@ -2858,6 +2866,7 @@
             <span class="yr-badge yr-badge--discord yr-badge--lg"><img src="assets/icons/discord.svg" alt=""></span>
           </span>
           <span class="yr-picker-choice__copy">
+            <span class="yr-picker-choice__num">Глава 02</span>
             <span class="yr-picker-choice__title">Общение</span>
           </span>
         </button>

@@ -219,7 +219,12 @@ def test_final_results_plan_and_photo_open(page, live_server):
     assert picker.locator('[data-results-chapter="communication"]').is_visible()
     assert picker.locator(".yr-picker-choice__desc").count() == 0
     assert picker.locator(".yr-picker-choice__meta").count() == 0
-    assert picker.locator(".yr-picker-choice__num").count() == 0
+    assert picker.locator(".yr-picker-choice__num").count() == 2
+    picker_text = picker.text_content()
+    assert "Глава 01" in picker_text
+    assert "Глава 02" in picker_text
+    assert "Выбери главу" in picker_text
+    assert "Можно смотреть по отдельности" not in picker_text
     assert picker.locator("[data-results-picker-plan]").is_hidden()
 
     picker.locator('[data-results-chapter="valorant"]').click()
