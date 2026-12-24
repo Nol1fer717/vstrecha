@@ -459,7 +459,7 @@ def test_final_results_plan_and_photo_open(page, live_server):
     picker.locator("[data-results-picker-plan]").click()
     plan = page.locator("[data-plan]")
     plan.wait_for(state="visible")
-    assert "А дальше:" in plan.locator(".plan__title").inner_text()
+    assert "Москва, у нас есть план" in plan.locator(".plan__title").inner_text()
     assert page.url.endswith("#plan")
 
     plan.locator("[data-plan-back]").click()
@@ -521,12 +521,12 @@ def test_valorant_winrate_slide(page, live_server):
     card_style = card.evaluate(
         "node => { const s = getComputedStyle(node); return { radius: s.borderTopLeftRadius, border: parseFloat(s.borderTopWidth) }; }"
     )
-    assert card_style["radius"] == "28px"
+    assert card_style["radius"] == "18px"
     assert card_style["border"] >= 1
 
     score = slide.locator(".yr-winrate__score")
     assert score.text_content().strip() == "56%"
-    assert score.evaluate("node => getComputedStyle(node).color") == "rgb(132, 192, 158)"
+    assert score.evaluate("node => getComputedStyle(node).color") == "rgb(56, 108, 80)"
 
     bar = slide.locator(".yr-scorebar")
     assert bar.locator("span").count() == 3
@@ -538,7 +538,7 @@ def test_valorant_winrate_slide(page, live_server):
     assert boxes[0]["left"] < boxes[1]["left"] < boxes[2]["left"]
     assert boxes[0]["right"] <= boxes[1]["right"] <= boxes[2]["right"]
     assert boxes[0]["width"] > boxes[2]["width"] > boxes[1]["width"] > 0
-    assert bar.locator(".yr-scorebar__d").evaluate("node => getComputedStyle(node).backgroundColor") == "rgb(242, 238, 231)"
+    assert bar.locator(".yr-scorebar__d").evaluate("node => getComputedStyle(node).backgroundColor") == "rgb(241, 215, 136)"
 
     pills = slide.locator(".yr-scorepill")
     assert pills.count() == 3
@@ -547,9 +547,9 @@ def test_valorant_winrate_slide(page, live_server):
         "14 ничьих",
         "262 поражений",
     ]
-    assert pills.nth(0).locator("strong").evaluate("node => getComputedStyle(node).color") == "rgb(132, 192, 158)"
-    assert pills.nth(1).locator("strong").evaluate("node => getComputedStyle(node).color") == "rgb(242, 238, 231)"
-    assert pills.nth(2).locator("strong").evaluate("node => getComputedStyle(node).color") == "rgb(201, 135, 132)"
+    assert pills.nth(0).locator("strong").evaluate("node => getComputedStyle(node).color") == "rgb(56, 108, 80)"
+    assert pills.nth(1).locator("strong").evaluate("node => getComputedStyle(node).color") == "rgb(53, 42, 58)"
+    assert pills.nth(2).locator("strong").evaluate("node => getComputedStyle(node).color") == "rgb(152, 76, 92)"
 
 
 def test_results_summary_unlock_and_navigation(page, live_server):
@@ -1387,3 +1387,130 @@ def test_mobile_layout(page, live_server, width, height):
 
     overlay.locator("button[data-overlay-close]").click()
     overlay.wait_for(state="hidden")
+
+
+def test_plan_available_before_meeting_and_favorites_persist(page, live_server):
+    route_time(page, "2026-12-24T12:00:00+03:00")
+    page.goto(live_server + "/")
+    page.wait_for_selector('html[data-time-source="server"]')
+
+    page.locator("[data-plan-open-home]").first.click()
+    plan = page.locator("[data-plan]")
+    plan.wait_for(state="visible")
+    assert page.locator("[data-countdown]").is_hidden()
+    assert page.url.endswith("#plan")
+
+    page.locator('[data-plan-favorite="dacquoise"]').click()
+    page.locator('[data-plan-favorite="meerkats"]').click()
+    assert page.locator('[data-plan-favorite="dacquoise"]').get_attribute("aria-pressed") == "true"
+    assert page.locator("[data-plan-saved-count]").inner_text() == "2"
+
+    page.reload()
+    plan = page.locator("[data-plan]")
+    plan.wait_for(state="visible")
+    assert page.locator('[data-plan-favorite="dacquoise"]').get_attribute("aria-pressed") == "true"
+    assert page.locator('[data-plan-favorite="meerkats"]').get_attribute("aria-pressed") == "true"
+
+    page.locator('[data-plan-filter="favorites"]').click()
+    assert page.locator("[data-plan-item]:visible").count() == 2
+    page.locator("[data-plan-shuffle]").click()
+    assert page.locator("[data-plan-random-food]").inner_text() == "Даккуазы"
+    assert page.locator("[data-plan-random-fun]").inner_text() == "Сурикаты, антикафе"
+
+    page.locator("[data-plan-back]").click()
+    page.locator("[data-countdown]").wait_for(state="visible")
+    assert page.locator("[data-plan]").is_hidden()
+    assert page.url == live_server + "/"
+
+
+@pytest.mark.parametrize("width,height", [(390, 844), (412, 915), (414, 896)])
+def test_plan_mobile_layout_and_empty_favorites(page, live_server, width, height):
+    page.set_viewport_size({"width": width, "height": height})
+    page.goto(live_server + "/#plan")
+    plan = page.locator("[data-plan]")
+    plan.wait_for(state="visible")
+
+    page.locator('[data-plan-filter="favorites"]').click()
+    assert page.locator("[data-plan-empty]").is_visible()
+    assert page.locator(".plan__grid").is_hidden()
+    metrics = page.evaluate(
+        "({scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth})"
+    )
+    assert metrics["scrollWidth"] <= metrics["innerWidth"] + 1
+
+
+@pytest.mark.parametrize("width,height", [(412, 915), (414, 896)])
+def test_summary_mobile_layout_on_target_devices(page, live_server, width, height):
+    page.set_viewport_size({"width": width, "height": height})
+    page.goto(live_server + "/?preview=results-summary")
+    summary = page.locator("[data-results-summary]")
+    summary.wait_for(state="visible")
+    preview = summary.locator("[data-summary-preview]")
+    preview.wait_for(state="visible")
+
+    metrics = page.evaluate(
+        "({scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth})"
+    )
+    assert metrics["scrollWidth"] <= metrics["innerWidth"] + 1
+    box = preview.bounding_box()
+    assert box is not None
+    assert box["x"] >= 0 and box["x"] + box["width"] <= width + 1
+    assert box["y"] >= 0 and box["y"] + box["height"] <= height + 1
+    actions = summary.locator(".yr-summary__actions").bounding_box()
+    assert actions is not None
+    assert actions["y"] + actions["height"] <= height + 1
+    assert summary.locator("[data-summary-share]").is_visible()
+    assert summary.locator("[data-summary-download]").is_visible()
+
+
+@pytest.mark.parametrize("width,height", [(412, 915), (414, 896)])
+def test_final_and_photo_mobile_layout_on_target_devices(page, live_server, width, height):
+    page.set_viewport_size({"width": width, "height": height})
+    page.goto(live_server + "/?preview=final")
+    page.locator("[data-arrived]").wait_for(state="visible")
+    metrics = page.evaluate(
+        "({scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth})"
+    )
+    assert metrics["scrollWidth"] <= metrics["innerWidth"] + 1
+
+    page.locator("[data-photo-open]").click()
+    overlay = page.locator("[data-photo-overlay]")
+    overlay.wait_for(state="visible")
+    page.wait_for_timeout(350)
+    sheet = overlay.locator(".sheet").bounding_box()
+    assert sheet is not None and sheet["width"] <= width + 1
+    polaroid = overlay.locator(".polaroid").bounding_box()
+    assert polaroid is not None
+    assert polaroid["x"] >= 0 and polaroid["x"] + polaroid["width"] <= width + 1
+    capture = overlay.locator("[data-photo-capture]")
+    assert capture.is_visible()
+    assert capture.bounding_box()["height"] >= 44
+
+
+@pytest.mark.parametrize("width,height", [(412, 915), (414, 896)])
+def test_calendar_quiz_mobile_layout_on_target_devices(page, live_server, width, height):
+    page.set_viewport_size({"width": width, "height": height})
+    page.goto(live_server + "/?preview=calendar&calendar=all")
+    overlay = page.locator("[data-calendar-overlay]")
+    overlay.wait_for(state="visible")
+    card = overlay.locator('[data-calendar-card][data-date="2026-12-25"]')
+    card.click()
+    page.wait_for_timeout(650)
+
+    card_box = card.bounding_box()
+    back_box = card.locator(".calendar-card__back").bounding_box()
+    assert card_box is not None and back_box is not None
+    assert abs(card_box["x"] - back_box["x"]) <= 1
+    assert abs(card_box["y"] - back_box["y"]) <= 1
+    assert abs(card_box["width"] - back_box["width"]) <= 1
+    assert abs(card_box["height"] - back_box["height"]) <= 1
+
+    options = card.locator("[data-calendar-option]")
+    assert options.count() == 3
+    for option in options.all():
+        assert option.is_visible()
+        box = option.bounding_box()
+        assert box["x"] >= back_box["x"] - 1
+        assert box["x"] + box["width"] <= back_box["x"] + back_box["width"] + 1
+        assert box["y"] >= back_box["y"] - 1
+        assert box["y"] + box["height"] <= back_box["y"] + back_box["height"] + 1

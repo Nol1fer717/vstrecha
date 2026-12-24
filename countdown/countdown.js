@@ -303,6 +303,9 @@
     }
     planReturnToResults = !!fromResults;
     document.body.classList.add("is-plan");
+    document.querySelectorAll("[data-countdown]").forEach(function (node) {
+      node.setAttribute("hidden", "");
+    });
     document.querySelectorAll("[data-arrived]").forEach(function (node) {
       node.setAttribute("hidden", "");
     });
@@ -327,11 +330,17 @@
     document.querySelectorAll("[data-plan]").forEach(function (node) {
       node.setAttribute("hidden", "");
     });
-    document.querySelectorAll("[data-arrived]").forEach(function (node) {
-      node.removeAttribute("hidden");
-    });
-    setText("[data-sr-status]", config.arrivedText || "Встретились.");
-    var heading = document.querySelector("[data-arrived] .final__title");
+    if (arrived) {
+      document.querySelectorAll("[data-arrived]").forEach(function (node) {
+        node.removeAttribute("hidden");
+      });
+    } else {
+      document.querySelectorAll("[data-countdown]").forEach(function (node) {
+        node.removeAttribute("hidden");
+      });
+    }
+    setText("[data-sr-status]", arrived ? (config.arrivedText || "Встретились.") : "План на Москву закрыт.");
+    var heading = document.querySelector(arrived ? "[data-arrived] .final__title" : "[data-countdown] .live-title");
     if (heading) {
       heading.setAttribute("tabindex", "-1");
       try {
@@ -970,7 +979,7 @@
       var previousBaseline = ctx.textBaseline;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillStyle = "#f2eee7";
+      ctx.fillStyle = "#352a3a";
       ctx.font = summaryFont("700", Math.round(size * 0.4), '"Segoe UI", system-ui, sans-serif');
       ctx.fillText(fallback || "", x + size / 2, y + size / 2);
       ctx.textAlign = previousAlign;
@@ -978,26 +987,12 @@
     }
   }
 
-  function summaryDrawPanel(ctx, x, y, w, h, tintTop, tintBottom) {
+  function summaryDrawPanel(ctx, x, y, w, h, tintTop) {
     ctx.save();
-    summaryRoundRect(ctx, x, y, w, h, 44);
-    ctx.clip();
-    ctx.fillStyle = "rgba(255, 255, 255, 0.035)";
-    ctx.fillRect(x, y, w, h);
-    var top = ctx.createRadialGradient(x + w * 0.88, y + 40, 0, x + w * 0.88, y + 40, w * 0.75);
-    top.addColorStop(0, tintTop);
-    top.addColorStop(1, "rgba(0, 0, 0, 0)");
-    ctx.fillStyle = top;
-    ctx.fillRect(x, y, w, h);
-    var bottom = ctx.createRadialGradient(x + 40, y + h * 0.9, 0, x + 40, y + h * 0.9, w * 0.65);
-    bottom.addColorStop(0, tintBottom);
-    bottom.addColorStop(1, "rgba(0, 0, 0, 0)");
-    ctx.fillStyle = bottom;
-    ctx.fillRect(x, y, w, h);
-    ctx.restore();
-    ctx.save();
-    summaryRoundRect(ctx, x, y, w, h, 44);
-    ctx.strokeStyle = "rgba(242, 238, 231, 0.12)";
+    summaryRoundRect(ctx, x, y, w, h, 36);
+    ctx.fillStyle = tintTop;
+    ctx.fill();
+    ctx.strokeStyle = "#aa96b3";
     ctx.lineWidth = 2;
     ctx.stroke();
     ctx.restore();
@@ -1021,7 +1016,7 @@
     ctx.fillStyle = color;
     ctx.fillText(number, start, y + h / 2 + 1);
     ctx.font = summaryFont("400", 21, '"Segoe UI", system-ui, sans-serif');
-    ctx.fillStyle = "rgba(242, 238, 231, 0.78)";
+    ctx.fillStyle = "#746579";
     ctx.fillText(" " + word, start + numberWidth, y + h / 2 + 1);
     ctx.textBaseline = "alphabetic";
   }
@@ -1033,39 +1028,29 @@
     var ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Canvas 2D unavailable");
     var data = summaryData();
-    var serif = 'Georgia, "Times New Roman", serif';
-    var sans = '"Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif';
+    var serif = '"Unbounded", sans-serif';
+    var sans = '"Onest", sans-serif';
 
-    var bg = ctx.createLinearGradient(0, 0, 0, 1920);
-    bg.addColorStop(0, "#0a0e17");
-    bg.addColorStop(0.55, "#080b12");
-    bg.addColorStop(1, "#070910");
-    ctx.fillStyle = bg;
+    ctx.fillStyle = "#eee6f2";
     ctx.fillRect(0, 0, 1080, 1920);
-
-    function glow(cx, cy, radius, color) {
-      var gradient = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
-      gradient.addColorStop(0, color);
-      gradient.addColorStop(1, "rgba(0, 0, 0, 0)");
-      ctx.fillStyle = gradient;
-      ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
-    }
-    glow(540, 90, 650, "rgba(82, 101, 148, 0.28)");
-    glow(980, 560, 460, "rgba(255, 70, 85, 0.08)");
-    glow(110, 1450, 500, "rgba(132, 192, 158, 0.09)");
-    glow(930, 1700, 500, "rgba(88, 101, 242, 0.08)");
-
-    summaryRoundRect(ctx, 40, 40, 1000, 1840, 56);
-    ctx.strokeStyle = "rgba(242, 238, 231, 0.16)";
-    ctx.lineWidth = 2;
-    ctx.stroke();
+    summaryRoundRect(ctx, 40, 40, 1000, 1840, 48);
+    ctx.fillStyle = "#fffaf7";
+    ctx.fill();
+    ctx.fillStyle = "#f9dfe7";
+    ctx.beginPath();
+    ctx.arc(950, 120, 150, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#d8e8aa";
+    ctx.beginPath();
+    ctx.arc(92, 1780, 150, 0, Math.PI * 2);
+    ctx.fill();
 
     ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
-    ctx.fillStyle = "#f2eee7";
+    ctx.fillStyle = "#352a3a";
     ctx.font = summaryFont("400", 86, serif);
     ctx.fillText("Наши итоги", 540, 205);
-    ctx.fillStyle = "#e5c48b";
+    ctx.fillStyle = "#705384";
     ctx.font = summaryFont("400", 116, serif, true);
     ctx.fillText("2026", 540, 330);
 
@@ -1077,36 +1062,36 @@
     var vy = 400;
     var vw = 888;
     var vh = 540;
-    summaryDrawPanel(ctx, vx, vy, vw, vh, "rgba(255, 70, 85, 0.10)", "rgba(255, 255, 255, 0)");
+    summaryDrawPanel(ctx, vx, vy, vw, vh, "#f9dfe7");
     summaryDrawBadge(ctx, images.valorant, left, vy + 44, 68,
       "rgba(255, 70, 85, 0.12)", "rgba(255, 70, 85, 0.42)", "V");
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillStyle = "#e5c48b";
+    ctx.fillStyle = "#705384";
     ctx.font = summaryFont("700", 23, sans);
     summaryTrackedText(ctx, "VALORANT", left + 92, vy + 44 + 34, 3.5, "left");
 
     ctx.textBaseline = "alphabetic";
     ctx.textAlign = "left";
-    ctx.fillStyle = "#e5c48b";
-    ctx.font = summaryFont("400", 150, serif);
-    ctx.fillText(data.totalMatches, left, vy + 222);
+    ctx.fillStyle = "#705384";
+    ctx.font = summaryFont("400", 128, serif);
+    ctx.fillText(data.totalMatches, left, vy + 235);
 
-    var vRight = left + 360;
-    ctx.fillStyle = "#f2eee7";
+    var vRight = left + 390;
+    ctx.fillStyle = "#352a3a";
     ctx.font = summaryFont("400", 36, serif, true);
     ctx.fillText("матчей вместе", vRight, vy + 164);
 
-    ctx.fillStyle = "#8e98aa";
+    ctx.fillStyle = "#746579";
     ctx.font = summaryFont("700", 20, sans);
     summaryTrackedText(ctx, "ВИНРЕЙТ", vRight, vy + 204, 2.2, "left");
 
-    ctx.fillStyle = "#84c09e";
+    ctx.fillStyle = "#386c50";
     ctx.font = summaryFont("400", 54, serif);
     var winrateText = data.winrate + "%";
     ctx.fillText(winrateText, vRight, vy + 262);
     var winrateWidth = ctx.measureText(winrateText).width;
-    ctx.fillStyle = "#f2eee7";
+    ctx.fillStyle = "#352a3a";
     ctx.font = summaryFont("400", 27, serif, true);
     ctx.fillText("побед", vRight + winrateWidth + 12, vy + 260);
 
@@ -1115,81 +1100,81 @@
     var pillGap = 14;
     var pillWidth = (vw - 96 - pillGap * 2) / 3;
     summaryDrawPill(ctx, left, pillTop, pillWidth, pillHeight, data.wins, "побед",
-      "#84c09e", "rgba(132, 192, 158, 0.10)", "rgba(132, 192, 158, 0.28)");
+      "#386c50", "rgba(132, 192, 158, 0.10)", "rgba(132, 192, 158, 0.28)");
     summaryDrawPill(ctx, left + pillWidth + pillGap, pillTop, pillWidth, pillHeight, data.draws, "ничьих",
-      "#f2eee7", "rgba(242, 238, 231, 0.07)", "rgba(242, 238, 231, 0.18)");
+      "#352a3a", "rgba(242, 238, 231, 0.07)", "rgba(242, 238, 231, 0.18)");
     summaryDrawPill(ctx, left + (pillWidth + pillGap) * 2, pillTop, pillWidth, pillHeight, data.losses, "поражений",
-      "#c98784", "rgba(201, 135, 132, 0.10)", "rgba(201, 135, 132, 0.28)");
+      "#984c5c", "rgba(201, 135, 132, 0.10)", "rgba(201, 135, 132, 0.28)");
 
     ctx.textAlign = "left";
-    ctx.fillStyle = "#8e98aa";
+    ctx.fillStyle = "#746579";
     ctx.font = summaryFont("400", 25, sans);
     var agentsLabel = "Любимые персонажи: ";
     ctx.fillText(agentsLabel, left, vy + 465);
     var agentsLabelWidth = ctx.measureText(agentsLabel).width;
-    ctx.fillStyle = "#f2eee7";
+    ctx.fillStyle = "#352a3a";
     ctx.font = summaryFont("600", 25, sans);
     ctx.fillText(data.favoriteAgents, left + agentsLabelWidth, vy + 465);
 
     // Communication
     var cy = 985;
     var ch = 540;
-    summaryDrawPanel(ctx, vx, cy, vw, ch, "rgba(88, 101, 242, 0.12)", "rgba(38, 165, 228, 0.06)");
+    summaryDrawPanel(ctx, vx, cy, vw, ch, "#e8dcf1");
     summaryDrawBadge(ctx, images.telegram, left, cy + 44, 64,
       "rgba(38, 165, 228, 0.12)", "rgba(38, 165, 228, 0.42)", "T");
     summaryDrawBadge(ctx, images.discord, left + 78, cy + 44, 64,
       "rgba(88, 101, 242, 0.14)", "rgba(88, 101, 242, 0.45)", "D");
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillStyle = "#e5c48b";
+    ctx.fillStyle = "#705384";
     ctx.font = summaryFont("700", 23, sans);
     summaryTrackedText(ctx, "ОБЩЕНИЕ", left + 170, cy + 44 + 32, 3.5, "left");
 
     ctx.textBaseline = "alphabetic";
-    ctx.fillStyle = "#e5c48b";
-    ctx.font = summaryFont("400", 132, serif);
-    ctx.fillText(data.totalMessages, left, cy + 222);
+    ctx.fillStyle = "#705384";
+    ctx.font = summaryFont("400", 108, serif);
+    ctx.fillText(data.totalMessages, left, cy + 235);
 
-    var cRight = left + 460;
-    ctx.fillStyle = "#f2eee7";
-    ctx.font = summaryFont("400", 36, serif, true);
+    var cRight = left + 500;
+    ctx.fillStyle = "#352a3a";
+    ctx.font = summaryFont("400", 28, serif, true);
     ctx.fillText("сообщения", cRight, cy + 176);
     ctx.fillText("в Telegram", cRight, cy + 222);
 
-    ctx.strokeStyle = "rgba(229, 196, 139, 0.16)";
+    ctx.strokeStyle = "#aa96b3";
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(544, cy + 295);
     ctx.lineTo(544, cy + 462);
     ctx.stroke();
 
-    ctx.fillStyle = "#e5c48b";
+    ctx.fillStyle = "#705384";
     ctx.font = summaryFont("400", 64, serif);
     ctx.fillText(data.voiceMinutes, left, cy + 372);
-    ctx.fillStyle = "#8e98aa";
+    ctx.fillStyle = "#746579";
     ctx.font = summaryFont("400", 25, sans);
     ctx.fillText("минут в голосе", left, cy + 414);
-    ctx.fillStyle = "#f2eee7";
+    ctx.fillStyle = "#352a3a";
     ctx.font = summaryFont("400", 28, serif, true);
     ctx.fillText("≈ " + data.voiceDays + " суток", left, cy + 455);
 
     var mRight = 588;
-    ctx.fillStyle = "#e5c48b";
+    ctx.fillStyle = "#705384";
     ctx.font = summaryFont("400", 64, serif);
     ctx.fillText(data.serverDays, mRight, cy + 372);
-    ctx.fillStyle = "#8e98aa";
+    ctx.fillStyle = "#746579";
     ctx.font = summaryFont("400", 24, sans);
     ctx.fillText("дней на любимом сервере", mRight, cy + 414);
 
     // Footer phrase
-    ctx.strokeStyle = "rgba(229, 196, 139, 0.45)";
+    ctx.strokeStyle = "#aa96b3";
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(492, 1585);
     ctx.lineTo(588, 1585);
     ctx.stroke();
     ctx.textAlign = "center";
-    ctx.fillStyle = "#f2eee7";
+    ctx.fillStyle = "#352a3a";
     ctx.font = summaryFont("400", 44, serif, true);
     ctx.fillText(data.moodFirst, 540, 1665);
     ctx.fillText(data.moodSecond, 540, 1731);
@@ -2066,8 +2051,8 @@
       if (activeOverlay.matches("[data-gallery-overlay]")) return "gallery";
       if (activeOverlay.matches("[data-calendar-overlay]")) return "calendar";
     }
+    if (document.body.classList.contains("is-plan")) return "plan";
     if (arrived) {
-      if (document.body.classList.contains("is-plan")) return "plan";
       if (resultsSummaryOpen) return "results/summary";
       if (resultsOpen) return resultsChapter ? "results/" + resultsChapter : "results";
       return "final";
@@ -2113,7 +2098,8 @@
       if (!arrived) return "";
       return resultsSummaryUnlocked() ? "results/summary" : "results";
     }
-    if (route === "plan" || route === "results" || route === "photo" || route === "gallery" ||
+    if (route === "plan") return "plan";
+    if (route === "results" || route === "photo" || route === "gallery" ||
         route === "results/valorant" || route === "results/communication") {
       return arrived ? route : "";
     }
@@ -2125,22 +2111,22 @@
 
   function applyTargetRoute(target) {
     if (target === "calendar") {
-      if (arrived && document.body.classList.contains("is-plan")) hidePlan();
+      if (document.body.classList.contains("is-plan")) hidePlan();
       if (resultsOpen) hideResults(false);
       var calendarOverlay = document.querySelector("[data-calendar-overlay]");
       if (calendarOverlay && calendarOverlay.hidden) openCalendar();
-      return;
-    }
-    if (!arrived) {
-      getVisibleOverlays().forEach(function (el) {
-        hideOverlay(el);
-      });
       return;
     }
     if (target === "plan") {
       if (activeOverlay) hideOverlay(activeOverlay);
       if (resultsOpen) hideResults(false);
       if (!document.body.classList.contains("is-plan")) showPlan();
+      return;
+    }
+    if (!arrived) {
+      getVisibleOverlays().forEach(function (el) {
+        hideOverlay(el);
+      });
       return;
     }
     if (target === "results") {
@@ -3064,7 +3050,7 @@
     pruneCalendarAnswers();
     renderCalendarBanner();
     if (!calendarItems.length) {
-      document.querySelectorAll("[data-calendar-open]").forEach(function (node) {
+      document.querySelectorAll("[data-calendar-open], [data-today-open]").forEach(function (node) {
         node.hidden = true;
       });
     }
@@ -3219,11 +3205,26 @@
       planBack.addEventListener("click", function () {
         var returnToResults = planReturnToResults;
         closePlanFromBack();
-        setRoute(returnToResults ? "results" : "final", true);
+        setRoute(returnToResults ? "results" : (arrived ? "final" : ""), true);
       });
     }
+    document.querySelectorAll("[data-plan-open-home]").forEach(function (node) {
+      node.addEventListener("click", function () {
+        showPlan();
+        setRoute("plan");
+      });
+    });
+    document.querySelectorAll("[data-home-open]").forEach(function (node) {
+      node.addEventListener("click", function () {
+        if (document.body.classList.contains("is-plan")) {
+          planReturnToResults = false;
+          hidePlan();
+        }
+        setRoute(arrived ? "final" : "", true);
+      });
+    });
 
-    document.querySelectorAll("[data-calendar-open]").forEach(function (node) {
+    document.querySelectorAll("[data-calendar-open], [data-today-open]").forEach(function (node) {
       node.addEventListener("click", function () {
         openCalendar();
         if (activeOverlay && activeOverlay.matches("[data-calendar-overlay]")) {
@@ -3304,7 +3305,7 @@
         if (document.body.classList.contains("is-plan")) {
           var backToResults = planReturnToResults;
           closePlanFromBack();
-          setRoute(backToResults ? "results" : "final", true);
+          setRoute(backToResults ? "results" : (arrived ? "final" : ""), true);
           return;
         }
         if (resultsSummaryOpen) {

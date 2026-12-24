@@ -1,0 +1,262 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-24T23:54:51+03:00",
+  "title": "Design System: vstrecha",
+  "extensions": {
+    "colorMeta": {
+      "ground-lilac": {
+        "role": "neutral",
+        "displayName": "Сиреневый стол",
+        "canonical": "#eee6f2",
+        "tonalRamp": [
+          "#352a3a",
+          "#584462",
+          "#705384",
+          "#967dad",
+          "#b9a2dc",
+          "#d5c5e7",
+          "#eee6f2",
+          "#faf7fc"
+        ]
+      },
+      "ink-plum": {
+        "role": "primary",
+        "displayName": "Чернила сливы",
+        "canonical": "#352a3a",
+        "tonalRamp": [
+          "#171219",
+          "#241c28",
+          "#352a3a",
+          "#514055",
+          "#746579",
+          "#a494aa",
+          "#d7c9dc",
+          "#f4edf5"
+        ]
+      },
+      "active-violet": {
+        "role": "primary",
+        "displayName": "Активная сирень",
+        "canonical": "#705384",
+        "tonalRamp": [
+          "#2c2034",
+          "#493454",
+          "#705384",
+          "#8e70a2",
+          "#b9a2dc",
+          "#d5c5e7",
+          "#e8dcf1",
+          "#f8f3fb"
+        ]
+      },
+      "note-pink": {
+        "role": "secondary",
+        "displayName": "Розовая записка",
+        "canonical": "#efadc2",
+        "tonalRamp": [
+          "#512b39",
+          "#7d4357",
+          "#a96078",
+          "#cb829c",
+          "#efadc2",
+          "#f4c4d3",
+          "#f9dfe7",
+          "#fff5f8"
+        ]
+      },
+      "plan-lime": {
+        "role": "secondary",
+        "displayName": "Лаймовый план",
+        "canonical": "#d8e8aa",
+        "tonalRamp": [
+          "#354020",
+          "#526332",
+          "#718543",
+          "#93a862",
+          "#b6cc83",
+          "#d8e8aa",
+          "#edf4d9",
+          "#fafdef"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Главный экран и названия больших разделов."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Истории, диалоги и карточки второго уровня."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Объяснения и содержательные абзацы."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Кнопки, фильтры и метаданные."
+      }
+    },
+    "shadows": [
+      {
+        "name": "page-spread",
+        "value": "0 22px 60px rgba(0, 0, 0, 0.12)",
+        "purpose": "Основной разворот планера."
+      },
+      {
+        "name": "modal-sheet",
+        "value": "0 26px 80px rgba(0, 0, 0, 0.3)",
+        "purpose": "Модальный лист."
+      },
+      {
+        "name": "photo-paper",
+        "value": "0 20px 46px rgba(0, 0, 0, 0.15)",
+        "purpose": "Полароидный кадр."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-page",
+        "value": "cubic-bezier(.2,.8,.2,1)",
+        "purpose": "Появление страниц и раскрытие записок."
+      },
+      {
+        "name": "page-enter",
+        "value": "360ms",
+        "purpose": "Короткий переход между разделами."
+      },
+      {
+        "name": "calendar-flip",
+        "value": "520ms",
+        "purpose": "Переворот окошка календаря."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact-desktop",
+        "value": "1050px"
+      },
+      {
+        "name": "stacked-notes",
+        "value": "800px"
+      },
+      {
+        "name": "phone",
+        "value": "620px"
+      },
+      {
+        "name": "small-phone",
+        "value": "360px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Главное действие текущего блока.",
+      "html": "<button class=\"ds-primary\" type=\"button\">Выбрать за нас</button>",
+      "css": ".ds-primary { min-height:48px; padding:12px 20px; border:0; border-radius:14px; background:#352a3a; color:#fffaf7; font:600 12px/1.5 Onest,sans-serif; box-shadow:0 10px 24px rgba(0,0,0,.18); transition:transform .18s,background .18s; } .ds-primary:hover { transform:translateY(-2px); background:#49364f; } .ds-primary:focus-visible { outline:3px solid #705384; outline-offset:4px; } .ds-primary:active { transform:translateY(0); } .ds-primary:disabled { opacity:.45; box-shadow:none; }"
+    },
+    {
+      "name": "Plan Button",
+      "kind": "button",
+      "refersTo": "button-plan",
+      "description": "Переход к планам и действия с ними.",
+      "html": "<button class=\"ds-plan\" type=\"button\">Собрать наши планы</button>",
+      "css": ".ds-plan { min-height:48px; padding:12px 20px; border:0; border-radius:14px; background:#d8e8aa; color:#352a3a; font:600 12px/1.5 Onest,sans-serif; transition:transform .18s,background .18s; } .ds-plan:hover { transform:translateY(-2px); background:#ccdf94; } .ds-plan:focus-visible { outline:3px solid #705384; outline-offset:4px; } .ds-plan:active { transform:translateY(0); }"
+    },
+    {
+      "name": "Planner Navigation",
+      "kind": "nav",
+      "refersTo": "plan-filter",
+      "description": "Две главные вкладки сайта.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Разделы\"><button class=\"ds-current\" type=\"button\">Сейчас</button><button class=\"ds-plans\" type=\"button\">Наши планы</button></nav>",
+      "css": ".ds-nav { display:flex; gap:6px; padding:5px; border:1px solid #d7c9dc; border-radius:18px; background:#fffaf7; } .ds-nav button { min-height:38px; padding:8px 17px; border:0; border-radius:12px; background:transparent; color:#352a3a; font:600 12px/1.5 Onest,sans-serif; } .ds-nav .ds-current { background:#e8dcf1; } .ds-nav .ds-plans { background:#d8e8aa; } .ds-nav button:focus-visible { outline:3px solid #705384; outline-offset:3px; }"
+    },
+    {
+      "name": "Calendar Banner",
+      "kind": "custom",
+      "refersTo": "calendar-banner",
+      "description": "Вход в ежедневный календарь и прогресс окошек.",
+      "html": "<button class=\"ds-calendar\" type=\"button\"><span class=\"ds-icon\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\"><rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"3\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\"/><path d=\"M8 3v4m8-4v4M3 10h18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\"/></svg></span><span><small>Календарь ожидания</small><strong>8 дней до встречи</strong></span><span aria-hidden=\"true\">→</span></button>",
+      "css": ".ds-calendar { width:100%; min-height:74px; display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:12px; padding:12px 14px; border:1px solid #aa96b3; border-radius:16px; background:#e8dcf1; color:#352a3a; text-align:left; transition:transform .18s,background .18s; } .ds-calendar:hover { transform:translateY(-2px); background:#dfcfee; } .ds-calendar:focus-visible { outline:3px solid #705384; outline-offset:4px; } .ds-icon { width:40px; height:40px; display:grid; place-items:center; border-radius:12px; background:#fffaf7; } .ds-calendar small,.ds-calendar strong { display:block; font-family:Onest,sans-serif; } .ds-calendar small { color:#705384; font-size:11px; } .ds-calendar strong { margin-top:3px; font-size:14px; }"
+    },
+    {
+      "name": "Today Note",
+      "kind": "card",
+      "refersTo": "today-card",
+      "description": "Сегодняшняя записка из календаря.",
+      "html": "<button class=\"ds-today\" type=\"button\"><small>24 декабря · сегодня</small><strong>Сегодня можно немного помечтать о Москве</strong><span>Открыть окошко →</span></button>",
+      "css": ".ds-today { display:grid; gap:16px; padding:24px 22px; border:1px solid #bd8197; border-radius:16px; background:#efadc2; color:#352a3a; text-align:left; transform:rotate(1deg); transition:transform .22s; } .ds-today:hover { transform:rotate(0) translateY(-3px); } .ds-today:focus-visible { outline:3px solid #705384; outline-offset:4px; } .ds-today small { font:600 11px/1.5 Onest,sans-serif; } .ds-today strong { font:500 20px/1.35 Unbounded,sans-serif; letter-spacing:-.03em; } .ds-today span { font:600 12px/1.5 Onest,sans-serif; }"
+    },
+    {
+      "name": "Plan Filter",
+      "kind": "chip",
+      "refersTo": "plan-filter",
+      "description": "Фильтр списка мест и избранного.",
+      "html": "<div class=\"ds-filters\" role=\"group\" aria-label=\"Фильтр планов\"><button class=\"ds-active\" type=\"button\" aria-pressed=\"true\">Все</button><button type=\"button\" aria-pressed=\"false\">Еда</button><button type=\"button\" aria-pressed=\"false\">Наш выбор</button></div>",
+      "css": ".ds-filters { display:flex; flex-wrap:wrap; gap:7px; } .ds-filters button { min-height:38px; padding:8px 14px; border:1px solid #d7c9dc; border-radius:999px; background:#fffaf7; color:#746579; font:600 12px/1.5 Onest,sans-serif; } .ds-filters button:hover,.ds-filters .ds-active { border-color:#705384; background:#e8dcf1; color:#352a3a; } .ds-filters button:focus-visible { outline:3px solid #705384; outline-offset:3px; }"
+    },
+    {
+      "name": "Favorite Plan Row",
+      "kind": "custom",
+      "refersTo": "plan-filter",
+      "description": "Место из списка с сохраняемой отметкой.",
+      "html": "<button class=\"ds-favorite\" type=\"button\" aria-pressed=\"true\"><span><strong>Сурикаты, антикафе</strong><small>м. Войковская · Ленинградское шоссе, 9к1</small></span><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\"><path d=\"m12 3 2.7 5.6 6.1.8-4.4 4.3 1.1 6.1-5.5-2.9-5.5 2.9 1.1-6.1-4.4-4.3 6.1-.8L12 3Z\" fill=\"#f1d788\" stroke=\"#352a3a\" stroke-width=\"1.7\"/></svg></button>",
+      "css": ".ds-favorite { width:100%; min-height:66px; display:flex; align-items:center; justify-content:space-between; gap:18px; padding:14px 12px; border:0; border-radius:12px; background:#edf4d9; color:#352a3a; text-align:left; } .ds-favorite:hover { background:#e4efc4; } .ds-favorite:focus-visible { outline:3px solid #705384; outline-offset:3px; } .ds-favorite strong,.ds-favorite small { display:block; font-family:Onest,sans-serif; } .ds-favorite strong { font-size:14px; } .ds-favorite small { margin-top:4px; color:#746579; font-size:11px; }"
+    },
+    {
+      "name": "Random Choice",
+      "kind": "custom",
+      "refersTo": "button-primary",
+      "description": "Пара идей: еда и занятие из отмеченного или всего списка.",
+      "html": "<section class=\"ds-choice\"><div><small>поесть</small><strong>Даккуазы</strong></div><div><small>занятие</small><strong>Фотобудка</strong></div><button type=\"button\">Выбрать за нас</button></section>",
+      "css": ".ds-choice { display:grid; grid-template-columns:1fr 1fr auto; align-items:center; gap:24px; padding:24px; border-radius:18px; background:#e8dcf1; color:#352a3a; } .ds-choice small,.ds-choice strong { display:block; font-family:Onest,sans-serif; } .ds-choice small { color:#746579; font-size:11px; } .ds-choice strong { margin-top:4px; font-size:14px; } .ds-choice button { min-height:48px; padding:12px 20px; border:0; border-radius:14px; background:#352a3a; color:#fffaf7; font:600 12px/1.5 Onest,sans-serif; } .ds-choice button:hover { background:#49364f; } .ds-choice button:focus-visible { outline:3px solid #705384; outline-offset:4px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Наш карманный планер",
+    "overview": "Светлый личный планер соединяет точный отсчёт, ежедневные записки и реальные совместные планы. Pikmi-характер проявляется в сиреневых вкладках, розовых заметках, лаймовых пометках и настоящих стикерах из переписки; романтика остаётся в совместных ритуалах и заботливых формулировках.\n\nИнтерфейс не использует ночное небо, стеклянные панели, золотую антикву или универсальные романтические сердечки как основной язык. Плотность меняется по задаче: просторный разворот на главной, компактные строки в планах, крупные числа в историях.",
+    "keyCharacteristics": [
+      "Матовые цветные поверхности и молочная бумага.",
+      "Широкий геометрический гротеск Unbounded для содержательных заголовков.",
+      "Личные стикеры и локальные шутки вместо декоративных клише.",
+      "Одно понятное действие в каждом функциональном блоке.",
+      "Подписи от 11px, основной текст от 12px, заметные состояния фокуса."
+    ],
+    "rules": [
+      {
+        "name": "The Colored Tabs Rule",
+        "body": "Цвет обозначает функцию целого блока: сиреневый — календарь и история, розовый — сегодня, лаймовый — планы. Не рассыпать акценты по декоративным мелочам.",
+        "section": "colors"
+      },
+      {
+        "name": "The Paper Before Shadow Rule",
+        "body": "Сначала различить поверхности цветом и композицией, затем добавить тень только странице, фотографии или диалогу. Не ставить тень каждой строке.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do использовать реальные стикеры, имена, места и формулировки из истории пары.",
+      "Do оставлять календарь и планы доступными до встречи.",
+      "Do хранить основной текст на `Onest`, а крупную смысловую типографику на `Unbounded`.",
+      "Do проверять 1440×900 и мобильный 390×844 перед выпуском.",
+      "Do сохранять контраст и видимый `focus-visible` на цветных поверхностях."
+    ],
+    "donts": [
+      "Don't возвращать тёмное небо, стекло, золото и крупную антикву как основной мир.",
+      "Don't делать сердечки или розовый цвет единственным носителем личного смысла.",
+      "Don't ставить функциональный текст ниже 11px или скрывать основные действия за декоративной анимацией.",
+      "Don't добавлять цветное свечение, жёсткие offset-тени и вложенные карточки ради глубины.",
+      "Don't обещать синхронизацию избранного между устройствами: выбор хранится локально."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "67ce6be690b2d91c6105157a05838aa5f4d49d8bf4487044c26f31a50a312fd0"
+  }
+}
