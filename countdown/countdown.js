@@ -69,6 +69,7 @@
   var activeHighlightRoot = null;
   var summaryCardCache = null;
   var summaryCardPromise = null;
+  var summaryCardPromiseTheme = null;
   var SUMMARY_FILENAME = "nashi-itogi-2026.png";
   var planReturnToResults = false;
   var resultsScrollRaf = null;
@@ -975,7 +976,7 @@
     ctx.textAlign = previousAlign;
   }
 
-  function summaryDrawBadge(ctx, image, x, y, size, bg, border, fallback) {
+  function summaryDrawBadge(ctx, image, x, y, size, bg, border, fallback, fallbackColor) {
     summaryRoundRect(ctx, x, y, size, size, size * 0.28);
     ctx.fillStyle = bg;
     ctx.fill();
@@ -990,7 +991,7 @@
       var previousBaseline = ctx.textBaseline;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillStyle = "#352a3a";
+      ctx.fillStyle = fallbackColor;
       ctx.font = summaryFont("700", Math.round(size * 0.4), '"Segoe UI", system-ui, sans-serif');
       ctx.fillText(fallback || "", x + size / 2, y + size / 2);
       ctx.textAlign = previousAlign;
@@ -998,18 +999,18 @@
     }
   }
 
-  function summaryDrawPanel(ctx, x, y, w, h, tintTop) {
+  function summaryDrawPanel(ctx, x, y, w, h, tintTop, border) {
     ctx.save();
     summaryRoundRect(ctx, x, y, w, h, 36);
     ctx.fillStyle = tintTop;
     ctx.fill();
-    ctx.strokeStyle = "#aa96b3";
+    ctx.strokeStyle = border;
     ctx.lineWidth = 2;
     ctx.stroke();
     ctx.restore();
   }
 
-  function summaryDrawPill(ctx, x, y, w, h, number, word, color, bg, border) {
+  function summaryDrawPill(ctx, x, y, w, h, number, word, color, bg, border, muted) {
     summaryRoundRect(ctx, x, y, w, h, h / 2);
     ctx.fillStyle = bg;
     ctx.fill();
@@ -1027,9 +1028,64 @@
     ctx.fillStyle = color;
     ctx.fillText(number, start, y + h / 2 + 1);
     ctx.font = summaryFont("400", 21, '"Segoe UI", system-ui, sans-serif');
-    ctx.fillStyle = "#746579";
+    ctx.fillStyle = muted;
     ctx.fillText(" " + word, start + numberWidth, y + h / 2 + 1);
     ctx.textBaseline = "alphabetic";
+  }
+
+  function summaryPalette() {
+    if (document.documentElement.getAttribute("data-theme") === "dark") {
+      return {
+        ground: "#17131d",
+        paper: "#241f2b",
+        ink: "#f2eaf4",
+        muted: "#c0b1c7",
+        accent: "#c2a4d8",
+        line: "#76627f",
+        pinkBlob: "#432c3b",
+        greenBlob: "#343d2b",
+        valorantPanel: "#432c3b",
+        communicationPanel: "#342a41",
+        winPillBg: "#342a41",
+        winPillBorder: "#76627f",
+        drawPillBg: "#2b2433",
+        drawPillBorder: "#51445a",
+        loss: "#e49aaa",
+        lossPillBg: "#452b34",
+        lossPillBorder: "#8d586b",
+        valorantBadgeBg: "#4b3039",
+        valorantBadgeBorder: "#a66a78",
+        telegramBadgeBg: "#263b4a",
+        telegramBadgeBorder: "#4b8ca8",
+        discordBadgeBg: "#32324f",
+        discordBadgeBorder: "#777bc2"
+      };
+    }
+    return {
+      ground: "#eee6f2",
+      paper: "#fffaf7",
+      ink: "#352a3a",
+      muted: "#746579",
+      accent: "#705384",
+      line: "#aa96b3",
+      pinkBlob: "#f9dfe7",
+      greenBlob: "#d8e8aa",
+      valorantPanel: "#f9dfe7",
+      communicationPanel: "#e8dcf1",
+      winPillBg: "rgba(112, 83, 132, 0.10)",
+      winPillBorder: "rgba(112, 83, 132, 0.28)",
+      drawPillBg: "rgba(242, 238, 231, 0.07)",
+      drawPillBorder: "rgba(242, 238, 231, 0.18)",
+      loss: "#984c5c",
+      lossPillBg: "rgba(201, 135, 132, 0.10)",
+      lossPillBorder: "rgba(201, 135, 132, 0.28)",
+      valorantBadgeBg: "rgba(255, 70, 85, 0.12)",
+      valorantBadgeBorder: "rgba(255, 70, 85, 0.42)",
+      telegramBadgeBg: "rgba(38, 165, 228, 0.12)",
+      telegramBadgeBorder: "rgba(38, 165, 228, 0.42)",
+      discordBadgeBg: "rgba(88, 101, 242, 0.14)",
+      discordBadgeBorder: "rgba(88, 101, 242, 0.45)"
+    };
   }
 
   function drawSummaryCard(images) {
@@ -1039,29 +1095,30 @@
     var ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Canvas 2D unavailable");
     var data = summaryData();
+    var colors = summaryPalette();
     var serif = '"Unbounded", sans-serif';
     var sans = '"Onest", sans-serif';
 
-    ctx.fillStyle = "#eee6f2";
+    ctx.fillStyle = colors.ground;
     ctx.fillRect(0, 0, 1080, 1920);
     summaryRoundRect(ctx, 40, 40, 1000, 1840, 48);
-    ctx.fillStyle = "#fffaf7";
+    ctx.fillStyle = colors.paper;
     ctx.fill();
-    ctx.fillStyle = "#f9dfe7";
+    ctx.fillStyle = colors.pinkBlob;
     ctx.beginPath();
     ctx.arc(950, 120, 150, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = "#d8e8aa";
+    ctx.fillStyle = colors.greenBlob;
     ctx.beginPath();
     ctx.arc(92, 1780, 150, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
-    ctx.fillStyle = "#352a3a";
+    ctx.fillStyle = colors.ink;
     ctx.font = summaryFont("400", 72, serif);
     ctx.fillText("Наши итоги", 120, 205);
-    ctx.fillStyle = "#705384";
+    ctx.fillStyle = colors.accent;
     ctx.font = summaryFont("400", 116, serif, true);
     ctx.fillText("2026", 120, 330);
 
@@ -1082,7 +1139,7 @@
         duoX, duoY, duoWidth, duoHeight);
       ctx.restore();
       summaryRoundRect(ctx, duoX, duoY, duoWidth, duoHeight, 32);
-      ctx.strokeStyle = "#aa96b3";
+      ctx.strokeStyle = colors.line;
       ctx.lineWidth = 2;
       ctx.stroke();
     }
@@ -1095,36 +1152,36 @@
     var vy = 400;
     var vw = 888;
     var vh = 540;
-    summaryDrawPanel(ctx, vx, vy, vw, vh, "#f9dfe7");
+    summaryDrawPanel(ctx, vx, vy, vw, vh, colors.valorantPanel, colors.line);
     summaryDrawBadge(ctx, images.valorant, left, vy + 44, 68,
-      "rgba(255, 70, 85, 0.12)", "rgba(255, 70, 85, 0.42)", "V");
+      colors.valorantBadgeBg, colors.valorantBadgeBorder, "V", colors.ink);
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillStyle = "#705384";
+    ctx.fillStyle = colors.accent;
     ctx.font = summaryFont("700", 23, sans);
     summaryTrackedText(ctx, "VALORANT", left + 92, vy + 44 + 34, 3.5, "left");
 
     ctx.textBaseline = "alphabetic";
     ctx.textAlign = "left";
-    ctx.fillStyle = "#705384";
+    ctx.fillStyle = colors.accent;
     ctx.font = summaryFont("400", 128, serif);
     ctx.fillText(data.totalMatches, left, vy + 235);
 
     var vRight = left + 390;
-    ctx.fillStyle = "#352a3a";
+    ctx.fillStyle = colors.ink;
     ctx.font = summaryFont("400", 36, serif, true);
     ctx.fillText("матчей вместе", vRight, vy + 164);
 
-    ctx.fillStyle = "#746579";
+    ctx.fillStyle = colors.muted;
     ctx.font = summaryFont("700", 20, sans);
     summaryTrackedText(ctx, "ВИНРЕЙТ", vRight, vy + 204, 2.2, "left");
 
-    ctx.fillStyle = "#705384";
+    ctx.fillStyle = colors.accent;
     ctx.font = summaryFont("400", 54, serif);
     var winrateText = data.winrate + "%";
     ctx.fillText(winrateText, vRight, vy + 262);
     var winrateWidth = ctx.measureText(winrateText).width;
-    ctx.fillStyle = "#352a3a";
+    ctx.fillStyle = colors.ink;
     ctx.font = summaryFont("400", 27, serif, true);
     ctx.fillText("побед", vRight + winrateWidth + 12, vy + 260);
 
@@ -1133,81 +1190,81 @@
     var pillGap = 14;
     var pillWidth = (vw - 96 - pillGap * 2) / 3;
     summaryDrawPill(ctx, left, pillTop, pillWidth, pillHeight, data.wins, "побед",
-      "#705384", "rgba(112, 83, 132, 0.10)", "rgba(112, 83, 132, 0.28)");
+      colors.accent, colors.winPillBg, colors.winPillBorder, colors.muted);
     summaryDrawPill(ctx, left + pillWidth + pillGap, pillTop, pillWidth, pillHeight, data.draws, "ничьих",
-      "#352a3a", "rgba(242, 238, 231, 0.07)", "rgba(242, 238, 231, 0.18)");
+      colors.ink, colors.drawPillBg, colors.drawPillBorder, colors.muted);
     summaryDrawPill(ctx, left + (pillWidth + pillGap) * 2, pillTop, pillWidth, pillHeight, data.losses, "поражений",
-      "#984c5c", "rgba(201, 135, 132, 0.10)", "rgba(201, 135, 132, 0.28)");
+      colors.loss, colors.lossPillBg, colors.lossPillBorder, colors.muted);
 
     ctx.textAlign = "left";
-    ctx.fillStyle = "#746579";
+    ctx.fillStyle = colors.muted;
     ctx.font = summaryFont("400", 25, sans);
     var agentsLabel = "Любимые персонажи: ";
     ctx.fillText(agentsLabel, left, vy + 465);
     var agentsLabelWidth = ctx.measureText(agentsLabel).width;
-    ctx.fillStyle = "#352a3a";
+    ctx.fillStyle = colors.ink;
     ctx.font = summaryFont("600", 25, sans);
     ctx.fillText(data.favoriteAgents, left + agentsLabelWidth, vy + 465);
 
     // Communication
     var cy = 985;
     var ch = 540;
-    summaryDrawPanel(ctx, vx, cy, vw, ch, "#e8dcf1");
+    summaryDrawPanel(ctx, vx, cy, vw, ch, colors.communicationPanel, colors.line);
     summaryDrawBadge(ctx, images.telegram, left, cy + 44, 64,
-      "rgba(38, 165, 228, 0.12)", "rgba(38, 165, 228, 0.42)", "T");
+      colors.telegramBadgeBg, colors.telegramBadgeBorder, "T", colors.ink);
     summaryDrawBadge(ctx, images.discord, left + 78, cy + 44, 64,
-      "rgba(88, 101, 242, 0.14)", "rgba(88, 101, 242, 0.45)", "D");
+      colors.discordBadgeBg, colors.discordBadgeBorder, "D", colors.ink);
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
-    ctx.fillStyle = "#705384";
+    ctx.fillStyle = colors.accent;
     ctx.font = summaryFont("700", 23, sans);
     summaryTrackedText(ctx, "ОБЩЕНИЕ", left + 170, cy + 44 + 32, 3.5, "left");
 
     ctx.textBaseline = "alphabetic";
-    ctx.fillStyle = "#705384";
+    ctx.fillStyle = colors.accent;
     ctx.font = summaryFont("400", 108, serif);
     ctx.fillText(data.totalMessages, left, cy + 235);
 
     var cRight = left + 500;
-    ctx.fillStyle = "#352a3a";
+    ctx.fillStyle = colors.ink;
     ctx.font = summaryFont("400", 28, serif, true);
     ctx.fillText("сообщения", cRight, cy + 176);
     ctx.fillText("в Telegram", cRight, cy + 222);
 
-    ctx.strokeStyle = "#aa96b3";
+    ctx.strokeStyle = colors.line;
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(544, cy + 295);
     ctx.lineTo(544, cy + 462);
     ctx.stroke();
 
-    ctx.fillStyle = "#705384";
+    ctx.fillStyle = colors.accent;
     ctx.font = summaryFont("400", 64, serif);
     ctx.fillText(data.voiceMinutes, left, cy + 372);
-    ctx.fillStyle = "#746579";
+    ctx.fillStyle = colors.muted;
     ctx.font = summaryFont("400", 25, sans);
     ctx.fillText("минут в голосе", left, cy + 414);
-    ctx.fillStyle = "#352a3a";
+    ctx.fillStyle = colors.ink;
     ctx.font = summaryFont("400", 28, serif, true);
     ctx.fillText("≈ " + data.voiceDays + " суток", left, cy + 455);
 
     var mRight = 588;
-    ctx.fillStyle = "#705384";
+    ctx.fillStyle = colors.accent;
     ctx.font = summaryFont("400", 64, serif);
     ctx.fillText(data.serverDays, mRight, cy + 372);
-    ctx.fillStyle = "#746579";
+    ctx.fillStyle = colors.muted;
     ctx.font = summaryFont("400", 24, sans);
     ctx.fillText("дней на любимом сервере", mRight, cy + 414);
 
     // Footer phrase
-    ctx.strokeStyle = "#aa96b3";
+    ctx.strokeStyle = colors.line;
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(492, 1585);
     ctx.lineTo(588, 1585);
     ctx.stroke();
     ctx.textAlign = "center";
-    ctx.fillStyle = "#352a3a";
+    ctx.fillStyle = colors.ink;
     ctx.font = summaryFont("400", 44, serif, true);
     ctx.fillText(data.moodFirst, 540, 1665);
     ctx.fillText(data.moodSecond, 540, 1731);
@@ -1216,8 +1273,10 @@
   }
 
   function ensureSummaryCard() {
-    if (summaryCardCache) return Promise.resolve(summaryCardCache);
-    if (summaryCardPromise) return summaryCardPromise;
+    var theme = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+    if (summaryCardCache && summaryCardCache.theme === theme) return Promise.resolve(summaryCardCache);
+    if (summaryCardPromise && summaryCardPromiseTheme === theme) return summaryCardPromise;
+    summaryCardPromiseTheme = theme;
     summaryCardPromise = Promise.all([
       loadSummaryImage("assets/icons/valorant.svg"),
       loadSummaryImage("assets/icons/telegram.svg"),
@@ -1233,13 +1292,13 @@
       return summaryCanvasToBlob(canvas).then(function (blob) {
         var url = "";
         try { url = URL.createObjectURL(blob); } catch (error) {}
-        var card = { blob: blob, url: url };
+        var card = { blob: blob, url: url, theme: theme };
         summaryCardCache = card;
-        summaryCardPromise = null;
+        if (summaryCardPromiseTheme === theme) summaryCardPromise = null;
         return card;
       });
     }).catch(function (error) {
-      summaryCardPromise = null;
+      if (summaryCardPromiseTheme === theme) summaryCardPromise = null;
       throw error;
     });
     return summaryCardPromise;
@@ -3123,6 +3182,9 @@
   }
 
   function init() {
+    window.addEventListener("vstrecha:themechange", function () {
+      if (resultsSummaryOpen) loadSummaryPreview();
+    });
     setStaticText();
     loadResultsSeenChapters();
 

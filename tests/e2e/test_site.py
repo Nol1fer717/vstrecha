@@ -51,6 +51,15 @@ def test_home_meta_and_countdown(page, live_server):
     assert all(unit.strip() and unit.strip() != "--" for unit in units)
 
 
+def test_origin_note_uses_current_shared_story(page, live_server):
+    page.goto(live_server + "/")
+    note = page.locator(".origin-note__body p")
+    assert note.text_content() == "Пиво, клубника и брат Тейсти. Потом были долгие разговоры и увлекательные игры в Valorant."
+    assert "123" not in note.text_content()
+    assert "будильник" not in note.text_content().lower()
+    assert "625" not in note.text_content()
+
+
 def test_calendar_banner_route_progress_and_locked_button(page, live_server):
     route_time(page, "2026-12-20T12:00:00+03:00")
     page.goto(live_server + "/")
@@ -685,6 +694,74 @@ def test_results_summary_uses_valorant_palette_and_agents_illustration(page, liv
     assert any(src.endswith("assets/agents-duo.jpg") for src in page.evaluate("window.__summaryImages"))
 
 
+def _install_summary_observer(page):
+    page.add_init_script(
+        """{
+            window.__summaryRects = [];
+            window.__summaryTextOps = [];
+            window.__summaryImageOps = [];
+            const fillRect = CanvasRenderingContext2D.prototype.fillRect;
+            CanvasRenderingContext2D.prototype.fillRect = function (...args) {
+                window.__summaryRects.push({color: this.fillStyle, args: args});
+                return fillRect.apply(this, args);
+            };
+            const fillText = CanvasRenderingContext2D.prototype.fillText;
+            CanvasRenderingContext2D.prototype.fillText = function (text, ...args) {
+                window.__summaryTextOps.push({text: String(text), color: this.fillStyle});
+                return fillText.call(this, text, ...args);
+            };
+            const drawImage = CanvasRenderingContext2D.prototype.drawImage;
+            CanvasRenderingContext2D.prototype.drawImage = function (image, ...args) {
+                window.__summaryImageOps.push(image.currentSrc || image.src || '');
+                return drawImage.call(this, image, ...args);
+            };
+        }"""
+    )
+
+
+def test_summary_dark_palette_draws_real_canvas(page, live_server):
+    page.add_init_script("localStorage.setItem('countdownTheme', 'dark');")
+    _install_summary_observer(page)
+    page.goto(live_server + "/?preview=results-summary")
+    preview = page.locator("[data-summary-preview]")
+    preview.wait_for(state="visible")
+    page.wait_for_function("() => document.querySelector('[data-summary-preview]').naturalWidth === 1080")
+
+    backgrounds = page.evaluate(
+        "window.__summaryRects.filter(op => op.args[0] === 0 && op.args[1] === 0 && op.args[2] === 1080 && op.args[3] === 1920)"
+    )
+    assert backgrounds[-1]["color"] == "#17131d"
+    text = page.evaluate("window.__summaryTextOps")
+    assert next(item for item in text if item["text"] == "Наши итоги")["color"] == "#f2eaf4"
+    assert next(item for item in text if item["text"] == "56%")["color"] == "#c2a4d8"
+    assert any(src.endswith("assets/agents-duo.jpg") for src in page.evaluate("window.__summaryImageOps"))
+
+
+def test_summary_regenerates_when_theme_changes(page, live_server):
+    page.set_default_timeout(5000)
+    _install_summary_observer(page)
+    page.goto(live_server + "/?preview=results-summary")
+    preview = page.locator("[data-summary-preview]")
+    preview.wait_for(state="visible")
+    first_url = preview.get_attribute("src")
+    assert page.evaluate("window.__summaryRects[0].color") == "#eee6f2"
+
+    page.keyboard.press("Escape")
+    page.locator("[data-results-picker]").wait_for(state="visible")
+    page.keyboard.press("Escape")
+    page.locator("[data-arrived]").wait_for(state="visible")
+    page.get_by_role("button", name="Включить тёмную тему").click()
+    page.evaluate("window.location.hash = '#results/summary'")
+    preview = page.locator("[data-summary-preview]")
+    preview.wait_for(state="visible")
+    page.wait_for_function(
+        "oldUrl => document.querySelector('[data-summary-preview]').src !== oldUrl",
+        arg=first_url,
+    )
+    assert preview.get_attribute("src") != first_url
+    assert page.evaluate("window.__summaryRects.at(-1).color") == "#17131d"
+
+
 def test_results_summary_download_and_share(page, live_server):
     page.set_viewport_size({"width": 390, "height": 844})
     page.goto(live_server + "/?preview=results-summary")
@@ -883,6 +960,204 @@ def test_photo_persists_after_close_reopen_and_reload(page, live_server, test_pn
     page.locator("[data-photo-preview]").wait_for(state="visible")
     assert page.locator("[data-photo-save]").is_disabled()
     assert "сохранено" in page.locator("[data-photo-save]").inner_text().lower()
+
+
+def test_theme_follows_system_and_persists_manual_choice(page, live_server):
+    page.emulate_media(color_scheme="dark")
+    page.goto(live_server + "/")
+    html = page.locator("html")
+    assert html.get_attribute("data-theme") == "dark"
+    assert page.locator('meta[name="theme-color"]').get_attribute("content") == "#17131d"
+
+    page.get_by_role("button", name="Включить светлую тему").click()
+    assert html.get_attribute("data-theme") == "light"
+    assert page.locator('meta[name="theme-color"]').get_attribute("content") == "#eee6f2"
+    assert page.evaluate("localStorage.getItem('countdownTheme')") == "light"
+    page.reload()
+    assert page.locator("html").get_attribute("data-theme") == "light"
+
+    page.get_by_role("button", name="Включить тёмную тему").click()
+    assert page.locator("html").get_attribute("data-theme") == "dark"
+    assert page.evaluate("localStorage.getItem('countdownTheme')") == "dark"
+    page.reload()
+    assert page.locator("html").get_attribute("data-theme") == "dark"
+
+
+def test_theme_system_changes_stop_after_manual_choice(page, live_server):
+    page.emulate_media(color_scheme="dark")
+    page.goto(live_server + "/")
+    assert page.locator("html").get_attribute("data-theme") == "dark"
+
+    page.emulate_media(color_scheme="light")
+    page.wait_for_function("() => document.documentElement.dataset.theme === 'light'")
+    page.emulate_media(color_scheme="dark")
+    page.wait_for_function("() => document.documentElement.dataset.theme === 'dark'")
+
+    page.get_by_role("button", name="Включить светлую тему").click()
+    assert page.locator("html").get_attribute("data-theme") == "light"
+    page.emulate_media(color_scheme="light")
+    page.emulate_media(color_scheme="dark")
+    page.wait_for_timeout(100)
+    assert page.locator("html").get_attribute("data-theme") == "light"
+
+
+def test_theme_recovers_from_invalid_saved_value(page, live_server):
+    page.add_init_script("localStorage.setItem('countdownTheme', 'blue');")
+    page.emulate_media(color_scheme="dark")
+    page.goto(live_server + "/")
+    assert page.locator("html").get_attribute("data-theme") == "dark"
+
+    page.get_by_role("button", name="Включить светлую тему").click()
+    assert page.locator("html").get_attribute("data-theme") == "light"
+    assert page.evaluate("localStorage.getItem('countdownTheme')") == "light"
+
+
+def test_theme_storage_failure_does_not_break_toggle(page, live_server):
+    page.add_init_script(
+        """{
+            const originalGet = Storage.prototype.getItem;
+            const originalSet = Storage.prototype.setItem;
+            Storage.prototype.getItem = function (key) {
+                if (key === 'countdownTheme') throw new DOMException('Unavailable', 'SecurityError');
+                return originalGet.call(this, key);
+            };
+            Storage.prototype.setItem = function (key, value) {
+                if (key === 'countdownTheme') throw new DOMException('Unavailable', 'SecurityError');
+                return originalSet.call(this, key, value);
+            };
+        }"""
+    )
+    page.emulate_media(color_scheme="dark")
+    page.goto(live_server + "/")
+    assert page.locator("html").get_attribute("data-theme") == "dark"
+    page.get_by_role("button", name="Включить светлую тему").click()
+    assert page.locator("html").get_attribute("data-theme") == "light"
+    page.get_by_role("button", name="Включить тёмную тему").click()
+    assert page.locator("html").get_attribute("data-theme") == "dark"
+
+
+def _css(locator, property_name="backgroundColor"):
+    return locator.first.evaluate(
+        "(element, property) => getComputedStyle(element)[property]", property_name
+    )
+
+
+def _luminance(color):
+    values = [float(value) / 255 for value in re.findall(r"[\d.]+", color)[:3]]
+    linear = [value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4 for value in values]
+    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+
+def _contrast(first, second):
+    high, low = sorted((_luminance(first), _luminance(second)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+def test_dark_theme_surfaces_across_application(page, live_server):
+    page.emulate_media(color_scheme="dark")
+    page.goto(live_server + "/")
+    assert _css(page.locator("html")) == "rgb(23, 19, 29)"
+    assert _css(page.locator("body")) == "rgb(23, 19, 29)"
+    assert _css(page.locator(".panel")) == "rgb(36, 31, 43)"
+    assert _css(page.locator(".today-card")) == "rgb(67, 44, 59)"
+    assert _css(page.locator(".home-note")) == "rgb(52, 61, 43)"
+    assert _css(page.locator(".home-note"), "color") == "rgb(220, 235, 184)"
+    assert _css(page.locator(".button--green")) == "rgb(52, 61, 43)"
+    assert _css(page.locator(".button--green"), "color") == "rgb(220, 235, 184)"
+
+    page.goto(live_server + "/?preview=calendar&calendar=all")
+    overlay = page.locator("[data-calendar-overlay]")
+    overlay.wait_for(state="visible")
+    assert _css(overlay.locator(".sheet")) == "rgb(36, 31, 43)"
+    card25 = overlay.locator('[data-date="2026-12-25"]')
+    card25.click()
+    assert _css(card25.locator(".calendar-card__back")) == "rgb(67, 44, 59)"
+    card25.locator('[data-calendar-option="500–700"]').click()
+    assert _css(card25.locator(".calendar-option.is-correct")) == "rgb(38, 57, 46)"
+    assert _css(card25.locator(".calendar-option.is-correct"), "color") == "rgb(139, 198, 164)"
+    card23 = overlay.locator('[data-date="2026-12-23"]')
+    card23.click()
+    card23.locator('[data-calendar-option="Юра"]').click()
+    assert _css(card23.locator(".calendar-option.is-wrong")) == "rgb(69, 43, 52)"
+
+    page.goto(live_server + "/#plan")
+    plan = page.locator("[data-plan]")
+    plan.wait_for(state="visible")
+    plan.locator('[data-plan-favorite="dacquoise"]').click()
+    favorite = plan.locator('[data-plan-item="dacquoise"]')
+    page.wait_for_function(
+        "() => getComputedStyle(document.querySelector('[data-plan-item=\"dacquoise\"] [data-plan-favorite]')).backgroundColor === 'rgb(52, 61, 43)'"
+    )
+    assert _css(favorite.locator("[data-plan-favorite]")) == "rgb(52, 61, 43)"
+    assert _css(plan.locator(".spb-plan__head > strong")) == "rgb(52, 61, 43)"
+    assert _css(plan.locator(".spb-plan__head > strong"), "color") == "rgb(220, 235, 184)"
+
+    page.goto(live_server + "/?preview=final")
+    primary = page.locator(".final [data-photo-open]")
+    primary.wait_for(state="visible")
+    assert _css(primary) == "rgb(194, 164, 216)"
+    assert _css(primary, "color") == "rgb(36, 26, 43)"
+
+    page.goto(live_server + "/?preview=results-valorant")
+    page.locator("[data-results]").wait_for(state="visible")
+    assert _css(page.locator(".yr-winrate__layout")) == "rgb(52, 42, 65)"
+    page.goto(live_server + "/?preview=results-thanks")
+    page.locator("[data-results-thanks]").wait_for(state="visible")
+    assert _css(page.locator(".thanks-card")) == "rgb(36, 31, 43)"
+    page.goto(live_server + "/?preview=results-summary")
+    page.locator("[data-results-summary]").wait_for(state="visible")
+    assert _css(page.locator("[data-results-summary]")) == "rgb(23, 19, 29)"
+
+    page.goto(live_server + "/?preview=photo")
+    photo = page.locator("[data-photo-overlay]")
+    photo.wait_for(state="visible")
+    assert _css(photo.locator(".photo-sheet")) == "rgb(36, 31, 43)"
+    assert _css(photo.locator(".polaroid")) == "rgb(43, 36, 51)"
+    assert _css(photo.locator(".photo-code input")) == "rgb(36, 31, 43)"
+    assert _css(photo.locator(".photo-code input"), "color") == "rgb(242, 234, 244)"
+
+    page.goto(live_server + "/?preview=photo")
+    page.locator("[data-photo-overlay]").wait_for(state="visible")
+    page.locator("[data-gallery-open]").click()
+    gallery = page.locator("[data-gallery-overlay]")
+    gallery.wait_for(state="visible")
+    assert _css(gallery.locator(".gallery-sheet")) == "rgb(36, 31, 43)"
+
+
+def test_dark_theme_contrast_on_core_controls(page, live_server):
+    page.emulate_media(color_scheme="dark")
+    page.goto(live_server + "/")
+    assert _css(page.locator(".panel")) == "rgb(36, 31, 43)"
+    pairs = [
+        (page.locator(".live-title"), page.locator(".panel"), 4.5),
+        (page.locator(".live__date"), page.locator(".panel"), 4.5),
+        (page.locator(".button--green"), page.locator(".button--green"), 4.5),
+        (page.locator(".today-card"), page.locator(".today-card"), 4.5),
+        (page.locator(".today-card__date"), page.locator(".today-card"), 4.5),
+        (page.locator("[data-theme-toggle]"), page.locator("[data-theme-toggle]"), 3),
+    ]
+    for foreground, background, minimum in pairs:
+        assert _contrast(_css(foreground, "color"), _css(background)) >= minimum
+
+    toggle = page.locator("[data-theme-toggle]")
+    toggle.focus()
+    assert _contrast(_css(toggle, "outlineColor"), _css(page.locator("html"))) >= 3
+
+    page.goto(live_server + "/?preview=final")
+    primary = page.locator(".final [data-photo-open]")
+    primary.wait_for(state="visible")
+    assert _contrast(_css(primary, "color"), _css(primary)) >= 4.5
+
+
+@pytest.mark.parametrize("width", [390, 414])
+def test_dark_theme_mobile_routes_have_no_horizontal_overflow(page, live_server, width):
+    page.set_viewport_size({"width": width, "height": 896})
+    page.emulate_media(color_scheme="dark")
+    for route in ("/", "/#plan", "/?preview=results", "/?preview=calendar&calendar=all"):
+        page.goto(live_server + route)
+        assert page.locator("html").get_attribute("data-theme") == "dark"
+        assert _css(page.locator("body")) == "rgb(23, 19, 29)"
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1"), route
 
 
 def test_stage_tools_reset_and_restore(page, live_server):

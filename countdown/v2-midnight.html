@@ -5,8 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#eee6f2">
   <title>Встреча — наш маленький планер</title>
+  <script src="theme.js?v=20261225"></script>
   <link rel="stylesheet" href="base.css?v=20261224">
-  <link rel="stylesheet" href="vstrecha.css?v=20261225-6">
+  <link rel="stylesheet" href="vstrecha.css?v=20261225-7">
+  <link rel="stylesheet" href="dark-theme.css?v=20261225">
 </head>
 <body>
   <svg class="svg-defs" aria-hidden="true" width="0" height="0">
@@ -21,6 +23,8 @@
       <symbol id="icon-back" viewBox="0 0 24 24"><path d="M19 12H5m5 5-5-5 5-5"/></symbol>
       <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
       <symbol id="icon-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-1 14H7L6 7m4 4v6m4-6v6"/></symbol>
+      <symbol id="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42M6.35 17.65l-1.42 1.42"/></symbol>
+      <symbol id="icon-moon" viewBox="0 0 24 24"><path d="M20 15.2A8 8 0 0 1 8.8 4 8.2 8.2 0 1 0 20 15.2Z"/></symbol>
     </defs>
   </svg>
 
@@ -39,6 +43,7 @@
     <nav class="site-nav" aria-label="Разделы">
       <button class="site-nav__button is-active" type="button" data-home-open>Сейчас</button>
       <button class="site-nav__button site-nav__button--green" type="button" data-plan-open-home>Наши планы</button>
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="Переключить тему" title="Переключить тему"><svg aria-hidden="true"><use data-theme-icon href="#icon-moon"/></svg></button>
     </nav>
     <span class="site-header__status"><i aria-hidden="true"></i><span data-config-title>До встречи</span></span>
   </header>
@@ -84,7 +89,7 @@
           <details class="origin-note">
             <summary>С чего всё началось <span aria-hidden="true">↗</span></summary>
             <div class="origin-note__body">
-              <p>Пиво, клубника и брат Тейсти 123. Потом были будильники вместо «доброго утра», долгие разговоры и 625 матчей.</p>
+              <p>Пиво, клубника и брат Тейсти. Потом были долгие разговоры и увлекательные игры в Valorant.</p>
               <small>16 февраля 2026 · точка отсчёта</small>
             </div>
           </details>
@@ -316,7 +321,7 @@
 
   <script src="config.js?v=20261225-2"></script>
   <script src="year-results.js?v=20261225-2"></script>
-  <script src="countdown.js?v=20261225-5"></script>
+  <script src="countdown.js?v=20261225-6"></script>
   <script src="plans.js?v=20261225-3"></script>
 </body>
 </html>

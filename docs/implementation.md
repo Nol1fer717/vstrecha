@@ -23,6 +23,8 @@ updated: 2026-12-13
 │  ├─ v4-postcard.html            # альтернативный эскиз
 │  ├─ base.css                    # reset, sr-only, reduced motion
 │  ├─ vstrecha.css                # визуальная система «Наш планер»
+│  ├─ dark-theme.css              # тёмные semantic tokens и компоненты
+│  ├─ theme.js                    # ранняя системная тема и ручной переключатель
 │  ├─ config.js                   # дата, тексты, подписи
 │  ├─ year-results.js             # данные «Итогов года» (Valorant)
 │  ├─ countdown.js                # таймер, маршруты, итоги, фото и календарь
@@ -122,7 +124,8 @@ updated: 2026-12-13
   - `goResultsSlide()` / `syncResultsIndexFromScroll()` — навигация стрелками, точками и свайпом
   - `Esc` и «к главам» возвращают на выбор главы, «на финал» / `Esc` на выборе — на финал
   - план открывается с экрана выбора главы и возвращает обратно на него
-  - «Сводка года» сначала открывает благодарность (`#results/thanks`), затем `#results/summary`; оба маршрута доступны после просмотра двух глав. `summaryData()` берёт числа и любимых агентов из `year-results.js`; `drawSummaryCard()` рисует PNG 1080×1920 на Canvas с молочно-сиреневой шапкой и иллюстрацией `assets/agents-duo.jpg`, `ensureSummaryCard()` загружает три иконки и иллюстрацию и кэширует blob/URL, `shareSummary()` использует Web Share API с файлом и откатывается на скачивание `nashi-itogi-2026.png`
+  - «Сводка года» сначала открывает благодарность (`#results/thanks`), затем `#results/summary`; оба маршрута доступны после просмотра двух глав. `summaryData()` берёт числа и любимых агентов из `year-results.js`; `summaryPalette()` выбирает светлые или тёмные роли по `html[data-theme]`; `drawSummaryCard()` рисует PNG 1080×1920 на Canvas с иллюстрацией `assets/agents-duo.jpg`, `ensureSummaryCard()` загружает три иконки и иллюстрацию и кэширует blob/URL вместе с темой, `shareSummary()` использует Web Share API с файлом и откатывается на скачивание `nashi-itogi-2026.png`; `vstrecha:themechange` перерисовывает открытое превью
+  - `theme.js` выполняется в `<head>` до CSS: задаёт `data-theme`, синхронизирует `meta[name="theme-color"]` и переключатель, слушает системную тему до ручного выбора, сохраняет `countdownTheme` и переносит ошибки Storage без сбоя страницы; `dark-theme.css` содержит тёмные semantic tokens и компонентные переопределения
   - Stage-кнопки «Сбросить таймер» и «Вернуть таймер» создаются скриптом только на stage/localhost и отсутствуют в HTML production
 
 ### Время нажатия

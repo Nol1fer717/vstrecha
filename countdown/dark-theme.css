@@ -1,0 +1,161 @@
+html[data-theme="dark"] {
+  --ground: #17131d;
+  --paper: #241f2b;
+  --paper-deep: #2b2433;
+  --ink: #f2eaf4;
+  --muted: #c0b1c7;
+  --line: #51445a;
+  --line-strong: #76627f;
+  --purple: #a78bc4;
+  --purple-soft: #342a41;
+  --purple-dark: #c2a4d8;
+  --pink: #d792ae;
+  --pink-soft: #432c3b;
+  --pink-ink: #efb0c8;
+  --green: #b9ca8c;
+  --green-soft: #343d2b;
+  --green-ink: #dcebb8;
+  --yellow: #efd68c;
+  --white: #2b2433;
+  --success: #8bc6a4;
+  --success-soft: #26392e;
+  --error: #e49aaa;
+  --error-soft: #452b34;
+  --action-ink: #241a2b;
+  --shadow: 0 22px 60px rgba(0, 0, 0, 0.35);
+  color-scheme: dark;
+}
+
+html[data-theme="dark"] ::selection {
+  background: var(--pink-soft);
+  color: var(--pink-ink);
+}
+
+html[data-theme="dark"] .ambient {
+  background-image: radial-gradient(rgba(194, 164, 216, 0.13) 0.8px, transparent 0.8px);
+}
+
+html[data-theme="dark"] .site-nav {
+  background: var(--paper);
+}
+
+html[data-theme="dark"] .brand__mark {
+  background: var(--pink-soft);
+}
+
+html[data-theme="dark"] .brand__mark svg {
+  fill: var(--pink-ink);
+}
+
+html[data-theme="dark"] .theme-toggle {
+  background: var(--paper-deep);
+}
+
+html[data-theme="dark"] body .site-nav__button--green,
+html[data-theme="dark"] .button--green,
+html[data-theme="dark"] .button--green:hover,
+html[data-theme="dark"] .spb-plan__head > strong {
+  background: var(--green-soft);
+  color: var(--green-ink);
+}
+
+html[data-theme="dark"] .button--primary,
+html[data-theme="dark"] .meeting-button,
+html[data-theme="dark"] .action-btn--gold {
+  border-color: var(--purple-dark);
+  background: var(--purple-dark);
+  color: var(--action-ink);
+}
+
+html[data-theme="dark"] .button--primary:hover:not(:disabled) {
+  background: #d1b8e4;
+}
+
+html[data-theme="dark"] .button--results {
+  background: var(--pink-soft);
+  color: var(--pink-ink);
+}
+
+html[data-theme="dark"] .button--results:hover,
+html[data-theme="dark"] .side-plans__empty:hover {
+  background: #573648;
+}
+
+html[data-theme="dark"] .live-title .accent::after {
+  background: var(--pink-soft);
+}
+
+html[data-theme="dark"] .today-card {
+  border-color: var(--line-strong);
+  background: var(--pink-soft);
+}
+
+html[data-theme="dark"] .today-card__date {
+  color: var(--pink-ink);
+}
+
+html[data-theme="dark"] .home-note {
+  background: var(--green-soft);
+  color: var(--green-ink);
+}
+
+html[data-theme="dark"] .home-note small,
+html[data-theme="dark"] .home-note p,
+html[data-theme="dark"] .home-note span {
+  color: var(--green-ink);
+}
+
+html[data-theme="dark"] .final__media video {
+  background: #0f0c13;
+}
+
+html[data-theme="dark"] .plan-filters button span {
+  background: var(--pink-soft);
+  color: var(--pink-ink);
+}
+
+html[data-theme="dark"] .plan-toast {
+  border: 1px solid var(--line-strong);
+  background: var(--paper-deep);
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .calendar-card__back {
+  border-color: var(--line-strong);
+  background: var(--pink-soft);
+}
+
+html[data-theme="dark"] .calendar-option {
+  border-color: var(--line-strong);
+  background: var(--paper-deep);
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .calendar-option.is-correct {
+  border-color: var(--success);
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+html[data-theme="dark"] .calendar-option.is-wrong {
+  border-color: var(--error);
+  background: var(--error-soft);
+  color: var(--error);
+}
+
+html[data-theme="dark"] .calendar-card.is-finale .calendar-card__front,
+html[data-theme="dark"] .calendar-card.is-finale .calendar-card__back {
+  background: var(--green-soft);
+  color: var(--green-ink);
+}
+
+html[data-theme="dark"] .photo-code input,
+html[data-theme="dark"] .plan-add__form input,
+html[data-theme="dark"] .plan-add__form select {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .yr-summary__stage {
+  background: transparent;
+}
