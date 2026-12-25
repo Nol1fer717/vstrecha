@@ -42,7 +42,7 @@ jobs:
           SSHPASS: ${{ secrets.PROD_SSH_PASSWORD }}
         run: |
           set -euo pipefail
-          sshpass -e rsync -az --timeout=30 --contimeout=20 \
+          sshpass -e rsync -az --timeout=30 \
             -e "ssh -o StrictHostKeyChecking=yes -o ConnectTimeout=20" \
             countdown/ root@143.246.41.175:/var/www/countdown/
           sshpass -e ssh -o StrictHostKeyChecking=yes -o ConnectTimeout=20 \
