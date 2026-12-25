@@ -1455,7 +1455,7 @@ body.is-plan .site-nav__button--green {
   background: var(--paper-deep);
 }
 
-.plan__list li.is-favorite > button {
+.plan__list li.is-favorite > [data-plan-favorite] {
   background: var(--green-soft);
 }
 

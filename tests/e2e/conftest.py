@@ -108,6 +108,9 @@ class TestSiteHandler(BaseHTTPRequestHandler):
     def do_POST(self):
         self._handle()
 
+    def do_PUT(self):
+        self._handle()
+
     def do_DELETE(self):
         self._handle()
 

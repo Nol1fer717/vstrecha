@@ -7,8 +7,8 @@
   <title>Встреча — наш маленький планер</title>
   <script src="theme.js?v=20261225"></script>
   <link rel="stylesheet" href="base.css?v=20261224">
-  <link rel="stylesheet" href="vstrecha.css?v=20261225-8">
-  <link rel="stylesheet" href="dark-theme.css?v=20261225">
+  <link rel="stylesheet" href="vstrecha.css?v=20261226-1">
+  <link rel="stylesheet" href="dark-theme.css?v=20261226-1">
 </head>
 <body>
   <svg class="svg-defs" aria-hidden="true" width="0" height="0">
@@ -179,7 +179,7 @@
             <button type="button" data-plan-filter="fun" aria-pressed="false">Развлечения</button>
             <button type="button" data-plan-filter="favorites" aria-pressed="false">Наш выбор <span data-plan-saved-count>0</span></button>
           </div>
-          <p>Отмеченное сохранится на этом устройстве</p>
+          <p data-plan-sync data-state="loading" aria-live="polite">Общие планы · подключаемся…</p>
         </div>
 
         <div class="plan__grid">
@@ -304,7 +304,6 @@
       <div class="photo-stage"><div class="polaroid"><span class="tape" aria-hidden="true"></span><div class="polaroid__frame"><video data-photo-video autoplay playsinline muted hidden></video><img data-photo-preview src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" alt="Фото со встречи" hidden><div class="polaroid__placeholder" data-photo-placeholder><span>Нажми «Снять», чтобы сделать фото</span></div><input class="sr-only" type="file" accept="image/*" capture="user" data-photo-file tabindex="-1" aria-hidden="true"></div><div class="polaroid__caption"><span data-photo-time>Встретились в 06:00</span><small data-photo-date>01.01.2027</small></div></div></div>
       <p class="photo-hint" data-photo-hint aria-live="polite"></p>
       <div class="photo-actions"><button class="action-btn action-btn--gold" type="button" data-photo-capture>Снять</button><button class="action-btn action-btn--ghost" type="button" data-photo-retake hidden>Переснять</button><button class="action-btn action-btn--gold" type="button" data-photo-save hidden>Сохранить</button></div>
-      <div class="photo-code" data-photo-code-wrap hidden><label for="photo-code-input">Код для галереи</label><div class="photo-code__row"><input id="photo-code-input" data-photo-code type="password" autocomplete="off" inputmode="text" placeholder="Секретный код"><button class="photo-code__apply" type="button" data-photo-code-apply>OK</button></div><p class="photo-code__message" data-photo-code-message aria-live="polite"></p></div>
       <div class="photo-secondary"><button class="link-btn" type="button" data-gallery-open>Наша галерея <svg aria-hidden="true"><use href="#icon-arrow"/></svg></button></div>
     </section>
   </div>
@@ -314,14 +313,13 @@
     <section class="sheet gallery-sheet" role="dialog" aria-modal="true" aria-labelledby="gallery-title">
       <div class="sheet__top"><span class="kicker">Галерея</span><button class="icon-btn" type="button" data-overlay-close aria-label="Закрыть"><svg aria-hidden="true"><use href="#icon-close"/></svg></button></div>
       <h2 class="sheet__title" id="gallery-title">Наши <span>кадры</span></h2><p class="gallery__first" data-gallery-first hidden></p>
-      <div class="photo-code" data-gallery-code-wrap hidden><label for="gallery-code-input">Код галереи</label><div class="photo-code__row"><input id="gallery-code-input" data-gallery-code type="password" autocomplete="off" inputmode="text" placeholder="Секретный код"><button class="photo-code__apply" type="button" data-gallery-code-apply>Открыть</button></div><p class="photo-code__message" data-gallery-code-message aria-live="polite"></p></div>
       <div class="gallery-grid" data-gallery-grid></div><p class="gallery-empty" data-gallery-empty hidden>Пока нет фото. Самое время сделать первое.</p>
     </section>
   </div>
 
   <script src="config.js?v=20261225-2"></script>
   <script src="year-results.js?v=20261225-2"></script>
-  <script src="countdown.js?v=20261225-7"></script>
-  <script src="plans.js?v=20261225-3"></script>
+  <script src="countdown.js?v=20261226-1"></script>
+  <script src="plans.js?v=20261226-1"></script>
 </body>
 </html>

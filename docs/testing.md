@@ -24,7 +24,7 @@ tests/
     test_site.py          # pytest-playwright: UI, календарь, фото-будка, галерея
 ```
 
-- **API-тесты** поднимают настоящий `countdown-api/meeting_api.py` отдельным процессом с временными `MEETING_STORE`, `PHOTO_DIR`, `PHOTO_DB` и тестовым `PHOTO_CODE=testcode`.
+- **API-тесты** поднимают настоящий `countdown-api/meeting_api.py` отдельным процессом с временными `MEETING_STORE`, `PLANS_STORE`, `PHOTO_DIR` и `PHOTO_DB`; галерея проверяется без кода.
 - **E2E-тесты** поднимают временный API и локальный сервер, который отдаёт `countdown/` и проксирует `/api/*`. `/time` можно подменить через `page.route`, чтобы проверять календарь в нужную дату.
 - В E2E используется файловый fallback выбора фото (`input[type=file]`) — он же работает на stage по HTTP. Встроенная камера проверяется вручную на HTTPS.
 - `pageerror` в E2E автоматически валит тест.
@@ -83,7 +83,7 @@ Stage-сервер: `201.8.90.176`, пользователь `deploy`, SSH-кл�
 3. `sudo -n systemctl restart countdown-meeting && sudo -n nginx -t && sudo -n systemctl reload nginx`;
 4. smoke: `/`, `/time`, `/api/meeting` отвечают, `/api/photos` без кода — `403`.
 
-Секрет `PHOTO_CODE` в GitHub не хранится: он лежит на сервере в `/etc/countdown/photo.env` (`chmod 600`). Для production его нужно задать отдельно на новом VPS.
+Галерея работает без кода. Для production-деплоя в GitHub Actions используется секрет `PROD_SSH_PASSWORD`; `PHOTO_CODE` приложению больше не нужен.
 
 ## Stage-тест таймера
 

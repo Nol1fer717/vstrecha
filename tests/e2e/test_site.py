@@ -5,7 +5,6 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from tests.helpers import PHOTO_CODE
 
 
 def create_meeting(page, live_server):
@@ -896,10 +895,7 @@ def test_photo_save_meeting_time_and_gallery(page, live_server, test_png):
     page.locator("[data-photo-preview]").wait_for(state="visible")
     assert page.locator("[data-photo-time]").inner_text().strip() == "Встретились в " + expected_time
     page.locator("[data-photo-save]").click()
-
-    page.locator("[data-photo-code-wrap]").wait_for(state="visible")
-    page.locator("[data-photo-code]").fill(PHOTO_CODE)
-    page.locator("[data-photo-code-apply]").click()
+    assert page.locator("[data-photo-code-wrap]").count() == 0
     page.wait_for_function(
         "document.querySelector('[data-photo-hint]').textContent.includes('Сохранено в галерею')"
     )
@@ -940,9 +936,6 @@ def test_photo_persists_after_close_reopen_and_reload(page, live_server, test_pn
     page.set_input_files("[data-photo-file]", str(test_png))
     page.locator("[data-photo-preview]").wait_for(state="visible")
     page.locator("[data-photo-save]").click()
-    page.locator("[data-photo-code-wrap]").wait_for(state="visible")
-    page.locator("[data-photo-code]").fill(PHOTO_CODE)
-    page.locator("[data-photo-code-apply]").click()
     page.wait_for_function(
         "document.querySelector('[data-photo-hint]').textContent.includes('Сохранено в галерею')"
     )
@@ -1060,10 +1053,10 @@ def test_dark_theme_surfaces_across_application(page, live_server):
     assert _css(page.locator("body")) == "rgb(23, 19, 29)"
     assert _css(page.locator(".panel")) == "rgb(36, 31, 43)"
     assert _css(page.locator(".today-card")) == "rgb(67, 44, 59)"
-    assert _css(page.locator(".home-note")) == "rgb(52, 61, 43)"
-    assert _css(page.locator(".home-note"), "color") == "rgb(220, 235, 184)"
-    assert _css(page.locator(".button--green")) == "rgb(52, 61, 43)"
-    assert _css(page.locator(".button--green"), "color") == "rgb(220, 235, 184)"
+    assert _css(page.locator(".home-note")) == "rgb(48, 59, 55)"
+    assert _css(page.locator(".home-note"), "color") == "rgb(209, 227, 215)"
+    assert _css(page.locator(".button--green")) == "rgb(48, 59, 55)"
+    assert _css(page.locator(".button--green"), "color") == "rgb(209, 227, 215)"
 
     page.goto(live_server + "/?preview=calendar&calendar=all")
     overlay = page.locator("[data-calendar-overlay]")
@@ -1086,11 +1079,11 @@ def test_dark_theme_surfaces_across_application(page, live_server):
     plan.locator('[data-plan-favorite="dacquoise"]').click()
     favorite = plan.locator('[data-plan-item="dacquoise"]')
     page.wait_for_function(
-        "() => getComputedStyle(document.querySelector('[data-plan-item=\"dacquoise\"] [data-plan-favorite]')).backgroundColor === 'rgb(52, 61, 43)'"
+        "() => getComputedStyle(document.querySelector('[data-plan-item=\"dacquoise\"] [data-plan-favorite]')).backgroundColor === 'rgb(48, 59, 55)'"
     )
-    assert _css(favorite.locator("[data-plan-favorite]")) == "rgb(52, 61, 43)"
-    assert _css(plan.locator(".spb-plan__head > strong")) == "rgb(52, 61, 43)"
-    assert _css(plan.locator(".spb-plan__head > strong"), "color") == "rgb(220, 235, 184)"
+    assert _css(favorite.locator("[data-plan-favorite]")) == "rgb(48, 59, 55)"
+    assert _css(plan.locator(".spb-plan__head > strong")) == "rgb(48, 59, 55)"
+    assert _css(plan.locator(".spb-plan__head > strong"), "color") == "rgb(209, 227, 215)"
 
     page.goto(live_server + "/?preview=final")
     primary = page.locator(".final [data-photo-open]")
@@ -1113,8 +1106,8 @@ def test_dark_theme_surfaces_across_application(page, live_server):
     photo.wait_for(state="visible")
     assert _css(photo.locator(".photo-sheet")) == "rgb(36, 31, 43)"
     assert _css(photo.locator(".polaroid")) == "rgb(43, 36, 51)"
-    assert _css(photo.locator(".photo-code input")) == "rgb(36, 31, 43)"
-    assert _css(photo.locator(".photo-code input"), "color") == "rgb(242, 234, 244)"
+    assert photo.locator("[data-photo-code-wrap]").count() == 0
+    assert photo.locator("[data-gallery-code-wrap]").count() == 0
 
     page.goto(live_server + "/?preview=photo")
     page.locator("[data-photo-overlay]").wait_for(state="visible")
@@ -1945,14 +1938,17 @@ def test_builtin_plan_delete_undo_persist_and_side_rotation(page, live_server):
     page.goto(live_server + "/#plan")
     item = page.locator('[data-plan-item="dacquoise"]')
     item.locator("[data-plan-delete]").click()
+    page.wait_for_function("document.querySelector('[data-plan-sync]').dataset.state === 'saved'")
     assert item.is_hidden()
     assert page.evaluate("JSON.parse(localStorage.getItem('countdownPlanDeleted'))") == ["dacquoise"]
 
     page.locator("[data-plan-undo]").click()
+    page.wait_for_function("document.querySelector('[data-plan-sync]').dataset.state === 'saved'")
     assert item.is_visible()
     assert page.evaluate("JSON.parse(localStorage.getItem('countdownPlanDeleted'))") == []
 
     item.locator("[data-plan-delete]").click()
+    page.wait_for_function("document.querySelector('[data-plan-sync]').dataset.state === 'saved'")
     page.reload()
     item = page.locator('[data-plan-item="dacquoise"]')
     assert item.is_hidden()
@@ -2205,3 +2201,69 @@ def test_final_media_note_describes_animation(page, live_server):
     note.wait_for(state="visible")
     assert note.inner_text() == "наш январь · в движении"
     assert "кадр" not in note.inner_text()
+
+
+def test_shared_plans_sync_between_two_devices(page, browser, live_server):
+    second_context = browser.new_context()
+    second = second_context.new_page()
+    try:
+        for device in (page, second):
+            device.set_default_timeout(12000)
+            device.goto(live_server + "/#plan")
+            device.locator("[data-plan]").wait_for(state="visible")
+            device.wait_for_function(
+                "() => document.querySelector('[data-plan-sync]')?.dataset.state === 'ready'"
+            )
+
+        page.locator('[data-plan-favorite="dacquoise"]').click()
+        page.wait_for_function(
+            "() => document.querySelector('[data-plan-sync]')?.dataset.state === 'saved'"
+        )
+        second.wait_for_function(
+            "() => document.querySelector('[data-plan-favorite=\"dacquoise\"]')?.getAttribute('aria-pressed') === 'true'"
+        )
+
+        second.locator("[data-plan-add] summary").click()
+        second.locator("[data-plan-new-name]").fill("Каток")
+        second.locator("[data-plan-new-type]").select_option("fun")
+        second.locator("[data-plan-add-form] button[type=submit]").click()
+        second.wait_for_function(
+            "() => document.querySelector('[data-plan-sync]')?.dataset.state === 'saved'"
+        )
+        page.wait_for_function(
+            "() => [...document.querySelectorAll('[data-plan-item] .plan__name')].some(node => node.textContent.includes('Каток'))"
+        )
+
+        page.locator('[data-plan-item^="custom-"] [data-plan-delete]').click()
+        page.wait_for_function(
+            "() => document.querySelector('[data-plan-sync]')?.dataset.state === 'saved'"
+        )
+        second.wait_for_function(
+            "() => ![...document.querySelectorAll('[data-plan-item] .plan__name')].some(node => node.textContent.includes('Каток'))"
+        )
+
+        for device in (page, second):
+            device.reload()
+            device.wait_for_function(
+                "() => document.querySelector('[data-plan-favorite=\"dacquoise\"]')?.getAttribute('aria-pressed') === 'true'"
+            )
+            assert "Каток" not in device.locator("[data-plan]").inner_text()
+    finally:
+        second_context.close()
+
+
+def test_favorite_plan_does_not_overlap_delete(page, live_server):
+    page.set_viewport_size({"width": 414, "height": 896})
+    page.emulate_media(color_scheme="dark")
+    page.goto(live_server + "/#plan")
+    page.locator('[data-plan-favorite="dacquoise"]').click()
+    page.wait_for_timeout(250)
+    favorite = page.locator('[data-plan-favorite="dacquoise"]').bounding_box()
+    delete = page.locator('[data-plan-delete="dacquoise"]').bounding_box()
+    assert favorite is not None and delete is not None
+    marker = page.locator('[data-plan-favorite="dacquoise"] .plan__favorite').bounding_box()
+    assert marker is not None
+    assert marker["x"] + marker["width"] <= delete["x"] + 1
+    assert page.locator('[data-plan-delete="dacquoise"]').evaluate(
+        "node => getComputedStyle(node).backgroundColor"
+    ) == "rgba(0, 0, 0, 0)"

@@ -42,23 +42,14 @@ def test_meeting_first_click_wins(api_factory):
     assert json_body(raw3)["epoch"] == first["epoch"]
 
 
-def test_photos_disabled_without_configured_code(api_factory):
+def test_photos_available_without_code(api_factory):
     base = api_factory({"PHOTO_CODE": ""})
     status, raw = http_request(base, "/api/photos")
-    assert status == 503
-    assert json_body(raw)["error"] == "photo_gallery_disabled"
-    status, _ = http_request(base, "/api/photos", method="POST", body={"image": PNG_DATA_URL})
-    assert status == 503
-
-
-def test_photos_require_code(api_factory):
-    base = api_factory()
-    status, _ = http_request(base, "/api/photos")
-    assert status == 403
-    status, _ = http_request(base, "/api/photos", headers={"X-Photo-Code": "wrong"})
-    assert status == 403
-    status, _ = http_request(base, "/api/photos", method="POST", body={"image": PNG_DATA_URL})
-    assert status == 403
+    assert status == 200
+    assert json_body(raw)["photos"] == []
+    status, raw = http_request(base, "/api/photos", method="POST", body={"image": PNG_DATA_URL})
+    assert status == 201
+    assert json_body(raw)["photo"]["mime"] == "image/png"
 
 
 def test_photo_upload_list_fetch_delete(api_factory):
@@ -87,8 +78,6 @@ def test_photo_upload_list_fetch_delete(api_factory):
     status, image = http_request(base, photo["url"], headers=headers)
     assert status == 200
     assert image == PNG_BYTES
-    status, _ = http_request(base, photo["url"], headers={"X-Photo-Code": "wrong"})
-    assert status == 403
 
     status, raw = http_request(base, photo["url"], method="DELETE", headers=headers)
     assert status == 200
@@ -231,3 +220,54 @@ def test_photos_list_includes_meeting_time(api_factory):
     assert listing["meeting"] == meeting
     assert listing["photos"][0]["width"] == 1080
     assert listing["photos"][0]["height"] == 1440
+
+
+def test_shared_plans_put_get_and_revision_conflict(api_factory):
+    base = api_factory()
+    status, raw = http_request(base, "/api/plans")
+    assert status == 200
+    initial = json_body(raw)
+    assert initial["revision"] == 0
+    assert initial["initialized"] is False
+
+    state = {
+        "baseRevision": 0,
+        "favorites": ["dacquoise"],
+        "custom": [{"id": "custom-1", "name": "Каток", "type": "fun", "note": "На ВДНХ"}],
+        "deleted": ["sushi"],
+        "spbCustom": [{"id": "spb-custom-1", "name": "Планетарий", "type": "fun", "note": ""}],
+        "spbDeleted": ["spb-console"],
+    }
+    status, raw = http_request(base, "/api/plans", method="PUT", body=state)
+    assert status == 200
+    saved = json_body(raw)
+    assert saved["revision"] == 1
+    assert saved["initialized"] is True
+    assert saved["favorites"] == ["dacquoise"]
+    assert saved["custom"][0]["name"] == "Каток"
+
+    status, raw = http_request(base, "/api/plans")
+    assert status == 200
+    assert json_body(raw)["custom"] == saved["custom"]
+
+    status, raw = http_request(base, "/api/plans", method="PUT", body={**state, "favorites": []})
+    assert status == 409
+    conflict = json_body(raw)
+    assert conflict["error"] == "revision_conflict"
+    assert conflict["revision"] == 1
+    assert conflict["favorites"] == ["dacquoise"]
+
+
+def test_shared_plans_reject_invalid_custom_plan(api_factory):
+    base = api_factory()
+    payload = {
+        "baseRevision": 0,
+        "favorites": [],
+        "custom": [{"id": "custom-1", "name": "Каток", "type": "invalid", "note": ""}],
+        "deleted": [],
+        "spbCustom": [],
+        "spbDeleted": [],
+    }
+    status, raw = http_request(base, "/api/plans", method="PUT", body=payload)
+    assert status == 400
+    assert json_body(raw)["error"] == "invalid_plans"

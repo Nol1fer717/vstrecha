@@ -26,7 +26,6 @@
   var fallbackOffsetMs = 0;
   var meetingEpoch = null;
 
-  var PHOTO_CODE_KEY = "countdownPhotoCode";
   var PHOTO_DATA_KEY = "countdownPhotoData";
   var PHOTO_FRAMED_KEY = "countdownPhotoFramed";
   var PHOTO_SAVED_KEY = "countdownPhotoSaved";
@@ -1041,7 +1040,7 @@
         accent: "#c2a4d8",
         line: "#76627f",
         pinkBlob: "#432c3b",
-        greenBlob: "#343d2b",
+        greenBlob: "#303b37",
         valorantPanel: "#432c3b",
         communicationPanel: "#342a41",
         winPillBg: "#342a41",
@@ -2441,8 +2440,6 @@
     var video = document.querySelector("[data-photo-video]");
     var preview = document.querySelector("[data-photo-preview]");
     var placeholder = document.querySelector("[data-photo-placeholder]");
-    var codeWrap = document.querySelector("[data-photo-code-wrap]");
-    var codeMessage = document.querySelector("[data-photo-code-message]");
     photoDataUrl = null;
     photoFramedDataUrl = null;
     photoWidth = 0;
@@ -2456,8 +2453,6 @@
     }
     if (video) video.hidden = true;
     if (placeholder) placeholder.hidden = false;
-    if (codeWrap) codeWrap.hidden = true;
-    if (codeMessage) codeMessage.textContent = "";
     setPhotoActions("camera");
     renderPhotoTime();
 
@@ -2698,8 +2693,6 @@
     }
     if (video) video.hidden = true;
     if (placeholder) placeholder.hidden = true;
-    var codeWrap = document.querySelector("[data-photo-code-wrap]");
-    if (codeWrap) codeWrap.hidden = true;
     var saved = localGet(PHOTO_SAVED_KEY) === "1";
     photoSaved = saved;
     if (saved) {
@@ -2741,25 +2734,12 @@
 
   function savePhoto() {
     if (!photoDataUrl || photoSaving || photoSaved) return;
-    var codeInput = document.querySelector("[data-photo-code]");
-    var codeWrap = document.querySelector("[data-photo-code-wrap]");
-    var codeMessage = document.querySelector("[data-photo-code-message]");
-    var code = storageGet(PHOTO_CODE_KEY) || (codeInput ? codeInput.value.trim() : "");
-    if (!code) {
-      if (codeWrap) codeWrap.hidden = false;
-      if (codeMessage) codeMessage.textContent = "Введи код, чтобы сохранить фото в галерею.";
-      if (codeInput) {
-        try { codeInput.focus({ preventScroll: true }); } catch (e) { codeInput.focus(); }
-      }
-      return;
-    }
     photoSaving = true;
     var save = document.querySelector("[data-photo-save]");
     if (save) {
       save.disabled = true;
       save.textContent = "Сохраняю…";
     }
-    if (codeMessage) codeMessage.textContent = "";
 
     ensurePhotoFramed(function (framedDataUrl) {
       if (!framedDataUrl) {
@@ -2774,10 +2754,7 @@
       window.fetch("/api/photos", {
         method: "POST",
         cache: "no-store",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Photo-Code": code
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           image: framedDataUrl,
           width: photoWidth,
@@ -2791,7 +2768,6 @@
         photoSaving = false;
         if (result.response.status === 201 && result.data && result.data.photo) {
           photoSaved = true;
-          storageSet(PHOTO_CODE_KEY, code);
           localSet(PHOTO_SAVED_KEY, "1");
           if (result.data.first_shot && isFinite(Number(result.data.first_shot.epoch))) {
             firstShotEpoch = Number(result.data.first_shot.epoch);
@@ -2802,37 +2778,16 @@
             save.disabled = true;
             save.textContent = "Сохранено ✓";
           }
-          if (codeWrap) codeWrap.hidden = true;
           var timeText = meetingEpoch !== null && isFinite(meetingEpoch) ? formatMeetingTime(meetingEpoch) + " МСК" : "—";
           setPhotoHint("Сохранено в галерею. Время встречи — " + timeText + ".");
-          return;
-        }
-        if (result.response.status === 403) {
-          storageRemove(PHOTO_CODE_KEY);
-          if (codeWrap) codeWrap.hidden = false;
-          if (codeMessage) codeMessage.textContent = "Неверный код. Попробуй ещё раз.";
-          if (codeInput) {
-            codeInput.value = "";
-            try { codeInput.focus({ preventScroll: true }); } catch (e) { codeInput.focus(); }
-          }
-          if (save) {
-            save.disabled = false;
-            save.textContent = "Сохранить";
-          }
-          setPhotoHint("Неверный код галереи.");
           return;
         }
         if (save) {
           save.disabled = false;
           save.textContent = "Сохранить";
         }
-        if (result.response.status === 413) {
-          setPhotoHint("Фото слишком большое. Пересними кадр.");
-        } else if (result.response.status === 503) {
-          setPhotoHint("Галерея не настроена на сервере.");
-        } else {
-          setPhotoHint("Не удалось сохранить. Попробуй ещё раз.");
-        }
+        if (result.response.status === 413) setPhotoHint("Фото слишком большое. Пересними кадр.");
+        else setPhotoHint("Не удалось сохранить. Попробуй ещё раз.");
       }).catch(function () {
         photoSaving = false;
         if (save) {
@@ -2844,12 +2799,8 @@
     });
   }
 
-  function refreshFirstShotFromServer(code) {
-    if (!code) return;
-    window.fetch("/api/photos", {
-      headers: { "X-Photo-Code": code },
-      cache: "no-store"
-    }).then(function (response) {
+  function refreshFirstShotFromServer() {
+    window.fetch("/api/photos", { cache: "no-store" }).then(function (response) {
       if (!response.ok) throw new Error("photos");
       return response.json();
     }).then(function (data) {
@@ -2869,8 +2820,7 @@
     if (!overlay) return;
     openOverlay(overlay);
     renderPhotoTime();
-    var storedCode = storageGet(PHOTO_CODE_KEY);
-    if (storedCode) refreshFirstShotFromServer(storedCode);
+    refreshFirstShotFromServer();
     var storedPhoto = localGet(PHOTO_DATA_KEY);
     if (storedPhoto) {
       loadStoredPhoto(storedPhoto);
@@ -2888,42 +2838,30 @@
     galleryUrls = [];
   }
 
-  function showGalleryCodePrompt(message) {
+  function showGalleryError(message) {
     revokeGalleryUrls();
-    var wrap = document.querySelector("[data-gallery-code-wrap]");
     var grid = document.querySelector("[data-gallery-grid]");
     var empty = document.querySelector("[data-gallery-empty]");
     var firstLine = document.querySelector("[data-gallery-first]");
-    var msg = document.querySelector("[data-gallery-code-message]");
-    if (wrap) wrap.hidden = false;
-    if (msg) msg.textContent = message || "";
     if (grid) grid.innerHTML = "";
-    if (empty) empty.hidden = true;
-    if (firstLine) firstLine.hidden = true;
-    var input = document.querySelector("[data-gallery-code]");
-    if (input) {
-      input.value = "";
-      try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
+    if (empty) {
+      empty.textContent = message;
+      empty.hidden = false;
     }
+    if (firstLine) firstLine.hidden = true;
   }
 
   function openGallery() {
     var overlay = document.querySelector("[data-gallery-overlay]");
     if (!overlay) return;
     openOverlay(overlay);
-    var code = storageGet(PHOTO_CODE_KEY);
-    if (code) {
-      loadGallery(code);
-    } else {
-      showGalleryCodePrompt("Введи код, чтобы открыть галерею.");
-    }
+    loadGallery();
   }
 
-  function deletePhoto(id, card, code) {
+  function deletePhoto(id, card) {
     if (!window.confirm("Удалить это фото из галереи?")) return;
     window.fetch("/api/photos/" + id, {
       method: "DELETE",
-      headers: { "X-Photo-Code": code },
       cache: "no-store"
     }).then(function (response) {
       if (!response.ok) throw new Error("delete");
@@ -2943,43 +2881,22 @@
     });
   }
 
-  function loadGallery(code) {
-    if (!code) {
-      showGalleryCodePrompt("Введи код, чтобы открыть галерею.");
-      return;
-    }
-    var wrap = document.querySelector("[data-gallery-code-wrap]");
+  function loadGallery() {
     var grid = document.querySelector("[data-gallery-grid]");
     var empty = document.querySelector("[data-gallery-empty]");
     var firstLine = document.querySelector("[data-gallery-first]");
-    var msg = document.querySelector("[data-gallery-code-message]");
     if (empty) empty.hidden = true;
     if (grid) grid.innerHTML = "<p class=\"gallery-loading\">Загружаю…</p>";
 
-    window.fetch("/api/photos", {
-      headers: { "X-Photo-Code": code },
-      cache: "no-store"
-    }).then(function (response) {
+    window.fetch("/api/photos", { cache: "no-store" }).then(function (response) {
       return response.json().catch(function () { return {}; }).then(function (data) {
         return { response: response, data: data };
       });
     }).then(function (result) {
-      if (result.response.status === 403) {
-        storageRemove(PHOTO_CODE_KEY);
-        showGalleryCodePrompt("Неверный код. Попробуй ещё раз.");
-        return;
-      }
-      if (result.response.status === 503) {
-        showGalleryCodePrompt("Галерея не настроена на сервере.");
-        return;
-      }
       if (!result.response.ok) {
-        showGalleryCodePrompt("Не удалось открыть галерею.");
+        showGalleryError("Не удалось открыть галерею.");
         return;
       }
-      storageSet(PHOTO_CODE_KEY, code);
-      if (wrap) wrap.hidden = true;
-      if (msg) msg.textContent = "";
       var data = result.data || {};
       var photos = Array.isArray(data.photos) ? data.photos : [];
       if (data.meeting && data.meeting.epoch !== null && isFinite(Number(data.meeting.epoch))) {
@@ -3034,17 +2951,14 @@
         del.className = "gallery-card__delete";
         del.textContent = "Удалить";
         del.addEventListener("click", function () {
-          deletePhoto(photo.id, card, code);
+          deletePhoto(photo.id, card);
         });
         meta.appendChild(caption);
         meta.appendChild(del);
         card.appendChild(media);
         card.appendChild(meta);
         if (grid) grid.appendChild(card);
-        window.fetch(photo.url, {
-          headers: { "X-Photo-Code": code },
-          cache: "no-store"
-        }).then(function (response) {
+        window.fetch(photo.url, { cache: "no-store" }).then(function (response) {
           if (!response.ok) throw new Error("photo");
           return response.blob();
         }).then(function (blob) {
@@ -3056,7 +2970,7 @@
         });
       });
     }).catch(function () {
-      showGalleryCodePrompt("Нет связи с сервером. Попробуй ещё раз.");
+      showGalleryError("Нет связи с сервером. Попробуй ещё раз.");
     });
   }
 
@@ -3413,36 +3327,8 @@
     if (retake) retake.addEventListener("click", onPhotoRetake);
     var save = document.querySelector("[data-photo-save]");
     if (save) save.addEventListener("click", savePhoto);
-    var photoCodeApply = document.querySelector("[data-photo-code-apply]");
-    if (photoCodeApply) photoCodeApply.addEventListener("click", savePhoto);
-    var photoCodeInput = document.querySelector("[data-photo-code]");
-    if (photoCodeInput) {
-      photoCodeInput.addEventListener("keydown", function (event) {
-        if (event.key === "Enter") {
-          event.preventDefault();
-          savePhoto();
-        }
-      });
-    }
     var fileInput = document.querySelector("[data-photo-file]");
     if (fileInput) fileInput.addEventListener("change", onPhotoFileChange);
-
-    var galleryApply = document.querySelector("[data-gallery-code-apply]");
-    if (galleryApply) {
-      galleryApply.addEventListener("click", function () {
-        var input = document.querySelector("[data-gallery-code]");
-        loadGallery(input ? input.value.trim() : "");
-      });
-    }
-    var galleryInput = document.querySelector("[data-gallery-code]");
-    if (galleryInput) {
-      galleryInput.addEventListener("keydown", function (event) {
-        if (event.key === "Enter") {
-          event.preventDefault();
-          loadGallery(galleryInput.value.trim());
-        }
-      });
-    }
 
     document.querySelectorAll("[data-overlay-close]").forEach(function (node) {
       node.addEventListener("click", function () {

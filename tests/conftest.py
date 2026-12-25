@@ -24,6 +24,7 @@ def api_factory(tmp_path):
                 "MEETING_STORE": str(server_dir / "meeting.json"),
                 "PHOTO_DIR": str(server_dir / "photos"),
                 "PHOTO_DB": str(server_dir / "photos.db"),
+                "PLANS_STORE": str(server_dir / "plans.json"),
                 "PHOTO_CODE": PHOTO_CODE,
                 "TARGET_ISO": "2027-01-01T06:00:00+03:00",
                 "ALLOW_EARLY": "0",

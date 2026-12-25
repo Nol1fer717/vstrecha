@@ -17,6 +17,10 @@
   var lastSpbDeleted = null;
   var toastTimer = null;
   var undoAction = null;
+  var serverRevision = 0;
+  var syncBusy = false;
+  var pendingSync = false;
+  var syncPoll = null;
 
   function readArray(key) {
     try {
@@ -31,6 +35,126 @@
     try {
       window.localStorage.setItem(key, JSON.stringify(value));
     } catch (error) {}
+  }
+
+  function setSyncStatus(state, text) {
+    var node = document.querySelector("[data-plan-sync]");
+    if (!node) return;
+    node.setAttribute("data-state", state);
+    node.textContent = text;
+  }
+
+  function sharedState() {
+    return {
+      favorites: favorites.slice(),
+      custom: customPlans.slice(),
+      deleted: deletedIds.slice(),
+      spbCustom: spbCustomPlans.slice(),
+      spbDeleted: spbDeletedIds.slice()
+    };
+  }
+
+  function cacheSharedState() {
+    writeArray(FAVORITES_KEY, favorites);
+    writeArray(CUSTOM_KEY, customPlans);
+    writeArray(DELETED_KEY, deletedIds);
+    writeArray(SPB_CUSTOM_KEY, spbCustomPlans);
+    writeArray(SPB_DELETED_KEY, spbDeletedIds);
+  }
+
+  function hasLocalSharedChanges() {
+    return favorites.length + customPlans.length + deletedIds.length +
+      spbCustomPlans.length + spbDeletedIds.length > 0;
+  }
+
+  function applySharedState(state) {
+    serverRevision = Number(state.revision) || 0;
+    customPlans = Array.isArray(state.custom) ? state.custom.slice() : [];
+    deletedIds = Array.isArray(state.deleted) ? state.deleted.slice() : [];
+    spbCustomPlans = Array.isArray(state.spbCustom) ? state.spbCustom.slice() : [];
+    spbDeletedIds = Array.isArray(state.spbDeleted) ? state.spbDeleted.slice() : [];
+    favorites = Array.isArray(state.favorites) ? state.favorites.slice() : [];
+    lastDeleted = null;
+    lastSpbDeleted = null;
+
+    document.querySelectorAll("[data-plan-item]").forEach(function (item) {
+      if (item.getAttribute("data-plan-custom") === "true") item.remove();
+      else {
+        item.removeAttribute("data-plan-deleted");
+        item.hidden = false;
+      }
+    });
+    document.querySelectorAll("[data-spb-item]").forEach(function (item) {
+      if (item.getAttribute("data-spb-custom") === "true") item.remove();
+      else {
+        item.removeAttribute("data-spb-deleted");
+        item.hidden = false;
+      }
+    });
+    cacheSharedState();
+    renderStoredPlans();
+    renderStoredSpbPlans();
+    ensureDeleteButtons();
+    var validIds = activePlanItems().map(function (item) { return item.getAttribute("data-plan-item"); });
+    favorites = favorites.filter(function (id) { return validIds.indexOf(id) !== -1; });
+    writeArray(FAVORITES_KEY, favorites);
+    renderFavorites();
+    applyFilter(activeFilter);
+    notifyPlansChanged();
+  }
+
+  function saveSharedPlans() {
+    if (syncBusy) return Promise.resolve();
+    syncBusy = true;
+    pendingSync = true;
+    setSyncStatus("saving", "Общие планы · сохраняем…");
+    var payload = sharedState();
+    payload.baseRevision = serverRevision;
+    return window.fetch("/api/plans", {
+      method: "PUT",
+      cache: "no-store",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    }).then(function (response) {
+      return response.json().catch(function () { return {}; }).then(function (data) {
+        return { response: response, data: data };
+      });
+    }).then(function (result) {
+      if (result.response.status === 409) {
+        pendingSync = false;
+        applySharedState(result.data || {});
+        setSyncStatus("conflict", "Планы изменились на другом устройстве · повтори действие");
+        showToast("Планы обновились на другом устройстве. Повтори действие.", null);
+        return;
+      }
+      if (!result.response.ok) throw new Error("plans_save");
+      serverRevision = Number(result.data.revision) || serverRevision + 1;
+      pendingSync = false;
+      setSyncStatus("saved", "Общие планы · сохранено на сервере");
+    }).catch(function () {
+      setSyncStatus("error", "Нет связи · изменения пока только в кэше");
+    }).then(function () {
+      syncBusy = false;
+    });
+  }
+
+  function refreshSharedPlans(initial) {
+    if (syncBusy) return Promise.resolve();
+    if (pendingSync) return saveSharedPlans();
+    return window.fetch("/api/plans", { cache: "no-store" }).then(function (response) {
+      if (!response.ok) throw new Error("plans_load");
+      return response.json();
+    }).then(function (state) {
+      if (syncBusy) return;
+      if (initial && !state.initialized && hasLocalSharedChanges()) {
+        saveSharedPlans();
+        return;
+      }
+      if (initial || (Number(state.revision) || 0) !== serverRevision) applySharedState(state);
+      setSyncStatus("ready", "Общие планы · синхронизировано");
+    }).catch(function () {
+      if (initial) setSyncStatus("error", "Нет связи · используем локальный кэш");
+    });
   }
 
   function isDeleted(item) {
@@ -271,6 +395,7 @@
     writeArray(FAVORITES_KEY, favorites);
     renderFavorites();
     if (activeFilter === "favorites") applyFilter(activeFilter);
+    saveSharedPlans();
   }
 
   function randomItem(items) {
@@ -502,6 +627,7 @@
     applyFilter(activeFilter);
     notifyPlansChanged();
     showToast(lastDeleted.name + " удалено", undoDelete);
+    saveSharedPlans();
   }
 
   function undoDelete() {
@@ -528,6 +654,7 @@
     applyFilter(activeFilter);
     notifyPlansChanged();
     showToast(deleted.name + " восстановлено", null);
+    saveSharedPlans();
   }
 
   function addPlan(form) {
@@ -572,6 +699,7 @@
     notifyPlansChanged();
     showToast(plan.name + " добавлено", null);
     item.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    saveSharedPlans();
   }
 
   function deleteSpbPlan(id) {
@@ -597,6 +725,7 @@
     writeArray(SPB_DELETED_KEY, spbDeletedIds);
     updateSpbEmpty();
     showToast(lastSpbDeleted.name + " удалено из Питера", undoSpbDelete);
+    saveSharedPlans();
   }
 
   function undoSpbDelete() {
@@ -619,6 +748,7 @@
     lastSpbDeleted = null;
     updateSpbEmpty();
     showToast(deleted.name + " восстановлено", null);
+    saveSharedPlans();
   }
 
   function addSpbPlan(form) {
@@ -658,6 +788,7 @@
     updateSpbEmpty();
     showToast(plan.name + " добавлено в Питер", null);
     item.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    saveSharedPlans();
   }
 
   function setupSpbCrud() {
@@ -665,12 +796,14 @@
     if (form) {
       form.addEventListener("submit", function (event) {
         event.preventDefault();
+        if (syncBusy) return;
         addSpbPlan(form);
       });
     }
     var list = document.querySelector("[data-spb-list]");
     if (list) {
       list.addEventListener("click", function (event) {
+        if (syncBusy) return;
         var remove = event.target.closest("[data-spb-delete]");
         if (remove) deleteSpbPlan(remove.getAttribute("data-spb-delete"));
       });
@@ -682,12 +815,14 @@
     if (form) {
       form.addEventListener("submit", function (event) {
         event.preventDefault();
+        if (syncBusy) return;
         addPlan(form);
       });
     }
     var grid = document.querySelector(".plan__grid");
     if (grid) {
       grid.addEventListener("click", function (event) {
+        if (syncBusy) return;
         var favorite = event.target.closest("[data-plan-favorite]");
         var remove = event.target.closest("[data-plan-delete]");
         if (favorite) toggleFavorite(favorite.getAttribute("data-plan-favorite"));
@@ -696,6 +831,7 @@
     }
     var undo = document.querySelector("[data-plan-undo]");
     if (undo) undo.addEventListener("click", function () {
+      if (syncBusy) return;
       if (undoAction) undoAction();
     });
   }
@@ -723,6 +859,18 @@
     });
     var shuffle = document.querySelector("[data-plan-shuffle]");
     if (shuffle) shuffle.addEventListener("click", chooseForUs);
+
+    refreshSharedPlans(true);
+    syncPoll = window.setInterval(function () {
+      if (!document.hidden) refreshSharedPlans(false);
+    }, 4000);
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) refreshSharedPlans(false);
+    });
+    window.addEventListener("online", function () {
+      if (pendingSync) saveSharedPlans();
+      else refreshSharedPlans(false);
+    });
   }
 
   if (document.readyState === "loading") {

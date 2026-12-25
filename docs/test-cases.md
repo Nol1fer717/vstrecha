@@ -102,7 +102,7 @@ updated: 2026-12-20
 | `TC-GALLERY-002` | Время встречи в галерее | Открыть галерею с фото | «Встретились в HH:MM МСК» — время кнопки «Встретились» | `test_photo_save_meeting_time_and_gallery` |
 | `TC-GALLERY-003` | Удаление фото | Нажать «Удалить», подтвердить | Карточка исчезает, показывается пустое состояние | `test_photo_save_meeting_time_and_gallery` |
 | `TC-API-001` | Доступ к фото без кода | `GET/POST /api/photos` без кода или с неверным кодом | `403` | `test_photos_require_code` |
-| `TC-API-002` | Галерея выключена | Сервер с пустым `PHOTO_CODE` | `503`, `photo_gallery_disabled` | `test_photos_disabled_without_configured_code` |
+| `TC-API-002` | Галерея без кода | Сервер с пустым `PHOTO_CODE`, GET и POST `/api/photos` | `200` на списке, `201` на загрузке; код не требуется | `test_photos_available_without_code` |
 | `TC-API-003` | CRUD фото | Загрузить, получить список, скачать, удалить | `201 → 200 → 200 (байты) → 200 (deleted) → 404` | `test_photo_upload_list_fetch_delete` |
 | `TC-API-004` | Список фото отдаёт время встречи | `POST /api/meeting` → загрузить фото → `GET /api/photos` | `meeting.epoch` совпадает с временем кнопки | `test_photos_list_includes_meeting_time` |
 
@@ -156,3 +156,12 @@ updated: 2026-12-20
 3. Если автоматизировать нельзя — записать в «Ручные проверки» и объяснить причину.
 4. Прогнать `pytest tests/api` и `pytest tests/e2e` локально.
 5. Открыть PR в `stage` и убедиться, что CI зелёный.
+
+
+## Общие планы и галерея без кода
+
+| ID | Что проверяем | Шаги | Ожидаемый результат | Автотест |
+|---|---|---|---|---|
+| `TC-PLAN-SYNC-001` | Два устройства | Две независимые browser context → избранное на первом → добавление на втором → удаление на первом → reload | Все изменения появляются на другом устройстве и сохраняются после reload | `tests/e2e/test_site.py::test_shared_plans_sync_between_two_devices` |
+| `TC-PLAN-UI-001` | Выбранное место и корзина | Выбрать Даккуазы в тёмной теме на 414px | Заливка только у кнопки места, корзина прозрачная, содержимое не пересекается | `tests/e2e/test_site.py::test_favorite_plan_does_not_overlap_delete` |
+| `TC-API-PLANS-001` | Версии общего состояния | GET → PUT с baseRevision 0 → GET → повторный PUT со старой версией | Данные атомарно сохраняются, revision растёт, конфликт возвращает 409 и серверное состояние | `tests/api/test_meeting_api.py::test_shared_plans_put_get_and_revision_conflict` |
