@@ -65,6 +65,7 @@
   var resultsHtmlByChapter = null;
   var resultsSeenChapters = {};
   var resultsSummaryOpen = false;
+  var resultsThanksOpen = false;
   var activeHighlightRoot = null;
   var summaryCardCache = null;
   var summaryCardPromise = null;
@@ -264,9 +265,10 @@
     resultsOpen = false;
     resultsChapter = null;
     resultsSummaryOpen = false;
+    resultsThanksOpen = false;
     planReturnToResults = false;
     document.body.classList.remove("has-results");
-    document.querySelectorAll("[data-results], [data-results-picker], [data-results-summary]").forEach(function (node) {
+    document.querySelectorAll("[data-results], [data-results-picker], [data-results-summary], [data-results-thanks]").forEach(function (node) {
       node.setAttribute("hidden", "");
     });
     document.querySelectorAll("[data-plan]").forEach(function (node) {
@@ -296,8 +298,9 @@
       resultsOpen = false;
       resultsChapter = null;
       resultsSummaryOpen = false;
+    resultsThanksOpen = false;
       document.body.classList.remove("has-results");
-      document.querySelectorAll("[data-results], [data-results-picker], [data-results-summary]").forEach(function (node) {
+      document.querySelectorAll("[data-results], [data-results-picker], [data-results-summary], [data-results-thanks]").forEach(function (node) {
         node.setAttribute("hidden", "");
       });
     }
@@ -446,7 +449,6 @@
       '<article class="yr-slide" aria-label="Итоги года">' +
         resultsKickerHtml(chapter.kicker || "Глава 01 · Valorant", ["valorant"], true) +
         '<h2 class="yr-title" tabindex="-1">Итоги <em>года</em></h2>' +
-        '<p class="yr-label">' + resultsMatchesLabel(total) + ' вместе. Даже пинг не разлучит нас 😉</p>' +
         '<p class="yr-hint">свайпни влево</p>' +
       '</article>'
     );
@@ -462,17 +464,21 @@
       '<article class="yr-slide yr-slide--winrate" aria-label="Наш винрейт">' +
         resultsKickerHtml("Наш винрейт", ["valorant"], false) +
         '<div class="yr-winrate">' +
-          '<div class="yr-big yr-big--score yr-winrate__score">' + Math.round(winrate) + '%</div>' +
-          '<p class="yr-label yr-winrate__label">побед</p>' +
+          '<div class="yr-winrate__layout">' +
+            '<div class="yr-winrate__hero">' +
+              '<div class="yr-big yr-big--score yr-winrate__score">' + Math.round(winrate) + '%</div>' +
+              '<p class="yr-label yr-winrate__label">побед</p>' +
+            '</div>' +
+            '<div class="yr-scorelegend">' +
+              '<span class="yr-scorepill yr-scorepill--w"><strong>' + wins + '</strong> побед</span>' +
+              '<span class="yr-scorepill yr-scorepill--d"><strong>' + draws + '</strong> ничьих</span>' +
+              '<span class="yr-scorepill yr-scorepill--l"><strong>' + losses + '</strong> поражений</span>' +
+            '</div>' +
+          '</div>' +
           '<div class="yr-scorebar" aria-hidden="true">' +
             '<span class="yr-scorebar__w" style="flex:' + wins + ' 1 0"></span>' +
             '<span class="yr-scorebar__d" style="flex:' + draws + ' 1 0"></span>' +
             '<span class="yr-scorebar__l" style="flex:' + losses + ' 1 0"></span>' +
-          '</div>' +
-          '<div class="yr-scorelegend">' +
-            '<span class="yr-scorepill yr-scorepill--w"><strong>' + wins + '</strong> побед</span>' +
-            '<span class="yr-scorepill yr-scorepill--d"><strong>' + draws + '</strong> ничьих</span>' +
-            '<span class="yr-scorepill yr-scorepill--l"><strong>' + losses + '</strong> поражений</span>' +
           '</div>' +
         '</div>' +
       '</article>'
@@ -773,6 +779,7 @@
 
     function setMode(mode) {
       state.mode = mode;
+      root.setAttribute("data-highlight-mode", mode);
       if (jokeItem) jokeItem.hidden = mode === "second";
       if (realItem) realItem.hidden = mode === "first";
       if (transition) transition.hidden = mode !== "second";
@@ -896,7 +903,9 @@
       losses: grouped(losses),
       draws: grouped(draws),
       winrate: winrate,
-      favoriteAgents: favorites.join(" и "),
+      favoriteAgents: favorites.length === 2
+        ? "у меня " + favorites[0] + " · у тебя " + favorites[1]
+        : favorites.join(" и "),
       totalMessages: grouped(messages),
       voiceMinutes: grouped(voiceMinutes),
       voiceDays: voiceDays,
@@ -1047,14 +1056,36 @@
     ctx.arc(92, 1780, 150, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.textAlign = "center";
+    ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
     ctx.fillStyle = "#352a3a";
-    ctx.font = summaryFont("400", 86, serif);
-    ctx.fillText("Наши итоги", 540, 205);
+    ctx.font = summaryFont("400", 72, serif);
+    ctx.fillText("Наши итоги", 120, 205);
     ctx.fillStyle = "#705384";
     ctx.font = summaryFont("400", 116, serif, true);
-    ctx.fillText("2026", 540, 330);
+    ctx.fillText("2026", 120, 330);
+
+    if (images.duo && images.duo.width) {
+      var duoX = 710;
+      var duoY = 88;
+      var duoWidth = 250;
+      var duoHeight = 250;
+      var duoScale = Math.max(duoWidth / images.duo.width, duoHeight / images.duo.height);
+      var duoSourceWidth = duoWidth / duoScale;
+      var duoSourceHeight = duoHeight / duoScale;
+      var duoSourceX = (images.duo.width - duoSourceWidth) / 2;
+      var duoSourceY = (images.duo.height - duoSourceHeight) * 0.18;
+      ctx.save();
+      summaryRoundRect(ctx, duoX, duoY, duoWidth, duoHeight, 32);
+      ctx.clip();
+      ctx.drawImage(images.duo, duoSourceX, duoSourceY, duoSourceWidth, duoSourceHeight,
+        duoX, duoY, duoWidth, duoHeight);
+      ctx.restore();
+      summaryRoundRect(ctx, duoX, duoY, duoWidth, duoHeight, 32);
+      ctx.strokeStyle = "#aa96b3";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
 
     var left = 144;
     var rightEdge = 936;
@@ -1088,7 +1119,7 @@
     ctx.font = summaryFont("700", 20, sans);
     summaryTrackedText(ctx, "ВИНРЕЙТ", vRight, vy + 204, 2.2, "left");
 
-    ctx.fillStyle = "#386c50";
+    ctx.fillStyle = "#705384";
     ctx.font = summaryFont("400", 54, serif);
     var winrateText = data.winrate + "%";
     ctx.fillText(winrateText, vRight, vy + 262);
@@ -1102,7 +1133,7 @@
     var pillGap = 14;
     var pillWidth = (vw - 96 - pillGap * 2) / 3;
     summaryDrawPill(ctx, left, pillTop, pillWidth, pillHeight, data.wins, "побед",
-      "#386c50", "rgba(132, 192, 158, 0.10)", "rgba(132, 192, 158, 0.28)");
+      "#705384", "rgba(112, 83, 132, 0.10)", "rgba(112, 83, 132, 0.28)");
     summaryDrawPill(ctx, left + pillWidth + pillGap, pillTop, pillWidth, pillHeight, data.draws, "ничьих",
       "#352a3a", "rgba(242, 238, 231, 0.07)", "rgba(242, 238, 231, 0.18)");
     summaryDrawPill(ctx, left + (pillWidth + pillGap) * 2, pillTop, pillWidth, pillHeight, data.losses, "поражений",
@@ -1190,12 +1221,14 @@
     summaryCardPromise = Promise.all([
       loadSummaryImage("assets/icons/valorant.svg"),
       loadSummaryImage("assets/icons/telegram.svg"),
-      loadSummaryImage("assets/icons/discord.svg")
+      loadSummaryImage("assets/icons/discord.svg"),
+      loadSummaryImage("assets/agents-duo.jpg")
     ]).then(function (images) {
       var canvas = drawSummaryCard({
         valorant: images[0],
         telegram: images[1],
-        discord: images[2]
+        discord: images[2],
+        duo: images[3]
       });
       return summaryCanvasToBlob(canvas).then(function (blob) {
         var url = "";
@@ -1404,6 +1437,7 @@
     resultsOpen = true;
     resultsChapter = null;
     resultsSummaryOpen = false;
+    resultsThanksOpen = false;
     planReturnToResults = false;
     updateResultsPickerPlan();
     document.body.classList.remove("is-plan");
@@ -1417,7 +1451,7 @@
     document.querySelectorAll("[data-arrived]").forEach(function (node) {
       node.setAttribute("hidden", "");
     });
-    document.querySelectorAll("[data-results], [data-results-summary]").forEach(function (node) {
+    document.querySelectorAll("[data-results], [data-results-summary], [data-results-thanks]").forEach(function (node) {
       node.setAttribute("hidden", "");
     });
     document.querySelectorAll("[data-results-picker]").forEach(function (node) {
@@ -1433,6 +1467,7 @@
     if (!renderResultsChapter(chapterKey)) return;
     resultsOpen = true;
     resultsSummaryOpen = false;
+    resultsThanksOpen = false;
     planReturnToResults = false;
     document.body.classList.remove("is-plan");
     document.body.classList.add("has-results");
@@ -1445,7 +1480,7 @@
     document.querySelectorAll("[data-arrived]").forEach(function (node) {
       node.setAttribute("hidden", "");
     });
-    document.querySelectorAll("[data-results-picker], [data-results-summary]").forEach(function (node) {
+    document.querySelectorAll("[data-results-picker], [data-results-summary], [data-results-thanks]").forEach(function (node) {
       node.setAttribute("hidden", "");
     });
     document.querySelectorAll("[data-results]").forEach(function (node) {
@@ -1458,13 +1493,14 @@
     return true;
   }
 
-  function showResultsSummary() {
+  function showResultsThanks() {
     if (!arrived) return false;
     if (!resultsSummaryUnlocked()) return false;
     pauseActiveHighlight();
     resultsOpen = true;
     resultsChapter = null;
-    resultsSummaryOpen = true;
+    resultsSummaryOpen = false;
+    resultsThanksOpen = true;
     planReturnToResults = false;
     document.body.classList.remove("is-plan");
     document.body.classList.add("has-results");
@@ -1477,7 +1513,38 @@
     document.querySelectorAll("[data-arrived]").forEach(function (node) {
       node.setAttribute("hidden", "");
     });
-    document.querySelectorAll("[data-results], [data-results-picker]").forEach(function (node) {
+    document.querySelectorAll("[data-results], [data-results-picker], [data-results-summary]").forEach(function (node) {
+      node.setAttribute("hidden", "");
+    });
+    document.querySelectorAll("[data-results-thanks]").forEach(function (node) {
+      node.removeAttribute("hidden");
+    });
+    setText("[data-sr-status]", "Спасибо за этот год.");
+    focusResultsHeading("#thanks-title");
+    return true;
+  }
+
+  function showResultsSummary() {
+    if (!arrived) return false;
+    if (!resultsSummaryUnlocked()) return false;
+    pauseActiveHighlight();
+    resultsOpen = true;
+    resultsChapter = null;
+    resultsSummaryOpen = true;
+    resultsThanksOpen = false;
+    planReturnToResults = false;
+    document.body.classList.remove("is-plan");
+    document.body.classList.add("has-results");
+    document.querySelectorAll("[data-countdown]").forEach(function (node) {
+      node.setAttribute("hidden", "");
+    });
+    document.querySelectorAll("[data-plan]").forEach(function (node) {
+      node.setAttribute("hidden", "");
+    });
+    document.querySelectorAll("[data-arrived]").forEach(function (node) {
+      node.setAttribute("hidden", "");
+    });
+    document.querySelectorAll("[data-results], [data-results-picker], [data-results-thanks]").forEach(function (node) {
       node.setAttribute("hidden", "");
     });
     document.querySelectorAll("[data-results-summary]").forEach(function (node) {
@@ -1495,9 +1562,10 @@
     resultsOpen = false;
     resultsChapter = null;
     resultsSummaryOpen = false;
+    resultsThanksOpen = false;
     planReturnToResults = false;
     document.body.classList.remove("has-results");
-    document.querySelectorAll("[data-results], [data-results-summary]").forEach(function (node) {
+    document.querySelectorAll("[data-results], [data-results-summary], [data-results-thanks]").forEach(function (node) {
       node.setAttribute("hidden", "");
     });
     document.querySelectorAll("[data-results-picker]").forEach(function (node) {
@@ -2034,6 +2102,7 @@
       raw === "results/valorant" ||
       raw === "results/communication" ||
       raw === "results/summary" ||
+      raw === "results/thanks" ||
       raw === "photo" ||
       raw === "gallery" ||
       raw === "calendar"
@@ -2055,6 +2124,7 @@
     }
     if (document.body.classList.contains("is-plan")) return "plan";
     if (arrived) {
+      if (resultsThanksOpen) return "results/thanks";
       if (resultsSummaryOpen) return "results/summary";
       if (resultsOpen) return resultsChapter ? "results/" + resultsChapter : "results";
       return "final";
@@ -2095,6 +2165,10 @@
     if (route === "calendar") {
       if (calendarItems.length) return "calendar";
       return arrived ? "final" : "";
+    }
+    if (route === "results/thanks") {
+      if (!arrived) return "";
+      return resultsSummaryUnlocked() ? "results/thanks" : "results";
     }
     if (route === "results/summary") {
       if (!arrived) return "";
@@ -2137,6 +2211,12 @@
       if (!resultsOpen || resultsChapter !== null || resultsSummaryOpen) {
         showResultsPicker();
       }
+      return;
+    }
+    if (target === "results/thanks") {
+      if (activeOverlay) hideOverlay(activeOverlay);
+      if (document.body.classList.contains("is-plan")) hidePlan();
+      if (!resultsThanksOpen) showResultsThanks();
       return;
     }
     if (target === "results/summary") {
@@ -3100,9 +3180,22 @@
     });
     document.querySelectorAll("[data-results-picker-summary], [data-results-summary-open]").forEach(function (node) {
       node.addEventListener("click", function () {
-        if (showResultsSummary()) setRoute("results/summary");
+        if (showResultsThanks()) setRoute("results/thanks");
       });
     });
+    var thanksBack = document.querySelector("[data-thanks-back]");
+    if (thanksBack) {
+      thanksBack.addEventListener("click", function () {
+        showResultsPicker();
+        setRoute("results", true);
+      });
+    }
+    var thanksOpenSummary = document.querySelector("[data-thanks-open-summary]");
+    if (thanksOpenSummary) {
+      thanksOpenSummary.addEventListener("click", function () {
+        if (showResultsSummary()) setRoute("results/summary");
+      });
+    }
     var summaryBack = document.querySelector("[data-summary-back]");
     if (summaryBack) {
       summaryBack.addEventListener("click", function () {
@@ -3310,6 +3403,11 @@
           setRoute(backToResults ? "results" : (arrived ? "final" : ""), true);
           return;
         }
+        if (resultsThanksOpen) {
+          showResultsPicker();
+          setRoute("results", true);
+          return;
+        }
         if (resultsSummaryOpen) {
           showResultsPicker();
           setRoute("results", true);
@@ -3394,6 +3492,12 @@
         unlockMeeting();
         showFinal();
         showResultsChapter("communication");
+      } else if (preview === "results-thanks") {
+        unlockMeeting();
+        showFinal();
+        markResultsChapterSeen("valorant");
+        markResultsChapterSeen("communication");
+        showResultsThanks();
       } else if (preview === "results-summary") {
         unlockMeeting();
         showFinal();

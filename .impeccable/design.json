@@ -140,6 +140,11 @@
         "name": "wish-list-enter",
         "value": "260ms; stagger 45ms",
         "purpose": "Появление новой пары без изменения высоты; отключается при reduced motion."
+      },
+      {
+        "name": "results-button-sheen",
+        "value": "3200ms",
+        "purpose": "Мягкий световой проход и импульс розовой кнопки итогов; отключается при reduced motion."
       }
     ],
     "breakpoints": [
@@ -267,6 +272,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "2a0e072ce322b9dc86f1a273dbc6ec3fc70990a38f5a1b5ffd3dfdc077ce4b34"
+    "digest": "1eed519125aa1c73584dc3b3c3bc69490cc5aea555d2df9eb1f268b1d57bc9fa"
   }
 }

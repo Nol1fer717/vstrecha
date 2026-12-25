@@ -115,14 +115,14 @@ updated: 2026-12-13
   - случайный выбор использует `crypto.getRandomValues` с fallback на `Math.random`;
   - сегодняшняя карточка на главной получает подходящий текст из `config.calendar`;
   - блок «В списке желаний» показывает по два из 20 мест и каждые 4 секунды переходит к следующей паре; ротация останавливается при наведении, фокусе, скрытой вкладке, выходе блока за viewport и `prefers-reduced-motion`.
-- `showResultsPicker()` / `showResultsChapter()` / `showResultsSummary()` / `hideResults()`:
+- `showResultsPicker()` / `showResultsChapter()` / `showResultsThanks()` / `showResultsSummary()` / `hideResults()`:
   - `body.has-results`
   - строит слайды из `window.YEAR_RESULTS` (`countdown/year-results.js`) по главам: Valorant и «Общение» (Telegram, Discord)
   - выбор главы показывает свайп-историю только этой главы
   - `goResultsSlide()` / `syncResultsIndexFromScroll()` — навигация стрелками, точками и свайпом
   - `Esc` и «к главам» возвращают на выбор главы, «на финал» / `Esc` на выборе — на финал
   - план открывается с экрана выбора главы и возвращает обратно на него
-  - «Сводка года» (`#results/summary`) открывается после обеих глав с выбора глав или с последнего слайда главы; `drawSummaryCard()` рисует PNG 1080×1920 на Canvas в браузере, `ensureSummaryCard()` кэширует blob/URL, `shareSummary()` использует Web Share API с файлом и откатывается на скачивание `nashi-itogi-2026.png`
+  - «Сводка года» сначала открывает благодарность (`#results/thanks`), затем `#results/summary`; оба маршрута доступны после просмотра двух глав. `summaryData()` берёт числа и любимых агентов из `year-results.js`; `drawSummaryCard()` рисует PNG 1080×1920 на Canvas с молочно-сиреневой шапкой и иллюстрацией `assets/agents-duo.jpg`, `ensureSummaryCard()` загружает три иконки и иллюстрацию и кэширует blob/URL, `shareSummary()` использует Web Share API с файлом и откатывается на скачивание `nashi-itogi-2026.png`
   - Stage-кнопки «Сбросить таймер» и «Вернуть таймер» создаются скриптом только на stage/localhost и отсутствуют в HTML production
 
 ### Время нажатия
@@ -157,6 +157,7 @@ v2-midnight.html?preview=final
 v2-midnight.html?preview=results
 v2-midnight.html?preview=results-valorant
 v2-midnight.html?preview=results-communication
+v2-midnight.html?preview=results-thanks
 v2-midnight.html?preview=results-summary
 v2-midnight.html?preview=plan
 ```

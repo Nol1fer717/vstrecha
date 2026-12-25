@@ -213,6 +213,7 @@ def test_calendar_quiz_questions_and_answers(page, live_server):
 
     card23 = overlay.locator('[data-calendar-card][data-date="2026-12-23"]')
     card25 = overlay.locator('[data-calendar-card][data-date="2026-12-25"]')
+    card26 = overlay.locator('[data-calendar-card][data-date="2026-12-26"]')
     card27 = overlay.locator('[data-calendar-card][data-date="2026-12-27"]')
     card30 = overlay.locator('[data-calendar-card][data-date="2026-12-30"]')
 
@@ -220,8 +221,10 @@ def test_calendar_quiz_questions_and_answers(page, live_server):
     assert card23.locator("[data-calendar-option]").all_text_contents() == ["Юра", "Карина"]
     assert card25.locator(".calendar-card__text").text_content() == "Сколько матчей мы сыграли вместе?"
     assert card25.locator("[data-calendar-option]").all_text_contents() == ["До 500", "500–700", "Больше 700"]
-    assert card27.locator(".calendar-card__text").text_content() == "Кто чаще начинал новые разговоры?"
-    assert card27.locator("[data-calendar-option]").all_text_contents() == ["Юра", "Карина", "Поровну"]
+    assert card26.locator(".calendar-card__text").text_content() == "Кто чаще начинал новые разговоры?"
+    assert card26.locator("[data-calendar-option]").all_text_contents() == ["Юра", "Карина", "Поровну"]
+    assert card27.locator(".calendar-card__text").text_content() == "Обними кого-нибудь мысленно. Желательно меня)"
+    assert card27.locator("[data-calendar-option]").count() == 0
     assert card30.locator(".calendar-card__text").text_content() == "Какой месяц был самым болтливым в Telegram?"
     assert card30.locator("[data-calendar-option]").all_text_contents() == ["Март", "Май", "Октябрь"]
 
@@ -398,7 +401,7 @@ def test_final_results_plan_and_photo_open(page, live_server):
     assert dot_count == 7
     assert f"1 / {dot_count}" in results.locator("[data-results-counter]").inner_text()
     valorant_text = results.text_content().replace("\u00a0", " ")
-    assert "625 матчей вместе. Даже пинг не разлучит нас 😉" in valorant_text
+    assert "625 матчей вместе. Даже пинг не разлучит нас 😉" not in valorant_text
     assert "Твой хайлайт года 🔥" in valorant_text
     assert "Юра" in valorant_text
     assert "Карина" in valorant_text
@@ -449,9 +452,25 @@ def test_final_results_plan_and_photo_open(page, live_server):
     assert "166" not in results_text
     assert results.locator(".yr-badge--telegram").count() >= 1
     assert results.locator(".yr-badge--discord").count() >= 1
-    assert results.locator(".yr-sticker img").count() == 2
-    assert "Мой топ-1 стикер" in results_text
-    assert "Твой топ-1 стикер" in results_text
+    for index in range(6):
+        sticker = results.locator(".yr-sticker").nth(index)
+        sticker.scroll_into_view_if_needed()
+        sticker.locator("img").evaluate("img => img.decode()")
+    assert results.locator(".yr-sticker").evaluate_all(
+        """nodes => nodes.map(node => ({
+            label: node.querySelector('span').textContent,
+            count: node.querySelector('small').textContent,
+            src: node.querySelector('img').getAttribute('src'),
+            loaded: node.querySelector('img').naturalWidth > 0
+        }))"""
+    ) == [
+        {"label": "Мой топ-1 стикер", "count": "18 раз", "src": "assets/stickers/yura-top.webp", "loaded": True},
+        {"label": "Твой топ-1 стикер", "count": "19 раз", "src": "assets/stickers/karina-top.webp", "loaded": True},
+        {"label": "Мой топ-2 стикер", "count": "9 раз", "src": "assets/stickers/yura-2.webp", "loaded": True},
+        {"label": "Твой топ-2 стикер", "count": "9 раз", "src": "assets/stickers/karina-2.webp", "loaded": True},
+        {"label": "Мой топ-3 стикер", "count": "5 раз", "src": "assets/stickers/yura-3.webp", "loaded": True},
+        {"label": "Твой топ-3 стикер", "count": "9 раз", "src": "assets/stickers/karina-3.webp", "loaded": True},
+    ]
 
     results.locator("[data-results-close]").click()
     picker.wait_for(state="visible")
@@ -484,7 +503,7 @@ def test_valorant_slides_copy_updates(page, live_server):
 
     cover = slides.nth(0)
     cover_text = cover.text_content().replace("\u00a0", " ")
-    assert "625 матчей вместе. Даже пинг не разлучит нас 😉" in cover_text
+    assert "625 матчей вместе. Даже пинг не разлучит нас 😉" not in cover_text
     assert "данные на" not in cover_text.lower()
     assert cover.locator(".yr-sub").count() == 0
 
@@ -523,10 +542,14 @@ def test_valorant_winrate_slide(page, live_server):
     )
     assert card_style["radius"] == "18px"
     assert card_style["border"] >= 1
+    assert card.locator(".yr-winrate__layout").count() == 1
+    assert card.locator(".yr-winrate__layout").evaluate(
+        "node => getComputedStyle(node).gridTemplateColumns.split(' ').length"
+    ) == 2
 
     score = slide.locator(".yr-winrate__score")
     assert score.text_content().strip() == "56%"
-    assert score.evaluate("node => getComputedStyle(node).color") == "rgb(56, 108, 80)"
+    assert score.evaluate("node => getComputedStyle(node).color") == "rgb(112, 83, 132)"
 
     bar = slide.locator(".yr-scorebar")
     assert bar.locator("span").count() == 3
@@ -539,15 +562,18 @@ def test_valorant_winrate_slide(page, live_server):
     assert boxes[0]["right"] <= boxes[1]["right"] <= boxes[2]["right"]
     assert boxes[0]["width"] > boxes[2]["width"] > boxes[1]["width"] > 0
     assert bar.locator(".yr-scorebar__d").evaluate("node => getComputedStyle(node).backgroundColor") == "rgb(241, 215, 136)"
+    assert bar.locator(".yr-scorebar__w").evaluate("node => getComputedStyle(node).backgroundColor") == "rgb(185, 162, 220)"
+    assert bar.locator(".yr-scorebar__l").evaluate("node => getComputedStyle(node).backgroundColor") == "rgb(239, 173, 194)"
 
     pills = slide.locator(".yr-scorepill")
     assert pills.count() == 3
+    assert pills.nth(0).evaluate("node => getComputedStyle(node).borderTopLeftRadius") == "0px"
     assert [pills.nth(i).text_content().strip() for i in range(3)] == [
         "344 побед",
         "14 ничьих",
         "267 поражений",
     ]
-    assert pills.nth(0).locator("strong").evaluate("node => getComputedStyle(node).color") == "rgb(56, 108, 80)"
+    assert pills.nth(0).locator("strong").evaluate("node => getComputedStyle(node).color") == "rgb(112, 83, 132)"
     assert pills.nth(1).locator("strong").evaluate("node => getComputedStyle(node).color") == "rgb(53, 42, 58)"
     assert pills.nth(2).locator("strong").evaluate("node => getComputedStyle(node).color") == "rgb(152, 76, 92)"
 
@@ -586,6 +612,11 @@ def test_results_summary_unlock_and_navigation(page, live_server):
     cta = results.locator("[data-results-summary-cta]")
     cta.wait_for(state="visible")
     cta.locator("[data-results-summary-open]").click()
+    thanks = page.locator("[data-results-thanks]")
+    thanks.wait_for(state="visible")
+    assert page.url.endswith("#results/thanks")
+    assert "Спасибо, что сделала этот год намного ярче, чем он мог бы быть." in thanks.inner_text()
+    thanks.locator("[data-thanks-open-summary]").click()
 
     summary = page.locator("[data-results-summary]")
     summary.wait_for(state="visible")
@@ -606,6 +637,9 @@ def test_results_summary_unlock_and_navigation(page, live_server):
     assert picker.locator("[data-results-picker-plan]").is_visible()
 
     picker.locator("[data-results-picker-summary]").click()
+    thanks = page.locator("[data-results-thanks]")
+    thanks.wait_for(state="visible")
+    thanks.locator("[data-thanks-open-summary]").click()
     summary.wait_for(state="visible")
     assert page.url.endswith("#results/summary")
 
@@ -619,6 +653,36 @@ def test_results_summary_unlock_and_navigation(page, live_server):
     picker.wait_for(state="visible")
     assert page.url.endswith("#results")
     assert summary.is_hidden()
+
+
+def test_results_summary_uses_valorant_palette_and_agents_illustration(page, live_server):
+    page.add_init_script(
+        """{
+            window.__summaryText = [];
+            window.__summaryImages = [];
+            const fillText = CanvasRenderingContext2D.prototype.fillText;
+            CanvasRenderingContext2D.prototype.fillText = function (text, ...args) {
+                window.__summaryText.push({text: String(text), color: this.fillStyle});
+                return fillText.call(this, text, ...args);
+            };
+            const drawImage = CanvasRenderingContext2D.prototype.drawImage;
+            CanvasRenderingContext2D.prototype.drawImage = function (image, ...args) {
+                window.__summaryImages.push(image.currentSrc || image.src || '');
+                return drawImage.call(this, image, ...args);
+            };
+        }"""
+    )
+    page.goto(live_server + "/?preview=results-summary")
+    preview = page.locator("[data-summary-preview]")
+    preview.wait_for(state="visible")
+    page.wait_for_function("() => document.querySelector('[data-summary-preview]').naturalWidth === 1080")
+
+    drawn_text = page.evaluate("window.__summaryText")
+    assert "у меня Jett · у тебя Sage" in {item["text"] for item in drawn_text}
+    winrate = next(item for item in drawn_text if item["text"] == "56%")
+    assert winrate["color"] == "#705384"
+    assert all(item["color"] != "#386c50" for item in drawn_text)
+    assert any(src.endswith("assets/agents-duo.jpg") for src in page.evaluate("window.__summaryImages"))
 
 
 def test_results_summary_download_and_share(page, live_server):
@@ -997,7 +1061,7 @@ def test_photo_route_before_meeting_is_ignored(page, live_server):
 
 def test_results_route_before_meeting_is_ignored(page, live_server):
     route_time(page, "2026-12-22T12:00:00+03:00")
-    for hash_value in ("#results", "#results/valorant", "#results/communication"):
+    for hash_value in ("#results", "#results/valorant", "#results/communication", "#results/thanks", "#results/summary"):
         page.goto(live_server + "/" + hash_value)
         page.wait_for_selector('html[data-time-source="server"]')
         page.locator(".calendar-banner").wait_for(state="visible")
@@ -1399,6 +1463,7 @@ def test_plan_available_before_meeting_and_favorites_persist(page, live_server):
     plan.wait_for(state="visible")
     assert page.locator("[data-countdown]").is_hidden()
     assert page.url.endswith("#plan")
+    assert plan.locator(".spb-plan__head strong").text_content() == "Жилье уже есть"
 
     page.locator('[data-plan-favorite="dacquoise"]').click()
     page.locator('[data-plan-favorite="meerkats"]').click()
@@ -1762,3 +1827,74 @@ def test_valorant_fresh_agent_counts_and_metric_dates(page, live_server):
         note = slides.nth(index).locator(".yr-sub").inner_text()
         assert "Матчи — на 25 декабря" in note
         assert "KDA и винрейт — на 21 декабря" in note
+
+
+def test_valorant_winrate_mobile_redesign(page, live_server):
+    page.set_viewport_size({"width": 414, "height": 896})
+    page.goto(live_server + "/?preview=results-valorant")
+    results = page.locator("[data-results]")
+    results.wait_for(state="visible")
+    card = results.locator(".yr-slide").nth(2).locator(".yr-winrate")
+    layout = card.locator(".yr-winrate__layout")
+    hero = card.locator(".yr-winrate__hero").bounding_box()
+    legend = card.locator(".yr-scorelegend").bounding_box()
+    assert hero is not None and legend is not None
+    assert layout.evaluate("node => getComputedStyle(node).gridTemplateColumns.split(' ').length") == 1
+    assert card.locator(".yr-scorelegend").evaluate(
+        "node => getComputedStyle(node).gridTemplateColumns.split(' ').length"
+    ) == 3
+    assert hero["y"] + hero["height"] <= legend["y"] + 1
+    score_bounds = card.locator(".yr-winrate__score").evaluate(
+        "node => { const range = document.createRange(); range.selectNodeContents(node); const rect = range.getBoundingClientRect(); return {left: rect.x, right: rect.x + rect.width}; }"
+    )
+    assert score_bounds["left"] >= hero["x"] - 1
+    assert score_bounds["right"] <= hero["x"] + hero["width"] + 1
+    assert card.locator(".yr-scorebar").is_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+
+
+def test_highlight_video_stays_centered_after_skip(page, live_server):
+    page.set_viewport_size({"width": 414, "height": 896})
+    page.add_init_script(
+        "localStorage.setItem('countdownResultsSeen', JSON.stringify({valorant:true,communication:true}));"
+    )
+    page.goto(live_server + "/?preview=results-valorant")
+    results = page.locator("[data-results]")
+    results.wait_for(state="visible")
+    results.locator("[data-results-dot]").last.click()
+    joke = results.locator('[data-highlight-video="joke"]')
+    joke.wait_for(state="visible")
+    page.wait_for_timeout(500)
+    joke_box = joke.bounding_box()
+    joke_center_y = joke_box["y"] + joke_box["height"] / 2
+
+    results.locator("[data-highlight-skip]").click()
+    real = results.locator('[data-highlight-video="real"]')
+    real.wait_for(state="visible")
+    page.wait_for_timeout(350)
+    real_box = real.bounding_box()
+    real_center_y = real_box["y"] + real_box["height"] / 2
+    assert abs(real_center_y - joke_center_y) <= 2
+
+
+def test_results_button_animated_without_arrow(page, live_server):
+    page.goto(live_server + "/?preview=final")
+    button = page.locator("[data-results-open]")
+    button.wait_for(state="visible")
+    assert "button--results" in (button.get_attribute("class") or "")
+    assert button.locator("svg").count() == 0
+    assert button.evaluate("node => getComputedStyle(node, '::before').animationName") == "results-button-sheen"
+
+    page.emulate_media(reduced_motion="reduce")
+    page.reload()
+    button = page.locator("[data-results-open]")
+    button.wait_for(state="visible")
+    assert button.evaluate("node => getComputedStyle(node, '::before').animationName") == "none"
+
+
+def test_final_media_note_describes_animation(page, live_server):
+    page.goto(live_server + "/?preview=final")
+    note = page.locator(".final__media-note")
+    note.wait_for(state="visible")
+    assert note.inner_text() == "наш январь · в движении"
+    assert "кадр" not in note.inner_text()

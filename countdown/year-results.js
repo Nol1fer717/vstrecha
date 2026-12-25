@@ -354,6 +354,26 @@ window.YEAR_RESULTS = {
           "label": "Твой топ-1 стикер",
           "count": "19 раз",
           "src": "assets/stickers/karina-top.webp"
+        },
+        {
+          "label": "Мой топ-2 стикер",
+          "count": "9 раз",
+          "src": "assets/stickers/yura-2.webp"
+        },
+        {
+          "label": "Твой топ-2 стикер",
+          "count": "9 раз",
+          "src": "assets/stickers/karina-2.webp"
+        },
+        {
+          "label": "Мой топ-3 стикер",
+          "count": "5 раз",
+          "src": "assets/stickers/yura-3.webp"
+        },
+        {
+          "label": "Твой топ-3 стикер",
+          "count": "9 раз",
+          "src": "assets/stickers/karina-3.webp"
         }
       ]
     },

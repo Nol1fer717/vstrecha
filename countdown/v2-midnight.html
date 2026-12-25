@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#eee6f2">
   <title>Встреча — наш маленький планер</title>
   <link rel="stylesheet" href="base.css?v=20261224">
-  <link rel="stylesheet" href="vstrecha.css?v=20261225-3">
+  <link rel="stylesheet" href="vstrecha.css?v=20261225-5">
 </head>
 <body>
   <svg class="svg-defs" aria-hidden="true" width="0" height="0">
@@ -120,7 +120,7 @@
       </div>
 
       <div class="final" data-arrived hidden>
-        <div class="final__media"><video src="assets/final.mp4" autoplay loop muted playsinline preload="auto" aria-hidden="true"></video><span class="final__media-note">этот кадр — нашему январю</span></div>
+        <div class="final__media"><video src="assets/final.mp4" autoplay loop muted playsinline preload="auto" aria-hidden="true"></video><span class="final__media-note">наш январь · в движении</span></div>
         <div class="final__copy">
           <p class="topline"><span data-config-arrived-kicker>Этот день настал</span></p>
           <h2 class="final__title" tabindex="-1"><span data-config-arrived>УРА!</span></h2>
@@ -132,7 +132,7 @@
         <div class="expectation final__path" role="img" aria-label="Путь — 100 процентов"><div class="expectation__top"><span>Весь путь</span><strong>100%</strong></div><div class="expectation__track" aria-hidden="true"><div class="expectation__fill"></div></div></div>
         <div class="final__actions">
           <button class="button button--primary" type="button" data-photo-open><svg aria-hidden="true"><use href="#icon-camera"/></svg><span>Фото-будка</span></button>
-          <button class="button button--soft" type="button" data-results-open><span>Итоги года</span><svg aria-hidden="true"><use href="#icon-arrow"/></svg></button>
+          <button class="button button--results" type="button" data-results-open><span>Итоги года</span></button>
           <button class="button button--text" type="button" data-plan-open-home><span>Наши планы</span></button>
         </div>
       </div>
@@ -214,7 +214,7 @@
         <section class="spb-plan" data-spb-plan aria-labelledby="spb-title">
           <div class="spb-plan__head">
             <div><span>А потом Питер · 7–8 января</span><h3 id="spb-title">Планы на Питер</h3></div>
-            <strong>Дом уже забронирован</strong>
+            <strong>Жилье уже есть</strong>
           </div>
           <details class="plan-add spb-plan__add" data-spb-add>
             <summary class="button button--soft"><svg aria-hidden="true"><use href="#icon-plus"/></svg><span>Добавить место в Питере</span></summary>
@@ -253,6 +253,18 @@
       </div>
     </div>
     <div class="yr-picker__foot"><button class="button button--primary" type="button" data-results-picker-summary hidden>Сводка года</button><button class="yr-plan-link" type="button" data-results-picker-plan hidden>А что дальше? <span>План на Москву</span></button><p class="yr-picker__foot-note">625 матчей · 20 482 сообщения · 65 суток в голосе</p></div>
+  </section>
+
+  <section class="results-thanks" data-results-thanks hidden aria-labelledby="thanks-title">
+    <div class="yr-picker__bar"><button class="yr-back" type="button" data-thanks-back><svg aria-hidden="true"><use href="#icon-back"/></svg> к главам</button><span class="yr-picker__stamp">наш 2026</span></div>
+    <div class="thanks__body">
+      <article class="thanks-card">
+        <svg class="thanks-card__spark" aria-hidden="true"><use href="#icon-spark"/></svg>
+        <h2 id="thanks-title" tabindex="-1">Перед цифрами — главное</h2>
+        <p>Спасибо, что сделала этот год намного ярче, чем он мог бы быть.</p>
+        <button class="button button--primary" type="button" data-thanks-open-summary>Открыть сводку года</button>
+      </article>
+    </div>
   </section>
 
   <section class="results-summary" data-results-summary hidden aria-labelledby="summary-title">
@@ -302,9 +314,9 @@
     </section>
   </div>
 
-  <script src="config.js?v=20261224"></script>
-  <script src="year-results.js?v=20261225"></script>
-  <script src="countdown.js?v=20261225"></script>
+  <script src="config.js?v=20261225-2"></script>
+  <script src="year-results.js?v=20261225-2"></script>
+  <script src="countdown.js?v=20261225-5"></script>
   <script src="plans.js?v=20261225-3"></script>
 </body>
 </html>
