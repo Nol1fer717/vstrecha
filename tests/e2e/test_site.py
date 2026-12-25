@@ -1421,6 +1421,7 @@ def test_results_picker_cards_content(page, live_server):
 
     assert picker.locator(".yr-picker__title").text_content().replace("\u00a0", " ").strip() == "Выбери главу"
     assert picker.locator(".yr-picker__lede").count() == 0
+    assert picker.locator(".yr-picker__foot-note").count() == 0
     assert picker.locator(".yr-picker-choice").count() == 2
 
     valorant = picker.locator('[data-results-chapter="valorant"]')
@@ -2084,7 +2085,7 @@ def test_plan_grid_empty_after_reload_when_all_plans_deleted(page, live_server):
     assert page.locator(".plan__grid").is_hidden()
 
 
-def test_valorant_fresh_agent_counts_and_metric_dates(page, live_server):
+def test_valorant_fresh_agent_counts_without_metric_dates(page, live_server):
     page.goto(live_server + "/?preview=results-valorant")
     results = page.locator("[data-results]")
     results.wait_for(state="visible")
@@ -2099,9 +2100,7 @@ def test_valorant_fresh_agent_counts_and_metric_dates(page, live_server):
     assert "230" in karina_top.locator(".yr-top-agent__games").inner_text()
 
     for index in (4, 5):
-        note = slides.nth(index).locator(".yr-sub").inner_text()
-        assert "Матчи — на 25 декабря" in note
-        assert "KDA и винрейт — на 21 декабря" in note
+        assert slides.nth(index).locator(".yr-sub").count() == 0
 
 
 def test_valorant_winrate_mobile_redesign(page, live_server):

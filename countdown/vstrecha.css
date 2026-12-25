@@ -1804,13 +1804,6 @@ body.has-overlay {
   padding: 12px 18px 24px;
 }
 
-.yr-picker__foot-note {
-  margin: 0;
-  color: var(--muted);
-  font-size: 11px;
-  text-align: center;
-}
-
 .yr-plan-link {
   min-height: 44px;
   padding: 10px 18px;
@@ -3593,10 +3586,6 @@ body.has-overlay {
   .yr-picker-choice__arrow {
     right: 20px;
     bottom: 22px;
-  }
-
-  .yr-picker__foot-note {
-    max-width: 32ch;
   }
 
   .yr-slide {
