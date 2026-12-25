@@ -1877,6 +1877,39 @@ def test_highlight_video_stays_centered_after_skip(page, live_server):
     assert abs(real_center_y - joke_center_y) <= 2
 
 
+@pytest.mark.parametrize("width,height", [(1440, 900), (2525, 1280)])
+def test_highlight_desktop_layout_stays_centered(page, live_server, width, height):
+    page.set_viewport_size({"width": width, "height": height})
+    page.goto(live_server + "/?preview=results-valorant")
+    results = page.locator("[data-results]")
+    results.wait_for(state="visible")
+    results.locator("[data-results-dot]").last.click()
+    joke = results.locator('[data-highlight-video="joke"]')
+    joke.wait_for(state="visible")
+    page.wait_for_function(
+        "() => Math.abs(document.querySelector('.yr-track').scrollLeft - document.querySelector('.yr-slide--highlight').offsetLeft) < 2"
+    )
+
+    def assert_centered(locator):
+        box = locator.bounding_box()
+        assert box is not None
+        assert abs(box["x"] + box["width"] / 2 - width / 2) <= 2
+        return box
+
+    assert_centered(results.locator(".yr-slide--highlight .yr-title"))
+    joke_box = assert_centered(joke)
+    assert 500 <= joke_box["width"] <= 651
+    assert joke_box["height"] <= joke_box["width"] * 9 / 16 + 1
+    assert_centered(results.locator("[data-highlight-skip]"))
+
+    joke_center_y = joke_box["y"] + joke_box["height"] / 2
+    results.locator("[data-highlight-skip]").click()
+    real = results.locator('[data-highlight-video="real"]')
+    real.wait_for(state="visible")
+    real_box = assert_centered(real)
+    assert abs(real_box["y"] + real_box["height"] / 2 - joke_center_y) <= 2
+
+
 def test_results_button_animated_without_arrow(page, live_server):
     page.goto(live_server + "/?preview=final")
     button = page.locator("[data-results-open]")
