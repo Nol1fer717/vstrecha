@@ -1,0 +1,57 @@
+name: Deploy production
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "countdown/**"
+      - ".github/workflows/deploy-production.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepare SSH
+        env:
+          SSHPASS: ${{ secrets.PROD_SSH_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$SSHPASS" || { echo "Secret PROD_SSH_PASSWORD is not configured"; exit 1; }
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends sshpass rsync openssh-client
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+          ssh-keyscan -T 15 -H 143.246.41.175 > ~/.ssh/known_hosts
+          test -s ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Deploy static site
+        env:
+          SSHPASS: ${{ secrets.PROD_SSH_PASSWORD }}
+        run: |
+          set -euo pipefail
+          sshpass -e rsync -az --timeout=30 --contimeout=20 \
+            -e "ssh -o StrictHostKeyChecking=yes -o ConnectTimeout=20" \
+            countdown/ root@143.246.41.175:/var/www/countdown/
+          sshpass -e ssh -o StrictHostKeyChecking=yes -o ConnectTimeout=20 \
+            root@143.246.41.175 \
+            "chown -R www-data:www-data /var/www/countdown && nginx -t && systemctl reload nginx"
+
+      - name: Smoke test production
+        run: |
+          set -euo pipefail
+          curl -fsS --max-time 20 https://vstrecha2027.ru/ > /dev/null
+          curl -fsS --max-time 20 https://vstrecha2027.ru/time > /dev/null
+          curl -fsS --max-time 20 https://vstrecha2027.ru/api/meeting > /dev/null
