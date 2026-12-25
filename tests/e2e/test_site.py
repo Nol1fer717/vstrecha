@@ -51,6 +51,15 @@ def test_home_meta_and_countdown(page, live_server):
     assert all(unit.strip() and unit.strip() != "--" for unit in units)
 
 
+def test_origin_note_uses_current_shared_story(page, live_server):
+    page.goto(live_server + "/")
+    note = page.locator(".origin-note__body p")
+    assert note.text_content() == "Пиво, клубника и брат Тейсти. Потом были долгие разговоры и увлекательные игры в Valorant."
+    assert "123" not in note.text_content()
+    assert "будильник" not in note.text_content().lower()
+    assert "625" not in note.text_content()
+
+
 def test_calendar_banner_route_progress_and_locked_button(page, live_server):
     route_time(page, "2026-12-20T12:00:00+03:00")
     page.goto(live_server + "/")
