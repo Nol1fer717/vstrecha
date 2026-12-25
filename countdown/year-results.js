@@ -1,12 +1,13 @@
 window.YEAR_RESULTS = {
   "year": 2026,
-  "dataDate": "21 декабря 2026",
+  "dataDate": "25 декабря 2026",
+  "agentsDataDate": "21 декабря 2026",
   "chapter": {
     "kicker": "Глава 01 · Valorant",
-    "totalMatches": 609,
+    "totalMatches": 625,
     "score": {
-      "wins": 333,
-      "losses": 262,
+      "wins": 344,
+      "losses": 267,
       "draws": 14
     },
     "acts": [
@@ -38,7 +39,7 @@ window.YEAR_RESULTS = {
       {
         "id": "V26 A6",
         "label": "окт–янв",
-        "matches": 143
+        "matches": 159
       }
     ],
     "players": [
@@ -48,7 +49,7 @@ window.YEAR_RESULTS = {
         "agents": [
           {
             "name": "Jett",
-            "matches": 417,
+            "matches": 428,
             "kda": 1.62,
             "winrate": 58
           },
@@ -60,7 +61,7 @@ window.YEAR_RESULTS = {
           },
           {
             "name": "Neon",
-            "matches": 26,
+            "matches": 27,
             "kda": 1.22,
             "winrate": 48
           },
@@ -72,7 +73,7 @@ window.YEAR_RESULTS = {
           },
           {
             "name": "Phoenix",
-            "matches": 12,
+            "matches": 15,
             "kda": 1.59,
             "winrate": 50
           },
@@ -84,7 +85,7 @@ window.YEAR_RESULTS = {
           },
           {
             "name": "Clove",
-            "matches": 10,
+            "matches": 11,
             "kda": 1.49,
             "winrate": 50
           },
@@ -168,31 +169,31 @@ window.YEAR_RESULTS = {
         "agents": [
           {
             "name": "Sage",
-            "matches": 227,
+            "matches": 230,
             "kda": 1.23,
             "winrate": 62
           },
           {
             "name": "Sova",
-            "matches": 175,
+            "matches": 179,
             "kda": 1.07,
             "winrate": 55
           },
           {
             "name": "Skye",
-            "matches": 115,
+            "matches": 118,
             "kda": 1.2,
             "winrate": 51
           },
           {
             "name": "Breach",
-            "matches": 65,
+            "matches": 66,
             "kda": 1.14,
             "winrate": 48
           },
           {
             "name": "Reyna",
-            "matches": 18,
+            "matches": 23,
             "kda": 1.15,
             "winrate": 61
           },

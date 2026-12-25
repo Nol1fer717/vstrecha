@@ -130,6 +130,16 @@
         "name": "calendar-flip",
         "value": "520ms",
         "purpose": "Переворот окошка календаря."
+      },
+      {
+        "name": "wish-list-rotation",
+        "value": "4000ms",
+        "purpose": "Интервал смены пары мест на главной; останавливается при взаимодействии и вне viewport."
+      },
+      {
+        "name": "wish-list-enter",
+        "value": "260ms; stagger 45ms",
+        "purpose": "Появление новой пары без изменения высоты; отключается при reduced motion."
       }
     ],
     "breakpoints": [
@@ -257,6 +267,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "67ce6be690b2d91c6105157a05838aa5f4d49d8bf4487044c26f31a50a312fd0"
+    "digest": "2a0e072ce322b9dc86f1a273dbc6ec3fc70990a38f5a1b5ffd3dfdc077ce4b34"
   }
 }

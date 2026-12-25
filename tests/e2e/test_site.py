@@ -235,7 +235,7 @@ def test_calendar_quiz_questions_and_answers(page, live_server):
     card25.click()
     page.wait_for_timeout(600)
     assert card25.locator(".calendar-sparks").count() == 1
-    assert "609" not in card25.text_content()
+    assert "625" not in card25.text_content()
     correct25 = card25.locator('[data-calendar-option="500–700"]')
     correct25.click()
     assert "is-correct" in (correct25.get_attribute("class") or "")
@@ -398,7 +398,7 @@ def test_final_results_plan_and_photo_open(page, live_server):
     assert dot_count == 7
     assert f"1 / {dot_count}" in results.locator("[data-results-counter]").inner_text()
     valorant_text = results.text_content().replace("\u00a0", " ")
-    assert "609 матчей вместе. Даже пинг не разлучит нас 😉" in valorant_text
+    assert "625 матчей вместе. Даже пинг не разлучит нас 😉" in valorant_text
     assert "Твой хайлайт года 🔥" in valorant_text
     assert "Юра" in valorant_text
     assert "Карина" in valorant_text
@@ -484,13 +484,13 @@ def test_valorant_slides_copy_updates(page, live_server):
 
     cover = slides.nth(0)
     cover_text = cover.text_content().replace("\u00a0", " ")
-    assert "609 матчей вместе. Даже пинг не разлучит нас 😉" in cover_text
+    assert "625 матчей вместе. Даже пинг не разлучит нас 😉" in cover_text
     assert "данные на" not in cover_text.lower()
     assert cover.locator(".yr-sub").count() == 0
 
     totals = slides.nth(1)
     totals_text = totals.text_content().replace("\u00a0", " ")
-    assert totals.locator(".yr-big").text_content().strip() == "609"
+    assert totals.locator(".yr-big").text_content().strip() == "625"
     assert totals.locator(".yr-label").text_content().strip() == "матчей вместе за 2026 год"
     assert "матчей в одной команде" not in totals_text.lower()
     assert "Юра + Карина" not in totals_text
@@ -543,9 +543,9 @@ def test_valorant_winrate_slide(page, live_server):
     pills = slide.locator(".yr-scorepill")
     assert pills.count() == 3
     assert [pills.nth(i).text_content().strip() for i in range(3)] == [
-        "333 побед",
+        "344 побед",
         "14 ничьих",
-        "262 поражений",
+        "267 поражений",
     ]
     assert pills.nth(0).locator("strong").evaluate("node => getComputedStyle(node).color") == "rgb(56, 108, 80)"
     assert pills.nth(1).locator("strong").evaluate("node => getComputedStyle(node).color") == "rgb(53, 42, 58)"
@@ -904,7 +904,7 @@ def test_results_route_persists_on_reload(page, live_server):
     results = page.locator("[data-results]")
     results.wait_for(state="visible")
     assert page.url.endswith("#results/valorant")
-    assert "609" in results.inner_text()
+    assert "625" in results.inner_text()
 
     page.reload()
     results = page.locator("[data-results]")
@@ -1514,3 +1514,251 @@ def test_calendar_quiz_mobile_layout_on_target_devices(page, live_server, width,
         assert box["x"] + box["width"] <= back_box["x"] + back_box["width"] + 1
         assert box["y"] >= back_box["y"] - 1
         assert box["y"] + box["height"] <= back_box["y"] + back_box["height"] + 1
+
+
+def test_side_plans_rotate_and_pause_on_hover(page, live_server):
+    page.goto(live_server + "/")
+    container = page.locator("[data-side-plans]")
+    container.wait_for(state="visible")
+    assert page.locator("[data-plan-item]").count() == 20
+    container.scroll_into_view_if_needed()
+    page.wait_for_timeout(150)
+
+    buttons = container.locator("[data-side-plan]")
+    assert buttons.count() == 2
+    assert buttons.evaluate_all("nodes => nodes.map(n => n.dataset.sidePlanIndex)") == ["0", "1"]
+    initial_height = container.bounding_box()["height"]
+
+    page.wait_for_timeout(4300)
+    assert buttons.evaluate_all("nodes => nodes.map(n => n.dataset.sidePlanIndex)") == ["2", "3"]
+    assert container.bounding_box()["height"] == initial_height
+    assert "Ильпатио" in buttons.nth(0).inner_text()
+    assert "Мидийное место" in buttons.nth(1).inner_text()
+
+    container.hover()
+    page.wait_for_timeout(4300)
+    assert buttons.evaluate_all("nodes => nodes.map(n => n.dataset.sidePlanIndex)") == ["2", "3"]
+
+    page.locator(".home-note").hover()
+    page.wait_for_timeout(4300)
+    assert buttons.evaluate_all("nodes => nodes.map(n => n.dataset.sidePlanIndex)") == ["4", "5"]
+    assert "Краснодарский парень" in buttons.nth(0).inner_text()
+    assert "Дринкит" in buttons.nth(1).inner_text()
+
+
+def test_side_plans_reduced_motion_stays_static(page, live_server):
+    page.emulate_media(reduced_motion="reduce")
+    page.goto(live_server + "/")
+    container = page.locator("[data-side-plans]")
+    container.wait_for(state="visible")
+    container.scroll_into_view_if_needed()
+    page.wait_for_timeout(4300)
+    buttons = container.locator("[data-side-plan]")
+    assert buttons.evaluate_all("nodes => nodes.map(n => n.dataset.sidePlanIndex)") == ["0", "1"]
+    assert "Даккуазы" in buttons.nth(0).inner_text()
+    assert "Суши" in buttons.nth(1).inner_text()
+
+
+def test_custom_plan_add_favorite_delete_undo_and_reload(page, live_server):
+    page.set_viewport_size({"width": 414, "height": 896})
+    page.goto(live_server + "/#plan")
+    page.locator("[data-plan]").wait_for(state="visible")
+    page.locator("[data-plan-add] summary").click()
+    page.locator("[data-plan-new-name]").fill("Каток")
+    page.locator("[data-plan-new-type]").select_option("fun")
+    page.locator("[data-plan-new-note]").fill("На ВДНХ")
+    page.locator("[data-plan-add-form] button[type=submit]").click()
+
+    item = page.locator('[data-plan-item][data-plan-custom="true"]')
+    item.wait_for(state="visible")
+    assert "Каток" in item.inner_text()
+    assert "На ВДНХ" in item.inner_text()
+    plan_id = item.get_attribute("data-plan-item")
+    assert plan_id.startswith("custom-")
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth + 1")
+
+    item.locator("[data-plan-favorite]").click()
+    assert item.locator("[data-plan-favorite]").get_attribute("aria-pressed") == "true"
+    page.locator('[data-plan-filter="favorites"]').click()
+    assert page.locator("[data-plan-item]:visible").count() == 1
+
+    page.reload()
+    item = page.locator('[data-plan-item][data-plan-custom="true"]')
+    item.wait_for(state="visible")
+    assert item.locator("[data-plan-favorite]").get_attribute("aria-pressed") == "true"
+
+    item.locator("[data-plan-delete]").click()
+    assert page.locator('[data-plan-item][data-plan-custom="true"]').count() == 0
+    page.locator("[data-plan-undo]").click()
+    item = page.locator('[data-plan-item][data-plan-custom="true"]')
+    item.wait_for(state="visible")
+    assert item.locator("[data-plan-favorite]").get_attribute("aria-pressed") == "true"
+
+    item.locator("[data-plan-delete]").click()
+    page.reload()
+    assert page.locator('[data-plan-item][data-plan-custom="true"]').count() == 0
+    assert page.evaluate("JSON.parse(localStorage.getItem('countdownPlanCustom') || '[]')") == []
+
+
+def test_builtin_plan_delete_undo_persist_and_side_rotation(page, live_server):
+    page.goto(live_server + "/#plan")
+    item = page.locator('[data-plan-item="dacquoise"]')
+    item.locator("[data-plan-delete]").click()
+    assert item.is_hidden()
+    assert page.evaluate("JSON.parse(localStorage.getItem('countdownPlanDeleted'))") == ["dacquoise"]
+
+    page.locator("[data-plan-undo]").click()
+    assert item.is_visible()
+    assert page.evaluate("JSON.parse(localStorage.getItem('countdownPlanDeleted'))") == []
+
+    item.locator("[data-plan-delete]").click()
+    page.reload()
+    item = page.locator('[data-plan-item="dacquoise"]')
+    assert item.is_hidden()
+
+    page.goto(live_server + "/")
+    side = page.locator("[data-side-plan]")
+    assert side.nth(0).get_attribute("data-side-plan-index") == "1"
+    assert "Суши" in side.nth(0).inner_text()
+    assert side.nth(1).get_attribute("data-side-plan-index") == "2"
+
+
+def test_custom_plan_rejects_duplicate_name(page, live_server):
+    page.goto(live_server + "/#plan")
+    page.locator("[data-plan-add] summary").click()
+    page.locator("[data-plan-new-name]").fill("Даккуазы")
+    page.locator("[data-plan-add-form] button[type=submit]").click()
+    error = page.locator("[data-plan-add-error]")
+    error.wait_for(state="visible")
+    assert "уже есть" in error.inner_text()
+    assert page.evaluate("JSON.parse(localStorage.getItem('countdownPlanCustom') || '[]')") == []
+
+
+def test_side_plans_empty_state_when_all_plans_deleted(page, live_server):
+    plan_ids = [
+        "dacquoise", "sushi", "ilpatiyo", "mussels", "krasnodar", "drinkit",
+        "skuratov", "tea", "khachapuri", "karting", "gum", "arcade",
+        "shooting", "photobooth", "wheel", "sadovod", "meerkats", "vdnh", "vr", "perfume",
+    ]
+    page.set_default_timeout(3000)
+    page.add_init_script(
+        "localStorage.setItem('countdownPlanDeleted', JSON.stringify(" + json.dumps(plan_ids) + "));"
+    )
+    page.goto(live_server + "/")
+    empty = page.locator("[data-side-plans-empty]")
+    empty.wait_for(state="visible")
+    assert empty.inner_text() == "Нет планов? Нужно исправить!"
+    assert page.locator("[data-side-plan]:visible").count() == 0
+
+
+def test_side_plans_single_remaining_plan_hides_second_row(page, live_server):
+    plan_ids = [
+        "sushi", "ilpatiyo", "mussels", "krasnodar", "drinkit", "skuratov",
+        "tea", "khachapuri", "karting", "gum", "arcade", "shooting",
+        "photobooth", "wheel", "sadovod", "meerkats", "vdnh", "vr", "perfume",
+    ]
+    page.set_default_timeout(3000)
+    page.add_init_script(
+        "localStorage.setItem('countdownPlanDeleted', JSON.stringify(" + json.dumps(plan_ids) + "));"
+    )
+    page.goto(live_server + "/")
+    visible = page.locator("[data-side-plan]:visible")
+    assert visible.count() == 1
+    assert "Даккуазы" in visible.nth(0).inner_text()
+    assert page.locator("[data-side-plans-empty]").is_hidden()
+
+
+def test_spb_custom_plan_add_delete_undo_and_reload(page, live_server):
+    page.set_default_timeout(3000)
+    page.goto(live_server + "/#plan")
+    page.locator("[data-spb-add-form]").wait_for(state="attached")
+    page.locator("[data-spb-add] summary").click()
+    page.locator("[data-spb-new-name]").fill("Планетарий")
+    page.locator("[data-spb-new-type]").select_option("fun")
+    page.locator("[data-spb-new-note]").fill("Вечерний сеанс")
+    page.locator("[data-spb-add-form] button[type=submit]").click()
+
+    item = page.locator('[data-spb-item][data-spb-custom="true"]')
+    item.wait_for(state="visible")
+    assert "Планетарий" in item.inner_text()
+    assert "Вечерний сеанс" in item.inner_text()
+    assert page.locator("[data-plan-item]").count() == 20
+
+    page.reload()
+    item = page.locator('[data-spb-item][data-spb-custom="true"]')
+    item.wait_for(state="visible")
+    item.locator("[data-spb-delete]").click()
+    assert page.locator('[data-spb-item][data-spb-custom="true"]').count() == 0
+    page.locator("[data-plan-undo]").click()
+    item = page.locator('[data-spb-item][data-spb-custom="true"]')
+    item.wait_for(state="visible")
+
+    item.locator("[data-spb-delete]").click()
+    page.reload()
+    assert page.locator('[data-spb-item][data-spb-custom="true"]').count() == 0
+    assert page.evaluate("JSON.parse(localStorage.getItem('countdownSpbCustom') || '[]')") == []
+
+
+def test_spb_builtin_delete_undo_and_persist(page, live_server):
+    page.set_default_timeout(3000)
+    page.goto(live_server + "/#plan")
+    item = page.locator('[data-spb-item="spb-console"]')
+    item.locator("[data-spb-delete]").click()
+    assert item.is_hidden()
+    assert page.evaluate("JSON.parse(localStorage.getItem('countdownSpbDeleted'))") == ["spb-console"]
+    page.locator("[data-plan-undo]").click()
+    assert item.is_visible()
+
+    item.locator("[data-spb-delete]").click()
+    page.reload()
+    assert page.locator('[data-spb-item="spb-console"]').is_hidden()
+    assert page.locator('[data-spb-item="spb-snowboard"]').is_visible()
+
+
+def test_spb_plan_rejects_duplicate_name(page, live_server):
+    page.set_default_timeout(3000)
+    page.goto(live_server + "/#plan")
+    page.locator("[data-spb-add] summary").click()
+    page.locator("[data-spb-new-name]").fill("Приставка дома")
+    page.locator("[data-spb-add-form] button[type=submit]").click()
+    error = page.locator("[data-spb-add-error]")
+    error.wait_for(state="visible")
+    assert "уже есть" in error.inner_text()
+    assert page.evaluate("JSON.parse(localStorage.getItem('countdownSpbCustom') || '[]')") == []
+
+
+def test_plan_grid_empty_after_reload_when_all_plans_deleted(page, live_server):
+    plan_ids = [
+        "dacquoise", "sushi", "ilpatiyo", "mussels", "krasnodar", "drinkit",
+        "skuratov", "tea", "khachapuri", "karting", "gum", "arcade",
+        "shooting", "photobooth", "wheel", "sadovod", "meerkats", "vdnh", "vr", "perfume",
+    ]
+    page.set_default_timeout(3000)
+    page.add_init_script(
+        "localStorage.setItem('countdownPlanDeleted', JSON.stringify(" + json.dumps(plan_ids) + "));"
+    )
+    page.goto(live_server + "/#plan")
+    empty = page.locator("[data-plan-empty]")
+    empty.wait_for(state="visible")
+    assert empty.inner_text() == "Список пуст. Добавьте новое место."
+    assert page.locator(".plan__grid").is_hidden()
+
+
+def test_valorant_fresh_agent_counts_and_metric_dates(page, live_server):
+    page.goto(live_server + "/?preview=results-valorant")
+    results = page.locator("[data-results]")
+    results.wait_for(state="visible")
+    slides = results.locator(".yr-slide")
+
+    assert slides.nth(3).locator(".yr-act__value").last.inner_text() == "159"
+    yura_top = slides.nth(4).locator(".yr-top-agent").first
+    assert yura_top.locator(".yr-top-agent__name").inner_text() == "Jett"
+    assert "428" in yura_top.locator(".yr-top-agent__games").inner_text()
+    karina_top = slides.nth(5).locator(".yr-top-agent").first
+    assert karina_top.locator(".yr-top-agent__name").inner_text() == "Sage"
+    assert "230" in karina_top.locator(".yr-top-agent__games").inner_text()
+
+    for index in (4, 5):
+        note = slides.nth(index).locator(".yr-sub").inner_text()
+        assert "Матчи — на 25 декабря" in note
+        assert "KDA и винрейт — на 21 декабря" in note

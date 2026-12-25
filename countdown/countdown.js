@@ -534,6 +534,8 @@
               '<tbody>' + rows + '</tbody>' +
             '</table>' +
           '</div>' +
+          (data.agentsDataDate ? '<p class="yr-sub">Матчи — на ' + escapeHtml(String(data.dataDate || "").replace(" 2026", "")) +
+            ' · KDA и винрейт — на ' + escapeHtml(String(data.agentsDataDate).replace(" 2026", "")) + '</p>' : '') +
         '</article>'
       );
     });

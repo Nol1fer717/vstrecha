@@ -107,10 +107,14 @@ updated: 2026-12-13
   - фокус на заголовок текущего экрана
   - `Esc` возвращает назад
 - `plans.js`:
-  - `countdownPlanFavorites` хранит массив id выбранных мест в `localStorage`;
+  - `countdownPlanFavorites` хранит массив id выбранных мест, `countdownPlanCustom` — пользовательские места, `countdownPlanDeleted` — удалённые встроенные id в `localStorage`;
+  - для Питера используются независимые `countdownSpbCustom` и `countdownSpbDeleted`, `[data-spb-item]` и собственные обработчики `addSpbPlan`, `deleteSpbPlan`, `undoSpbDelete`; общий toast хранит callback последнего undo;
+  - главная обрабатывает 0/1/2+ активных мест: при нуле скрывает обе строки и показывает «Нет планов? Нужно исправить!», при одном оставляет одну строку;
+  - добавление создаёт DOM-строку через `createElement`/`textContent`, отклоняет дубликаты; удаление имеет 6-секундное undo с восстановлением пункта и избранного;
   - фильтры управляют видимостью строк и пустым состоянием;
   - случайный выбор использует `crypto.getRandomValues` с fallback на `Math.random`;
-  - сегодняшняя карточка на главной получает подходящий текст из `config.calendar`.
+  - сегодняшняя карточка на главной получает подходящий текст из `config.calendar`;
+  - блок «В списке желаний» показывает по два из 20 мест и каждые 4 секунды переходит к следующей паре; ротация останавливается при наведении, фокусе, скрытой вкладке, выходе блока за viewport и `prefers-reduced-motion`.
 - `showResultsPicker()` / `showResultsChapter()` / `showResultsSummary()` / `hideResults()`:
   - `body.has-results`
   - строит слайды из `window.YEAR_RESULTS` (`countdown/year-results.js`) по главам: Valorant и «Общение» (Telegram, Discord)

@@ -106,7 +106,8 @@ summary {
 
 button svg,
 a svg,
-span svg {
+span svg,
+summary svg {
   width: 20px;
   height: 20px;
   flex: 0 0 auto;
@@ -733,6 +734,7 @@ span svg {
 }
 
 .side-plan {
+  height: 64px;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
@@ -743,6 +745,10 @@ span svg {
   background: transparent;
   text-align: left;
   cursor: pointer;
+}
+
+.side-plan.is-changing {
+  animation: side-plan-in 260ms cubic-bezier(.16, 1, .3, 1) both;
 }
 
 .side-plan:last-child {
@@ -768,6 +774,9 @@ span svg {
 .side-plan strong,
 .side-plan small {
   display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .side-plan strong {
@@ -778,6 +787,25 @@ span svg {
   margin-top: 2px;
   color: var(--muted);
   font-size: 11px;
+}
+
+.side-plans__empty {
+  width: 100%;
+  margin-top: 10px;
+  padding: 16px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--pink-soft);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  text-align: left;
+  cursor: pointer;
+}
+
+.side-plans__empty:hover {
+  background: var(--pink);
 }
 
 .home-note {
@@ -1178,6 +1206,67 @@ body.is-plan .site-nav__button--green {
   white-space: nowrap;
 }
 
+.plan-add {
+  margin-top: 24px;
+}
+
+.plan-add > summary {
+  width: fit-content;
+  list-style: none;
+}
+
+.plan-add > summary::-webkit-details-marker {
+  display: none;
+}
+
+.plan-add__form {
+  display: grid;
+  grid-template-columns: 1.2fr 0.7fr 1.1fr auto;
+  align-items: end;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 18px;
+  border-radius: 16px;
+  background: var(--paper-deep);
+}
+
+.plan-add__form label {
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.plan-add__form label small {
+  font-weight: 400;
+}
+
+.plan-add__form input,
+.plan-add__form select {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 13px var(--body);
+}
+
+.plan-add__form input::placeholder {
+  color: var(--muted);
+}
+
+.plan-add__error {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--error);
+  font-size: 12px;
+}
+
 .plan-toolbar {
   display: flex;
   align-items: center;
@@ -1269,7 +1358,30 @@ body.is-plan .site-nav__button--green {
 }
 
 .plan__list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 40px;
+  align-items: center;
   border-bottom: 1px solid var(--line);
+}
+
+.plan__list li > .plan__delete {
+  width: 40px;
+  min-height: 40px;
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  border-radius: 10px;
+  color: var(--muted);
+}
+
+.plan__list li > .plan__delete:hover {
+  background: var(--error-soft);
+  color: var(--error);
+}
+
+.plan__delete svg {
+  width: 17px;
+  height: 17px;
 }
 
 .plan__list li > button {
@@ -1343,27 +1455,60 @@ body.is-plan .site-nav__button--green {
   text-align: center;
 }
 
-.spb-note {
+.spb-plan {
+  margin-top: 36px;
+  padding-top: 30px;
+  border-top: 1px solid var(--line-strong);
+}
+
+.spb-plan__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 22px;
-  margin-top: 34px;
-  padding: 20px 24px;
-  border-radius: 16px;
-  background: var(--green);
+  gap: 20px;
 }
 
-.spb-note span {
-  flex: 0 0 auto;
+.spb-plan__head span {
+  color: var(--muted);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
-.spb-note strong {
-  font-size: 12px;
+.spb-plan__head h3 {
+  margin: 5px 0 0;
+  font-family: var(--display);
+  font-size: 24px;
   font-weight: 500;
-  text-align: right;
+  letter-spacing: -0.03em;
+}
+
+.spb-plan__head > strong {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--green);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.spb-plan__add {
+  margin-top: 20px;
+}
+
+.spb-plan__list {
+  margin-top: 18px;
+}
+
+.spb-plan__entry {
+  min-width: 0;
+  padding: 14px 12px;
+}
+
+.spb-plan__empty {
+  margin: 16px 0 0;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--green-soft);
+  font-size: 13px;
 }
 
 .plan__note {
@@ -1371,6 +1516,37 @@ body.is-plan .site-nav__button--green {
   color: var(--muted);
   font-size: 12px;
   text-align: center;
+}
+
+.plan-toast {
+  position: fixed;
+  z-index: 100;
+  left: 50%;
+  bottom: 24px;
+  max-width: calc(100% - 32px);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.22);
+  font-size: 13px;
+  transform: translateX(-50%);
+  animation: note-in 220ms cubic-bezier(.2,.8,.2,1) both;
+}
+
+.plan-toast button {
+  flex: 0 0 auto;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--green);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
 }
 
 /* Results */
@@ -2786,6 +2962,11 @@ body.has-overlay {
   to { opacity: 1; transform: translateY(0) rotate(0); }
 }
 
+@keyframes side-plan-in {
+  from { opacity: 0.25; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 @keyframes spark-out {
   from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
   to { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.2); }
@@ -2885,13 +3066,9 @@ body.has-overlay {
     flex-direction: column;
   }
 
-  .spb-note {
+  .spb-plan__head {
     align-items: flex-start;
     flex-direction: column;
-  }
-
-  .spb-note strong {
-    text-align: left;
   }
 }
 
@@ -3121,6 +3298,19 @@ body.has-overlay {
 
   .plan-picker__results > div {
     padding: 12px;
+  }
+
+  .plan-add > summary {
+    width: 100%;
+  }
+
+  .plan-add__form {
+    grid-template-columns: 1fr;
+    padding: 16px;
+  }
+
+  .plan-add__form .button {
+    width: 100%;
   }
 
   .plan-filters {

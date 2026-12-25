@@ -1,26 +1,210 @@
 (function () {
   "use strict";
 
-  var STORAGE_KEY = "countdownPlanFavorites";
+  var FAVORITES_KEY = "countdownPlanFavorites";
+  var CUSTOM_KEY = "countdownPlanCustom";
+  var DELETED_KEY = "countdownPlanDeleted";
+  var SPB_CUSTOM_KEY = "countdownSpbCustom";
+  var SPB_DELETED_KEY = "countdownSpbDeleted";
   var favorites = [];
+  var customPlans = [];
+  var deletedIds = [];
+  var spbCustomPlans = [];
+  var spbDeletedIds = [];
   var activeFilter = "all";
   var lastChoice = { food: "", fun: "" };
+  var lastDeleted = null;
+  var lastSpbDeleted = null;
+  var toastTimer = null;
+  var undoAction = null;
 
-  function readFavorites() {
+  function readArray(key) {
     try {
-      var value = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || "[]");
-      favorites = Array.isArray(value) ? value.filter(function (id) {
-        return typeof id === "string" && document.querySelector('[data-plan-item="' + id + '"]');
-      }) : [];
+      var value = JSON.parse(window.localStorage.getItem(key) || "[]");
+      return Array.isArray(value) ? value : [];
     } catch (error) {
-      favorites = [];
+      return [];
     }
   }
 
-  function saveFavorites() {
+  function writeArray(key, value) {
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(favorites));
+      window.localStorage.setItem(key, JSON.stringify(value));
     } catch (error) {}
+  }
+
+  function isDeleted(item) {
+    return item.getAttribute("data-plan-deleted") === "true";
+  }
+
+  function activePlanItems() {
+    return Array.prototype.filter.call(document.querySelectorAll("[data-plan-item]"), function (item) {
+      return !isDeleted(item);
+    });
+  }
+
+  function itemName(item) {
+    return item.querySelector(".plan__name").firstChild.textContent.trim();
+  }
+
+  function icon(symbol) {
+    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("aria-hidden", "true");
+    var use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+    use.setAttribute("href", symbol);
+    svg.appendChild(use);
+    return svg;
+  }
+
+  function makeDeleteButton(id, name) {
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "plan__delete";
+    button.setAttribute("data-plan-delete", id);
+    button.setAttribute("aria-label", "Удалить из планов: " + name);
+    button.title = "Удалить";
+    button.appendChild(icon("#icon-trash"));
+    return button;
+  }
+
+  function ensureDeleteButtons() {
+    document.querySelectorAll("[data-plan-item]").forEach(function (item) {
+      if (item.querySelector("[data-plan-delete]")) return;
+      item.appendChild(makeDeleteButton(item.getAttribute("data-plan-item"), itemName(item)));
+    });
+  }
+
+  function createPlanElement(plan) {
+    var item = document.createElement("li");
+    item.setAttribute("data-plan-item", plan.id);
+    item.setAttribute("data-plan-type", plan.type);
+    item.setAttribute("data-plan-custom", "true");
+
+    var favorite = document.createElement("button");
+    favorite.type = "button";
+    favorite.setAttribute("data-plan-favorite", plan.id);
+    favorite.setAttribute("aria-pressed", "false");
+
+    var name = document.createElement("span");
+    name.className = "plan__name";
+    name.appendChild(document.createTextNode(plan.name));
+    if (plan.note) {
+      var note = document.createElement("small");
+      note.textContent = plan.note;
+      name.appendChild(note);
+    }
+
+    var marker = document.createElement("span");
+    marker.className = "plan__favorite";
+    marker.appendChild(icon("#icon-star"));
+    var label = document.createElement("span");
+    label.textContent = "хочу";
+    marker.appendChild(label);
+
+    favorite.appendChild(name);
+    favorite.appendChild(marker);
+    item.appendChild(favorite);
+    item.appendChild(makeDeleteButton(plan.id, plan.name));
+    return item;
+  }
+
+  function makeSpbDeleteButton(id, name) {
+    var button = makeDeleteButton(id, name);
+    button.removeAttribute("data-plan-delete");
+    button.setAttribute("data-spb-delete", id);
+    return button;
+  }
+
+  function spbItemName(item) {
+    return item.querySelector(".plan__name").firstChild.textContent.trim();
+  }
+
+  function activeSpbItems() {
+    return Array.prototype.filter.call(document.querySelectorAll("[data-spb-item]"), function (item) {
+      return item.getAttribute("data-spb-deleted") !== "true";
+    });
+  }
+
+  function createSpbElement(plan) {
+    var item = document.createElement("li");
+    item.setAttribute("data-spb-item", plan.id);
+    item.setAttribute("data-spb-type", plan.type);
+    item.setAttribute("data-spb-custom", "true");
+    var entry = document.createElement("div");
+    entry.className = "spb-plan__entry";
+    var name = document.createElement("span");
+    name.className = "plan__name";
+    name.appendChild(document.createTextNode(plan.name));
+    if (plan.note) {
+      var note = document.createElement("small");
+      note.textContent = plan.note;
+      name.appendChild(note);
+    }
+    entry.appendChild(name);
+    item.appendChild(entry);
+    item.appendChild(makeSpbDeleteButton(plan.id, plan.name));
+    return item;
+  }
+
+  function updateSpbEmpty() {
+    var empty = document.querySelector("[data-spb-empty]");
+    if (empty) empty.hidden = activeSpbItems().length !== 0;
+  }
+
+  function ensureSpbDeleteButtons() {
+    document.querySelectorAll("[data-spb-item]").forEach(function (item) {
+      if (!item.querySelector("[data-spb-delete]")) {
+        item.appendChild(makeSpbDeleteButton(item.getAttribute("data-spb-item"), spbItemName(item)));
+      }
+    });
+  }
+
+  function renderStoredSpbPlans() {
+    var list = document.querySelector("[data-spb-list]");
+    spbCustomPlans.forEach(function (plan) {
+      if (!list || !plan || !plan.id || !plan.name || (plan.type !== "food" && plan.type !== "fun")) return;
+      if (document.querySelector('[data-spb-item="' + plan.id + '"]')) return;
+      list.appendChild(createSpbElement(plan));
+    });
+    document.querySelectorAll("[data-spb-item]").forEach(function (item) {
+      if (spbDeletedIds.indexOf(item.getAttribute("data-spb-item")) !== -1) {
+        item.setAttribute("data-spb-deleted", "true");
+        item.hidden = true;
+      }
+    });
+    ensureSpbDeleteButtons();
+    updateSpbEmpty();
+  }
+
+  function renderStoredPlans() {
+    customPlans.forEach(function (plan) {
+      if (!plan || !plan.id || !plan.name || (plan.type !== "food" && plan.type !== "fun")) return;
+      if (document.querySelector('[data-plan-item="' + plan.id + '"]')) return;
+      var column = document.querySelector('[data-plan-category="' + plan.type + '"] .plan__list');
+      if (column) column.appendChild(createPlanElement(plan));
+    });
+
+    document.querySelectorAll("[data-plan-item]").forEach(function (item) {
+      var deleted = deletedIds.indexOf(item.getAttribute("data-plan-item")) !== -1;
+      if (deleted) {
+        item.setAttribute("data-plan-deleted", "true");
+        item.hidden = true;
+      }
+    });
+  }
+
+  function notifyPlansChanged() {
+    document.dispatchEvent(new CustomEvent("plans:changed"));
+  }
+
+  function readFavorites() {
+    var validIds = activePlanItems().map(function (item) {
+      return item.getAttribute("data-plan-item");
+    });
+    favorites = readArray(FAVORITES_KEY).filter(function (id) {
+      return typeof id === "string" && validIds.indexOf(id) !== -1;
+    });
+    writeArray(FAVORITES_KEY, favorites);
   }
 
   function isFavorite(id) {
@@ -30,11 +214,12 @@
   function renderFavorites() {
     document.querySelectorAll("[data-plan-favorite]").forEach(function (button) {
       var id = button.getAttribute("data-plan-favorite");
-      var selected = isFavorite(id);
       var item = button.closest("[data-plan-item]");
+      if (!item) return;
+      var selected = isFavorite(id);
       button.setAttribute("aria-pressed", selected ? "true" : "false");
-      button.setAttribute("aria-label", (selected ? "Убрать из наших планов: " : "Добавить в наши планы: ") + item.querySelector(".plan__name").firstChild.textContent.trim());
-      if (item) item.classList.toggle("is-favorite", selected);
+      button.setAttribute("aria-label", (selected ? "Убрать из наших планов: " : "Добавить в наши планы: ") + itemName(item));
+      item.classList.toggle("is-favorite", selected);
       var label = button.querySelector(".plan__favorite > span");
       if (label) label.textContent = selected ? "выбрано" : "хочу";
     });
@@ -55,7 +240,7 @@
     document.querySelectorAll("[data-plan-item]").forEach(function (item) {
       var type = item.getAttribute("data-plan-type");
       var id = item.getAttribute("data-plan-item");
-      var visible = filter === "all" || filter === type || (filter === "favorites" && isFavorite(id));
+      var visible = !isDeleted(item) && (filter === "all" || filter === type || (filter === "favorites" && isFavorite(id)));
       item.hidden = !visible;
       if (visible) visibleCount += 1;
     });
@@ -70,7 +255,10 @@
     var grid = document.querySelector(".plan__grid");
     if (grid) grid.hidden = visibleCount === 0;
     var empty = document.querySelector("[data-plan-empty]");
-    if (empty) empty.hidden = visibleCount !== 0;
+    if (empty) {
+      empty.hidden = visibleCount !== 0;
+      empty.textContent = filter === "favorites" ? "Здесь появятся места, которые вы отметите звездой." : "Список пуст. Добавьте новое место.";
+    }
   }
 
   function toggleFavorite(id) {
@@ -80,7 +268,7 @@
     } else {
       favorites.splice(index, 1);
     }
-    saveFavorites();
+    writeArray(FAVORITES_KEY, favorites);
     renderFavorites();
     if (activeFilter === "favorites") applyFilter(activeFilter);
   }
@@ -97,11 +285,13 @@
   function namesForType(type) {
     var preferred = favorites.map(function (id) {
       return document.querySelector('[data-plan-item="' + id + '"][data-plan-type="' + type + '"]');
-    }).filter(Boolean);
-    var source = preferred.length ? preferred : Array.prototype.slice.call(document.querySelectorAll('[data-plan-item][data-plan-type="' + type + '"]'));
-    return source.map(function (item) {
-      return item.querySelector(".plan__name").firstChild.textContent.trim();
+    }).filter(function (item) {
+      return item && !isDeleted(item);
     });
+    var source = preferred.length ? preferred : activePlanItems().filter(function (item) {
+      return item.getAttribute("data-plan-type") === type;
+    });
+    return source.map(itemName);
   }
 
   function chooseForUs() {
@@ -170,16 +360,362 @@
     if (textNode) textNode.textContent = current.text;
   }
 
+  function setupSidePlansRotation() {
+    var container = document.querySelector("[data-side-plans]");
+    var buttons = container ? Array.prototype.slice.call(container.querySelectorAll("[data-side-plan]")) : [];
+    if (!container || buttons.length < 2) return;
+
+    var index = 0;
+    var timer = null;
+    var hovered = false;
+    var focused = false;
+    var onScreen = true;
+    var motionQuery = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : { matches: false };
+
+    function readItems() {
+      return activePlanItems().map(function (item) {
+        var sourceIndex = Array.prototype.indexOf.call(document.querySelectorAll("[data-plan-item]"), item);
+        var detailNode = item.querySelector(".plan__name small");
+        return {
+          index: sourceIndex,
+          name: itemName(item),
+          detail: detailNode ? detailNode.textContent.trim() : (item.getAttribute("data-plan-type") === "food" ? "Из нашего списка еды" : "Из наших развлечений")
+        };
+      });
+    }
+
+    function render(animate) {
+      var items = readItems();
+      var empty = container.querySelector("[data-side-plans-empty]");
+      if (empty) empty.hidden = items.length !== 0;
+      buttons.forEach(function (button, slot) {
+        button.hidden = slot >= items.length;
+      });
+      if (!items.length) return;
+      index = index % items.length;
+      buttons.forEach(function (button, slot) {
+        if (slot >= items.length) return;
+        var item = items[(index + slot) % items.length];
+        button.querySelector(".side-plan__number").textContent = String(item.index + 1).padStart(2, "0");
+        button.querySelector("strong").textContent = item.name;
+        button.querySelector("small").textContent = item.detail;
+        button.setAttribute("data-side-plan-index", String(item.index));
+        button.setAttribute("aria-label", "Открыть наши планы: " + item.name);
+        button.title = item.name + " — " + item.detail;
+        if (animate) {
+          button.classList.remove("is-changing");
+          void button.offsetWidth;
+          button.style.animationDelay = (slot * 45) + "ms";
+          button.classList.add("is-changing");
+        }
+      });
+    }
+
+    function stop() {
+      if (timer) window.clearInterval(timer);
+      timer = null;
+    }
+
+    function start() {
+      stop();
+      if (hovered || focused || !onScreen || document.hidden || motionQuery.matches || readItems().length <= buttons.length) return;
+      timer = window.setInterval(function () {
+        if (document.body.classList.contains("is-plan")) return;
+        index = (index + buttons.length) % readItems().length;
+        render(true);
+      }, 4000);
+    }
+
+    container.addEventListener("mouseenter", function () { hovered = true; stop(); });
+    container.addEventListener("mouseleave", function () { hovered = false; start(); });
+    container.addEventListener("focusin", function () { focused = true; stop(); });
+    container.addEventListener("focusout", function (event) {
+      if (event.relatedTarget && container.contains(event.relatedTarget)) return;
+      focused = false;
+      start();
+    });
+    document.addEventListener("visibilitychange", start);
+    document.addEventListener("plans:changed", function () {
+      index = 0;
+      render(false);
+      start();
+    });
+    if (window.IntersectionObserver) {
+      var observer = new IntersectionObserver(function (entries) {
+        onScreen = entries[0].isIntersecting;
+        if (onScreen) start(); else stop();
+      }, { threshold: 0.15 });
+      observer.observe(container);
+    }
+    if (typeof motionQuery.addEventListener === "function") {
+      motionQuery.addEventListener("change", start);
+    } else if (typeof motionQuery.addListener === "function") {
+      motionQuery.addListener(start);
+    }
+
+    render(false);
+    start();
+  }
+
+  function showToast(text, action) {
+    var toast = document.querySelector("[data-plan-toast]");
+    if (!toast) return;
+    if (toastTimer) window.clearTimeout(toastTimer);
+    undoAction = typeof action === "function" ? action : null;
+    toast.querySelector("[data-plan-toast-text]").textContent = text;
+    toast.querySelector("[data-plan-undo]").hidden = !undoAction;
+    toast.hidden = false;
+    toastTimer = window.setTimeout(function () {
+      toast.hidden = true;
+      lastDeleted = null;
+      lastSpbDeleted = null;
+      undoAction = null;
+    }, 6000);
+  }
+
+  function deletePlan(id) {
+    var item = document.querySelector('[data-plan-item="' + id + '"]');
+    if (!item || isDeleted(item)) return;
+    var isCustom = item.getAttribute("data-plan-custom") === "true";
+    lastDeleted = {
+      id: id,
+      name: itemName(item),
+      type: item.getAttribute("data-plan-type"),
+      note: (item.querySelector(".plan__name small") || { textContent: "" }).textContent.trim(),
+      custom: isCustom,
+      favorite: isFavorite(id)
+    };
+
+    if (isCustom) {
+      customPlans = customPlans.filter(function (plan) { return plan.id !== id; });
+      item.remove();
+    } else {
+      if (deletedIds.indexOf(id) === -1) deletedIds.push(id);
+      item.setAttribute("data-plan-deleted", "true");
+      item.hidden = true;
+    }
+    favorites = favorites.filter(function (favoriteId) { return favoriteId !== id; });
+    writeArray(CUSTOM_KEY, customPlans);
+    writeArray(DELETED_KEY, deletedIds);
+    writeArray(FAVORITES_KEY, favorites);
+    renderFavorites();
+    applyFilter(activeFilter);
+    notifyPlansChanged();
+    showToast(lastDeleted.name + " удалено", undoDelete);
+  }
+
+  function undoDelete() {
+    if (!lastDeleted) return;
+    var deleted = lastDeleted;
+    if (deleted.custom) {
+      customPlans.push({ id: deleted.id, name: deleted.name, type: deleted.type, note: deleted.note });
+      var column = document.querySelector('[data-plan-category="' + deleted.type + '"] .plan__list');
+      if (column) column.appendChild(createPlanElement(deleted));
+    } else {
+      deletedIds = deletedIds.filter(function (id) { return id !== deleted.id; });
+      var item = document.querySelector('[data-plan-item="' + deleted.id + '"]');
+      if (item) {
+        item.removeAttribute("data-plan-deleted");
+        item.hidden = false;
+      }
+    }
+    if (deleted.favorite && favorites.indexOf(deleted.id) === -1) favorites.push(deleted.id);
+    writeArray(CUSTOM_KEY, customPlans);
+    writeArray(DELETED_KEY, deletedIds);
+    writeArray(FAVORITES_KEY, favorites);
+    lastDeleted = null;
+    renderFavorites();
+    applyFilter(activeFilter);
+    notifyPlansChanged();
+    showToast(deleted.name + " восстановлено", null);
+  }
+
+  function addPlan(form) {
+    var nameInput = form.querySelector("[data-plan-new-name]");
+    var typeInput = form.querySelector("[data-plan-new-type]");
+    var noteInput = form.querySelector("[data-plan-new-note]");
+    var error = form.querySelector("[data-plan-add-error]");
+    var name = nameInput.value.trim();
+    var type = typeInput.value;
+    var note = noteInput.value.trim();
+    var duplicate = activePlanItems().some(function (item) {
+      return itemName(item).toLowerCase() === name.toLowerCase();
+    });
+
+    if (!name || (type !== "food" && type !== "fun")) {
+      error.textContent = "Напишите название и выберите категорию.";
+      error.hidden = false;
+      return;
+    }
+    if (duplicate) {
+      error.textContent = "Это место уже есть в планах.";
+      error.hidden = false;
+      return;
+    }
+
+    var plan = {
+      id: "custom-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7),
+      name: name,
+      type: type,
+      note: note
+    };
+    customPlans.push(plan);
+    writeArray(CUSTOM_KEY, customPlans);
+    var column = document.querySelector('[data-plan-category="' + type + '"] .plan__list');
+    var item = createPlanElement(plan);
+    if (column) column.appendChild(item);
+    form.reset();
+    error.hidden = true;
+    form.closest("details").open = false;
+    renderFavorites();
+    applyFilter("all");
+    notifyPlansChanged();
+    showToast(plan.name + " добавлено", null);
+    item.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+
+  function deleteSpbPlan(id) {
+    var item = document.querySelector('[data-spb-item="' + id + '"]');
+    if (!item || item.getAttribute("data-spb-deleted") === "true") return;
+    var custom = item.getAttribute("data-spb-custom") === "true";
+    lastSpbDeleted = {
+      id: id,
+      name: spbItemName(item),
+      type: item.getAttribute("data-spb-type"),
+      note: (item.querySelector(".plan__name small") || { textContent: "" }).textContent.trim(),
+      custom: custom
+    };
+    if (custom) {
+      spbCustomPlans = spbCustomPlans.filter(function (plan) { return plan.id !== id; });
+      item.remove();
+    } else {
+      if (spbDeletedIds.indexOf(id) === -1) spbDeletedIds.push(id);
+      item.setAttribute("data-spb-deleted", "true");
+      item.hidden = true;
+    }
+    writeArray(SPB_CUSTOM_KEY, spbCustomPlans);
+    writeArray(SPB_DELETED_KEY, spbDeletedIds);
+    updateSpbEmpty();
+    showToast(lastSpbDeleted.name + " удалено из Питера", undoSpbDelete);
+  }
+
+  function undoSpbDelete() {
+    if (!lastSpbDeleted) return;
+    var deleted = lastSpbDeleted;
+    if (deleted.custom) {
+      spbCustomPlans.push({ id: deleted.id, name: deleted.name, type: deleted.type, note: deleted.note });
+      var list = document.querySelector("[data-spb-list]");
+      if (list) list.appendChild(createSpbElement(deleted));
+    } else {
+      spbDeletedIds = spbDeletedIds.filter(function (id) { return id !== deleted.id; });
+      var item = document.querySelector('[data-spb-item="' + deleted.id + '"]');
+      if (item) {
+        item.removeAttribute("data-spb-deleted");
+        item.hidden = false;
+      }
+    }
+    writeArray(SPB_CUSTOM_KEY, spbCustomPlans);
+    writeArray(SPB_DELETED_KEY, spbDeletedIds);
+    lastSpbDeleted = null;
+    updateSpbEmpty();
+    showToast(deleted.name + " восстановлено", null);
+  }
+
+  function addSpbPlan(form) {
+    var nameInput = form.querySelector("[data-spb-new-name]");
+    var typeInput = form.querySelector("[data-spb-new-type]");
+    var noteInput = form.querySelector("[data-spb-new-note]");
+    var error = form.querySelector("[data-spb-add-error]");
+    var name = nameInput.value.trim();
+    var type = typeInput.value;
+    var note = noteInput.value.trim();
+    var duplicate = activeSpbItems().some(function (item) {
+      return spbItemName(item).toLowerCase() === name.toLowerCase();
+    });
+    if (!name || (type !== "food" && type !== "fun")) {
+      error.textContent = "Напишите название и выберите категорию.";
+      error.hidden = false;
+      return;
+    }
+    if (duplicate) {
+      error.textContent = "Это место уже есть в планах Питера.";
+      error.hidden = false;
+      return;
+    }
+    var plan = {
+      id: "spb-custom-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7),
+      name: name,
+      type: type,
+      note: note
+    };
+    spbCustomPlans.push(plan);
+    writeArray(SPB_CUSTOM_KEY, spbCustomPlans);
+    var item = createSpbElement(plan);
+    document.querySelector("[data-spb-list]").appendChild(item);
+    form.reset();
+    error.hidden = true;
+    form.closest("details").open = false;
+    updateSpbEmpty();
+    showToast(plan.name + " добавлено в Питер", null);
+    item.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }
+
+  function setupSpbCrud() {
+    var form = document.querySelector("[data-spb-add-form]");
+    if (form) {
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        addSpbPlan(form);
+      });
+    }
+    var list = document.querySelector("[data-spb-list]");
+    if (list) {
+      list.addEventListener("click", function (event) {
+        var remove = event.target.closest("[data-spb-delete]");
+        if (remove) deleteSpbPlan(remove.getAttribute("data-spb-delete"));
+      });
+    }
+  }
+
+  function setupPlanCrud() {
+    var form = document.querySelector("[data-plan-add-form]");
+    if (form) {
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        addPlan(form);
+      });
+    }
+    var grid = document.querySelector(".plan__grid");
+    if (grid) {
+      grid.addEventListener("click", function (event) {
+        var favorite = event.target.closest("[data-plan-favorite]");
+        var remove = event.target.closest("[data-plan-delete]");
+        if (favorite) toggleFavorite(favorite.getAttribute("data-plan-favorite"));
+        if (remove) deletePlan(remove.getAttribute("data-plan-delete"));
+      });
+    }
+    var undo = document.querySelector("[data-plan-undo]");
+    if (undo) undo.addEventListener("click", function () {
+      if (undoAction) undoAction();
+    });
+  }
+
   function init() {
+    customPlans = readArray(CUSTOM_KEY);
+    deletedIds = readArray(DELETED_KEY);
+    spbCustomPlans = readArray(SPB_CUSTOM_KEY);
+    spbDeletedIds = readArray(SPB_DELETED_KEY);
+    renderStoredPlans();
+    renderStoredSpbPlans();
+    ensureDeleteButtons();
     readFavorites();
     renderFavorites();
+    applyFilter(activeFilter);
     renderTodayCard();
+    setupSidePlansRotation();
+    setupPlanCrud();
+    setupSpbCrud();
 
-    document.querySelectorAll("[data-plan-favorite]").forEach(function (button) {
-      button.addEventListener("click", function () {
-        toggleFavorite(button.getAttribute("data-plan-favorite"));
-      });
-    });
     document.querySelectorAll("[data-plan-filter]").forEach(function (button) {
       button.addEventListener("click", function () {
         applyFilter(button.getAttribute("data-plan-filter"));

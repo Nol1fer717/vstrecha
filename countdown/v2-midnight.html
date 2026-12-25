@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#eee6f2">
   <title>Встреча — наш маленький планер</title>
   <link rel="stylesheet" href="base.css?v=20261224">
-  <link rel="stylesheet" href="vstrecha.css?v=20261224">
+  <link rel="stylesheet" href="vstrecha.css?v=20261225-3">
 </head>
 <body>
   <svg class="svg-defs" aria-hidden="true" width="0" height="0">
@@ -19,6 +19,8 @@
       <symbol id="icon-camera" viewBox="0 0 24 24"><path d="M8 6 9.5 3h5L16 6h3a2 2 0 0 1 2 2v11H3V8a2 2 0 0 1 2-2h3Z"/><circle cx="12" cy="12.5" r="4"/></symbol>
       <symbol id="icon-shuffle" viewBox="0 0 24 24"><path d="M4 7h3c5 0 5 10 10 10h3m-3-3 3 3-3 3M4 17h3c2.5 0 3.7-2.5 5-5m2-3c1-1.5 1.7-2 3-2h3m-3-3 3 3-3 3"/></symbol>
       <symbol id="icon-back" viewBox="0 0 24 24"><path d="M19 12H5m5 5-5-5 5-5"/></symbol>
+      <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="icon-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-1 14H7L6 7m4 4v6m4-6v6"/></symbol>
     </defs>
   </svg>
 
@@ -82,7 +84,7 @@
           <details class="origin-note">
             <summary>С чего всё началось <span aria-hidden="true">↗</span></summary>
             <div class="origin-note__body">
-              <p>Пиво, клубника и брат Тейсти 123. Потом были будильники вместо «доброго утра», долгие разговоры и 609 матчей.</p>
+              <p>Пиво, клубника и брат Тейсти 123. Потом были будильники вместо «доброго утра», долгие разговоры и 625 матчей.</p>
               <small>16 февраля 2026 · точка отсчёта</small>
             </div>
           </details>
@@ -104,10 +106,11 @@
             <strong data-today-text>Сегодня можно немного помечтать о Москве</strong>
             <span class="today-card__link">Открыть окошко <svg aria-hidden="true"><use href="#icon-arrow"/></svg></span>
           </button>
-          <div class="side-plans">
+          <div class="side-plans" data-side-plans aria-live="off">
             <div class="side-plans__head"><strong>В списке желаний</strong><button type="button" data-plan-open-home>все планы</button></div>
-            <button class="side-plan" type="button" data-plan-open-home><span class="side-plan__number">01</span><span><strong>Даккуазы</strong><small>в первый день, конечно</small></span><svg aria-hidden="true"><use href="#icon-arrow"/></svg></button>
-            <button class="side-plan" type="button" data-plan-open-home><span class="side-plan__number">02</span><span><strong>Сурикаты</strong><small>антикафе на Войковской</small></span><svg aria-hidden="true"><use href="#icon-arrow"/></svg></button>
+            <button class="side-plan" type="button" data-side-plan data-plan-open-home><span class="side-plan__number">01</span><span><strong>Даккуазы</strong><small>в первый день, конечно</small></span><svg aria-hidden="true"><use href="#icon-arrow"/></svg></button>
+            <button class="side-plan" type="button" data-side-plan data-plan-open-home><span class="side-plan__number">02</span><span><strong>Сурикаты</strong><small>антикафе на Войковской</small></span><svg aria-hidden="true"><use href="#icon-arrow"/></svg></button>
+            <button class="side-plans__empty" type="button" data-side-plans-empty data-plan-open-home hidden>Нет планов? Нужно исправить!</button>
           </div>
           <div class="home-note">
             <div class="home-note__stickers" aria-hidden="true"><img src="assets/stickers/yura-top.webp" alt=""><img src="assets/stickers/karina-top.webp" alt=""></div>
@@ -153,6 +156,17 @@
           <button class="button button--primary plan-picker__button" type="button" data-plan-shuffle><svg aria-hidden="true"><use href="#icon-shuffle"/></svg><span>Выбрать за нас</span></button>
         </section>
 
+        <details class="plan-add" data-plan-add>
+          <summary class="button button--soft"><svg aria-hidden="true"><use href="#icon-plus"/></svg><span>Добавить место</span></summary>
+          <form class="plan-add__form" data-plan-add-form>
+            <label><span>Название</span><input type="text" data-plan-new-name maxlength="80" autocomplete="off" placeholder="Например, каток" required></label>
+            <label><span>Категория</span><select data-plan-new-type><option value="fun">Развлечение</option><option value="food">Еда</option></select></label>
+            <label><span>Комментарий <small>необязательно</small></span><input type="text" data-plan-new-note maxlength="120" autocomplete="off" placeholder="Что там интересного"></label>
+            <button class="button button--primary" type="submit">Добавить в планы</button>
+            <p class="plan-add__error" data-plan-add-error hidden role="alert"></p>
+          </form>
+        </details>
+
         <div class="plan-toolbar">
           <div class="plan-filters" role="group" aria-label="Фильтр планов">
             <button class="is-active" type="button" data-plan-filter="all" aria-pressed="true">Все</button>
@@ -197,12 +211,37 @@
           </section>
         </div>
         <p class="plan__empty" data-plan-empty hidden>Здесь появятся места, которые вы отметите звездой.</p>
-        <aside class="spb-note"><span>А потом Питер · 7–8 января</span><strong>Дом уже забронирован. Осталось решить: приставка или сноуборд.</strong></aside>
+        <section class="spb-plan" data-spb-plan aria-labelledby="spb-title">
+          <div class="spb-plan__head">
+            <div><span>А потом Питер · 7–8 января</span><h3 id="spb-title">Планы на Питер</h3></div>
+            <strong>Дом уже забронирован</strong>
+          </div>
+          <details class="plan-add spb-plan__add" data-spb-add>
+            <summary class="button button--soft"><svg aria-hidden="true"><use href="#icon-plus"/></svg><span>Добавить место в Питере</span></summary>
+            <form class="plan-add__form" data-spb-add-form>
+              <label><span>Название</span><input type="text" data-spb-new-name maxlength="80" autocomplete="off" placeholder="Например, планетарий" required></label>
+              <label><span>Категория</span><select data-spb-new-type><option value="fun">Развлечение</option><option value="food">Еда</option></select></label>
+              <label><span>Комментарий <small>необязательно</small></span><input type="text" data-spb-new-note maxlength="120" autocomplete="off" placeholder="Что там интересного"></label>
+              <button class="button button--primary" type="submit">Добавить в Питер</button>
+              <p class="plan-add__error" data-spb-add-error hidden role="alert"></p>
+            </form>
+          </details>
+          <ol class="plan__list spb-plan__list" data-spb-list>
+            <li data-spb-item="spb-console" data-spb-type="fun"><div class="spb-plan__entry"><span class="plan__name">Приставка дома</span></div></li>
+            <li data-spb-item="spb-snowboard" data-spb-type="fun"><div class="spb-plan__entry"><span class="plan__name">Сноуборд</span></div></li>
+          </ol>
+          <p class="spb-plan__empty" data-spb-empty hidden>Пока нет идей для Питера. Добавьте первую.</p>
+        </section>
         <p class="plan__note">План можно менять по настроению. Передвижение по скакалке — по желанию.</p>
       </section>
       <p class="sr-only" data-sr-status aria-live="polite"></p>
     </section>
   </main>
+
+  <div class="plan-toast" data-plan-toast hidden role="status" aria-live="polite">
+    <span data-plan-toast-text></span>
+    <button type="button" data-plan-undo hidden>Отменить</button>
+  </div>
 
   <section class="results-picker" data-results-picker hidden aria-labelledby="results-picker-title">
     <div class="yr-picker__bar"><button class="yr-back" type="button" data-results-picker-close><svg aria-hidden="true"><use href="#icon-back"/></svg> на финал</button><span class="yr-picker__stamp">наш 2026</span></div>
@@ -213,12 +252,12 @@
         <button class="yr-picker-choice yr-picker-choice--communication" type="button" data-results-chapter="communication"><span class="yr-picker-choice__icons"><span class="yr-badge yr-badge--telegram yr-badge--lg"><img src="assets/icons/telegram.svg" alt=""></span><span class="yr-badge yr-badge--discord yr-badge--lg"><img src="assets/icons/discord.svg" alt=""></span></span><span class="yr-picker-choice__copy"><span class="yr-picker-choice__num">Глава 02</span><span class="yr-picker-choice__title">Общение</span></span><span class="yr-picker-choice__arrow"><svg aria-hidden="true"><use href="#icon-arrow"/></svg></span></button>
       </div>
     </div>
-    <div class="yr-picker__foot"><button class="button button--primary" type="button" data-results-picker-summary hidden>Сводка года</button><button class="yr-plan-link" type="button" data-results-picker-plan hidden>А что дальше? <span>План на Москву</span></button><p class="yr-picker__foot-note">609 матчей · 20 482 сообщения · 65 суток в голосе</p></div>
+    <div class="yr-picker__foot"><button class="button button--primary" type="button" data-results-picker-summary hidden>Сводка года</button><button class="yr-plan-link" type="button" data-results-picker-plan hidden>А что дальше? <span>План на Москву</span></button><p class="yr-picker__foot-note">625 матчей · 20 482 сообщения · 65 суток в голосе</p></div>
   </section>
 
   <section class="results-summary" data-results-summary hidden aria-labelledby="summary-title">
     <div class="yr-picker__bar"><button class="yr-back" type="button" data-summary-back><svg aria-hidden="true"><use href="#icon-back"/></svg> к главам</button><span class="yr-picker__stamp">наш 2026</span></div>
-    <div class="yr-summary__body"><header class="yr-summary__head"><h2 class="yr-summary__title" id="summary-title" tabindex="-1">Сводка <em>года</em></h2></header><div class="yr-summary__stage"><img class="yr-summary__preview" data-summary-preview src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" alt="Наши итоги 2026: 609 матчей вместе, винрейт 56%, 20 482 сообщения в Telegram, 93 880 минут в голосе Discord, 305 дней на любимом сервере" hidden></div><p class="yr-summary__error" data-summary-error hidden role="alert">Не получилось собрать картинку. Попробуй ещё раз</p><div class="yr-summary__actions"><button class="button button--primary" type="button" data-summary-share>Поделиться</button><button class="button button--soft" type="button" data-summary-download>Скачать PNG</button></div></div>
+    <div class="yr-summary__body"><header class="yr-summary__head"><h2 class="yr-summary__title" id="summary-title" tabindex="-1">Сводка <em>года</em></h2></header><div class="yr-summary__stage"><img class="yr-summary__preview" data-summary-preview src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" alt="Наши итоги 2026: 625 матчей вместе, винрейт 56%, 20 482 сообщения в Telegram, 93 880 минут в голосе Discord, 305 дней на любимом сервере" hidden></div><p class="yr-summary__error" data-summary-error hidden role="alert">Не получилось собрать картинку. Попробуй ещё раз</p><div class="yr-summary__actions"><button class="button button--primary" type="button" data-summary-share>Поделиться</button><button class="button button--soft" type="button" data-summary-download>Скачать PNG</button></div></div>
   </section>
 
   <div class="story-results" data-results hidden role="dialog" aria-modal="true" aria-label="Итоги года">
@@ -264,8 +303,8 @@
   </div>
 
   <script src="config.js?v=20261224"></script>
-  <script src="year-results.js?v=20261224"></script>
-  <script src="countdown.js?v=20261224"></script>
-  <script src="plans.js?v=20261224"></script>
+  <script src="year-results.js?v=20261225"></script>
+  <script src="countdown.js?v=20261225"></script>
+  <script src="plans.js?v=20261225-3"></script>
 </body>
 </html>
