@@ -439,19 +439,29 @@ def test_starters_slide_has_no_pause_subtitle(page, live_server):
     assert "217" in text and "76" in text and "Карина" in text and "Юра" in text
 
 
-def test_summary_draws_first_meeting_photo_from_gallery(page, live_server):
+def test_summary_draws_first_meeting_photo_from_gallery(page, live_server, tmp_path):
     import base64
     import json
-    import io
+    import struct
     import time
-    from PIL import Image
+    import zlib
     from tests.helpers import PHOTO_CODE
 
-    def make_png_data_url(color):
-        img = Image.new("RGB", (1080, 1440), color)
-        buf = io.BytesIO()
-        img.save(buf, format="PNG")
-        return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+    def chunk(tag, data):
+        crc = zlib.crc32(tag + data) & 0xFFFFFFFF
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", crc)
+
+    def make_png_data_url(w, h, color):
+        row = b"\x00" + bytes(color) * w
+        raw = row * h
+        ihdr = struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0)
+        png = (
+            b"\x89PNG\r\n\x1a\n"
+            + chunk(b"IHDR", ihdr)
+            + chunk(b"IDAT", zlib.compress(raw, 6))
+            + chunk(b"IEND", b"")
+        )
+        return "data:image/png;base64," + base64.b64encode(png).decode("ascii")
 
     first_color = (214, 48, 72)
     second_color = (36, 96, 210)
@@ -459,14 +469,14 @@ def test_summary_draws_first_meeting_photo_from_gallery(page, live_server):
 
     r1 = page.context.request.post(
         live_server + "/api/photos",
-        data=json.dumps({"image": make_png_data_url(first_color)}),
+        data=json.dumps({"image": make_png_data_url(1080, 1440, first_color)}),
         headers=headers,
     )
     assert r1.ok, r1.text()
     time.sleep(0.05)
     r2 = page.context.request.post(
         live_server + "/api/photos",
-        data=json.dumps({"image": make_png_data_url(second_color)}),
+        data=json.dumps({"image": make_png_data_url(1080, 1440, second_color)}),
         headers=headers,
     )
     assert r2.ok, r2.text()
@@ -503,13 +513,24 @@ def test_summary_draws_first_meeting_photo_from_gallery(page, live_server):
 
     with page.expect_download() as download_info:
         page.locator("[data-summary-download]").click()
-    with open(download_info.value.path(), "rb") as handle:
-        raw = handle.read()
-    img = Image.open(io.BytesIO(raw)).convert("RGB")
-    assert img.size == (1080, 1920)
-    center = img.getpixel((835, 213))
-    for got, exp in zip(center, first_color):
-        assert abs(got - exp) <= 3, (center, first_color)
-    top_center = img.getpixel((835, 95))
-    for got, exp in zip(top_center, first_color):
-        assert abs(got - exp) <= 3, (top_center, first_color)
+    dl_path = tmp_path / "summary.png"
+    download_info.value.save_as(str(dl_path))
+    b64 = base64.b64encode(dl_path.read_bytes()).decode("ascii")
+    pixels = page.evaluate(
+        """async (b64) => {
+            const img = new Image();
+            img.src = 'data:image/png;base64,' + b64;
+            await img.decode();
+            const c = document.createElement('canvas');
+            c.width = img.naturalWidth; c.height = img.naturalHeight;
+            const ctx = c.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+            const read = (x, y) => Array.from(ctx.getImageData(x, y, 1, 1).data).slice(0, 3);
+            return { size: [img.naturalWidth, img.naturalHeight], center: read(835, 213), top: read(835, 95) };
+        }""",
+        b64,
+    )
+    assert pixels["size"] == [1080, 1920]
+    for key in ("center", "top"):
+        for got, exp in zip(pixels[key], first_color):
+            assert abs(got - exp) <= 3, (key, pixels[key], first_color)

@@ -1298,16 +1298,27 @@ def test_results_route_before_meeting_is_ignored(page, live_server):
         page.wait_for_function("() => window.location.hash === ''")
 
 
+def _jump_highlight_slide(results, page, index):
+    results.locator("[data-results-dot]").nth(index).click()
+    page.wait_for_function(
+        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('" + str(index + 1) + " /')"
+    )
+    page.wait_for_function(
+        "target => { const track = document.querySelector('[data-results-track]'); return Math.abs(track.scrollLeft - target * track.clientWidth) < 2; }",
+        arg=index,
+    )
+    page.wait_for_function(
+        "() => ['first', 'choice'].includes(document.querySelector('[data-results] [data-highlight-root]').getAttribute('data-highlight-mode'))"
+    )
+
+
 def test_valorant_highlight_flow(page, live_server):
     page.goto(live_server + "/?preview=results-valorant")
     results = page.locator("[data-results]")
     results.wait_for(state="visible")
     assert results.locator("[data-results-dot]").count() == 8
 
-    results.locator("[data-results-dot]").last.click()
-    page.wait_for_function(
-        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('8 /')"
-    )
+    _jump_highlight_slide(results, page, 7)
     joke_item = results.locator('[data-highlight-item="joke"]')
     real_item = results.locator('[data-highlight-item="real"]')
     transition = results.locator("[data-highlight-transition]")
@@ -1329,14 +1340,8 @@ def test_valorant_highlight_flow(page, live_server):
     assert page.evaluate("localStorage.getItem('countdownValorantHighlightWatched')") is None
 
     # Leaving before both videos ended resets the slide to the first stage.
-    results.locator("[data-results-dot]").first.click()
-    page.wait_for_function(
-        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('1 /')"
-    )
-    results.locator("[data-results-dot]").last.click()
-    page.wait_for_function(
-        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('8 /')"
-    )
+    _jump_highlight_slide(results, page, 0)
+    _jump_highlight_slide(results, page, 7)
     joke_item.wait_for(state="visible")
     assert real_item.is_hidden()
 
@@ -1352,14 +1357,8 @@ def test_valorant_highlight_flow(page, live_server):
     )
     assert page.evaluate("localStorage.getItem('countdownValorantHighlightWatched')") == "1"
 
-    results.locator("[data-results-dot]").first.click()
-    page.wait_for_function(
-        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('1 /')"
-    )
-    results.locator("[data-results-dot]").last.click()
-    page.wait_for_function(
-        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('8 /')"
-    )
+    _jump_highlight_slide(results, page, 0)
+    _jump_highlight_slide(results, page, 7)
     assert joke_item.is_visible()
     assert real_item.is_visible()
     assert transition.is_hidden()
@@ -2007,8 +2006,10 @@ def test_spb_builtin_delete_undo_and_persist(page, live_server):
 
     item.locator("[data-spb-delete]").click()
     page.reload()
+    snowboard = page.locator('[data-spb-item="spb-snowboard"]')
+    snowboard.wait_for(state="visible", timeout=10000)
     assert page.locator('[data-spb-item="spb-console"]').is_hidden()
-    assert page.locator('[data-spb-item="spb-snowboard"]').is_visible()
+    assert snowboard.is_visible()
 
 
 def test_spb_plan_rejects_duplicate_name(page, live_server):
