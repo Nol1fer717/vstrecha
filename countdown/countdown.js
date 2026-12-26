@@ -59,6 +59,9 @@
   var resultsOpen = false;
   var resultsIndex = 0;
   var resultsSlides = [];
+  var resultsLottieAnims = [];
+  var resultsLottieScriptPromise = null;
+  var resultsTgsCache = {};
   var resultsBuilt = false;
   var resultsChapter = null;
   var resultsHtmlByChapter = null;
@@ -68,7 +71,7 @@
   var activeHighlightRoot = null;
   var summaryCardCache = null;
   var summaryCardPromise = null;
-  var summaryCardPromiseTheme = null;
+  var summaryCardPromiseKey = null;
   var SUMMARY_FILENAME = "nashi-itogi-2026.png";
   var planReturnToResults = false;
   var resultsScrollRaf = null;
@@ -389,12 +392,138 @@
   function resultsStickersHtml(stickers) {
     if (!Array.isArray(stickers) || !stickers.length) return "";
     return '<div class="yr-stickers">' + stickers.map(function (sticker) {
-      return '<div class="yr-sticker">' +
-        '<img src="' + escapeHtml(String(sticker.src || "")) + '" alt="" loading="lazy">' +
-        '<span>' + escapeHtml(String(sticker.label || "")) + '</span>' +
+      var type = sticker.type || "image";
+      var src = escapeHtml(String(sticker.src || ""));
+      var mediaSrc = escapeHtml(String(sticker.mediaSrc || ""));
+      var label = escapeHtml(String(sticker.label || ""));
+      var mediaHtml = '<img src="' + src + '" alt="" loading="lazy">';
+      if (type === "video" && mediaSrc) {
+        mediaHtml = '<video class="yr-sticker__video" src="' + mediaSrc + '" poster="' + src +
+          '" loop muted playsinline preload="auto" aria-label="' + label + '"></video>';
+      } else if (type === "lottie" && mediaSrc) {
+        mediaHtml = '<div class="yr-sticker__lottie" data-lottie-src="' + mediaSrc +
+          '" data-lottie-poster="' + src + '" role="img" aria-label="' + label + '"></div>';
+      }
+      return '<div class="yr-sticker" data-sticker-type="' + escapeHtml(type) + '">' +
+        mediaHtml +
+        '<span>' + label + '</span>' +
         (sticker.count ? '<small>' + escapeHtml(String(sticker.count)) + '</small>' : '') +
         '</div>';
     }).join("") + '</div>';
+  }
+
+  function ensureResultsLottie() {
+    if (window.lottie) return Promise.resolve(window.lottie);
+    if (!resultsLottieScriptPromise) {
+      resultsLottieScriptPromise = new Promise(function (resolve, reject) {
+        var script = document.createElement("script");
+        script.src = "assets/vendor/lottie.min.js";
+        script.async = true;
+        script.setAttribute("data-results-lottie-script", "1");
+        script.onload = function () {
+          if (window.lottie) resolve(window.lottie);
+          else reject(new Error("lottie_missing"));
+        };
+        script.onerror = function () {
+          resultsLottieScriptPromise = null;
+          reject(new Error("lottie_load"));
+        };
+        document.head.appendChild(script);
+      });
+    }
+    return resultsLottieScriptPromise;
+  }
+
+  function loadResultsTgs(src) {
+    if (!resultsTgsCache[src]) {
+      resultsTgsCache[src] = fetch(src).then(function (response) {
+        if (!response.ok) throw new Error("tgs_fetch");
+        return response.arrayBuffer();
+      }).then(function (buffer) {
+        var stream = new Blob([buffer]).stream().pipeThrough(new DecompressionStream("gzip"));
+        return new Response(stream).json();
+      }).catch(function (error) {
+        delete resultsTgsCache[src];
+        throw error;
+      });
+    }
+    return resultsTgsCache[src];
+  }
+
+  function setupResultsStickerLotties() {
+    var holders = document.querySelectorAll("[data-results-track] .yr-sticker__lottie");
+    holders.forEach(function (holder) {
+      if (holder.getAttribute("data-lottie-pending") === "1" ||
+          holder.getAttribute("data-lottie-failed") === "1" ||
+          holder.querySelector("canvas")) return;
+      var src = holder.getAttribute("data-lottie-src");
+      if (!src) return;
+      holder.setAttribute("data-lottie-pending", "1");
+      Promise.all([ensureResultsLottie(), loadResultsTgs(src)]).then(function (results) {
+        holder.removeAttribute("data-lottie-pending");
+        if (!holder.isConnected || holder.querySelector("canvas")) return;
+        var exists = resultsLottieAnims.some(function (entry) { return entry.holder === holder; });
+        if (exists) return;
+        var anim = results[0].loadAnimation({
+          container: holder,
+          renderer: "canvas",
+          loop: true,
+          autoplay: false,
+          animationData: JSON.parse(JSON.stringify(results[1]))
+        });
+        resultsLottieAnims.push({ anim: anim, holder: holder });
+        syncResultsStickerMedia();
+      }).catch(function () {
+        holder.removeAttribute("data-lottie-pending");
+        holder.setAttribute("data-lottie-failed", "1");
+        if (!holder.isConnected) return;
+        holder.innerHTML = "";
+        var fallback = document.createElement("img");
+        fallback.src = holder.getAttribute("data-lottie-poster") || "";
+        fallback.alt = "";
+        holder.appendChild(fallback);
+      });
+    });
+  }
+
+  function pauseResultsStickerMedia() {
+    resultsLottieAnims.forEach(function (entry) {
+      try { entry.anim.destroy(); } catch (error) {}
+      if (entry.holder) entry.holder.innerHTML = "";
+    });
+    resultsLottieAnims = [];
+    document.querySelectorAll("[data-results] .yr-sticker__video").forEach(function (video) {
+      try { video.pause(); } catch (error) {}
+    });
+  }
+
+  function syncResultsStickerMedia() {
+    var active = resultsOpen && !!resultsChapter && resultsRootVisible();
+    document.querySelectorAll("[data-results] .yr-sticker__video").forEach(function (video) {
+      var slide = video.closest ? video.closest(".yr-slide") : null;
+      var idx = slide ? resultsSlides.indexOf(slide) : -1;
+      if (active && idx === resultsIndex) {
+        video.muted = true;
+        var p = video.play();
+        if (p && p.catch) p.catch(function () {});
+      } else {
+        video.pause();
+      }
+    });
+    resultsLottieAnims.forEach(function (entry) {
+      if (!entry.holder.isConnected) return;
+      var slide = entry.holder.closest ? entry.holder.closest(".yr-slide") : null;
+      var idx = slide ? resultsSlides.indexOf(slide) : -1;
+      try {
+        if (active && idx === resultsIndex) entry.anim.play();
+        else entry.anim.pause();
+      } catch (error) {}
+    });
+  }
+
+  function resultsRootVisible() {
+    var root = document.querySelector("[data-results]");
+    return !!(root && !root.hidden);
   }
 
   function resultsAgentSlug(name) {
@@ -452,6 +581,55 @@
         '<p class="yr-hint">свайпни влево</p>' +
       '</article>'
     );
+
+    var invites = chapter.invites;
+    if (invites) {
+      var invYura = Number(invites.yura) || 0;
+      var invKarina = Number(invites.karina) || 0;
+      var invTotal = invYura + invKarina || 1;
+      var invYuraW = (invYura / invTotal * 100).toFixed(3);
+      var invKarinaW = (invKarina / invTotal * 100).toFixed(3);
+      var invQuoteCard = function (name, list) {
+        var lines = (Array.isArray(list) ? list : []).map(function (q) {
+          return '<p class="yr-invite__quote-line">«' + escapeHtml(q) + '»</p>';
+        }).join("");
+        return '<div class="yr-invite__quote">' +
+          '<span class="yr-invite__quote-author">' + escapeHtml(name) + '</span>' + lines + '</div>';
+      };
+      var invSplit = (Array.isArray(invites.split) ? invites.split : []).map(function (row) {
+        var sy = Number(row.yura) || 0;
+        var sk = Number(row.karina) || 0;
+        return '<div class="yr-invite__bd-card">' +
+          '<span class="yr-invite__bd-label">' + escapeHtml(row.label || "") + '</span>' +
+          '<strong class="yr-invite__bd-num">' + sy + ' : ' + sk + '</strong>' +
+          '<span class="yr-invite__bd-sub">' + escapeHtml(invites.yuraName || "Юра") + ' : ' +
+            escapeHtml(invites.karinaName || "Карина") + '</span>' +
+        '</div>';
+      }).join("");
+      valorantSlides.push(
+        '<article class="yr-slide yr-slide--invites" aria-label="' + escapeHtml(invites.kicker || "Кто кого звал в валик?") + '">' +
+          resultsKickerHtml(invites.kicker || "Кто кого звал в валик?", ["valorant"], false) +
+          '<div class="yr-invite">' +
+            '<div class="yr-invite__people">' +
+              '<div class="yr-invite__person"><strong class="yr-invite__num" data-invite-yura>' + invYura + '</strong>' +
+                '<span class="yr-invite__name">' + escapeHtml(invites.yuraName || "Юра") + '</span></div>' +
+              '<div class="yr-invite__person"><strong class="yr-invite__num" data-invite-karina>' + invKarina + '</strong>' +
+                '<span class="yr-invite__name">' + escapeHtml(invites.karinaName || "Карина") + '</span></div>' +
+            '</div>' +
+            '<div class="yr-bar yr-invite__bar" aria-hidden="true">' +
+              '<span class="yr-bar__w" style="width:' + invYuraW + '%"></span>' +
+              '<span class="yr-bar__l" style="width:' + invKarinaW + '%"></span>' +
+            '</div>' +
+            (invites.lead ? '<p class="yr-invite__lead">' + escapeHtml(invites.lead) + '</p>' : '') +
+            '<div class="yr-invite__quotes">' +
+              invQuoteCard(invites.yuraName || "Юра", invites.yuraQuotes) +
+              invQuoteCard(invites.karinaName || "Карина", invites.karinaQuotes) +
+            '</div>' +
+            (invSplit ? '<div class="yr-invite__breakdown">' + invSplit + '</div>' : '') +
+          '</div>' +
+        '</article>'
+      );
+    }
 
     valorantSlides.push(
       '<article class="yr-slide" aria-label="' + resultsMatchesLabel(total) + ' вместе">' +
@@ -619,7 +797,6 @@
           '<article class="yr-slide" aria-label="Telegram: новые разговоры">' +
             tgKickerHtml +
             '<h3 class="yr-title yr-title--sm">Кто начинает разговор</h3>' +
-            '<p class="yr-sub">новые разговоры после паузы больше 6 часов</p>' +
             resultsCardsHtml(starters.map(function (item) {
               return { value: resultsGroupedNumber(item.count), label: item.name || "" };
             })) +
@@ -647,6 +824,11 @@
             tgKickerHtml +
             '<h3 class="yr-title yr-title--sm">Ритм и медиа</h3>' +
             resultsCardsHtml(telegram.cards || []) +
+            (Array.isArray(telegram.mediaBySender) && telegram.mediaBySender.length
+              ? '<p class="yr-media-split">' + telegram.mediaBySender.map(function (line) {
+                  return '<span class="yr-media-split__line">' + escapeHtml(line) + '</span>';
+                }).join("") + '</p>'
+              : '') +
             resultsStickersHtml(telegram.stickers) +
             (telegram.note ? '<p class="yr-humor">' + escapeHtml(telegram.note) + '</p>' : '') +
           '</article>'
@@ -677,6 +859,19 @@
               { value: "≈ " + resultsGroupedNumber(discord.voiceDays), label: "суток в голосовом чате" },
               { value: resultsGroupedNumber(discord.serverDays), label: "дней на любимом сервере" }
             ]) +
+          '</article>'
+        );
+      }
+
+      var streak = communication.streak;
+      if (streak) {
+        communicationSlides.push(
+          '<article class="yr-slide yr-slide--streak" aria-label="' + escapeHtml(streak.ariaLabel || "93 дня подряд") + '">' +
+            resultsKickerHtml(streak.kicker || "Глава 02 · Общение · Telegram", ["telegram"], false) +
+            '<div class="yr-big">' + (Number(streak.days) || 0) + '</div>' +
+            '<p class="yr-label">' + escapeHtml(streak.label || "дня подряд") + '</p>' +
+            (streak.caption ? '<p class="yr-caption">' + escapeHtml(streak.caption) + '</p>' : '') +
+            resultsCardsHtml(streak.cards || []) +
           '</article>'
         );
       }
@@ -713,6 +908,7 @@
   }
 
   function renderResultsChapter(chapterKey) {
+    pauseResultsStickerMedia();
     if (!buildResultsSlides()) return false;
     var html = resultsHtmlByChapter && resultsHtmlByChapter[chapterKey];
     var track = document.querySelector("[data-results-track]");
@@ -726,6 +922,7 @@
         '" aria-label="Слайд ' + (index + 1) + '"></button>';
     }).join("");
     setupHighlightSlide();
+    setupResultsStickerLotties();
     resultsIndex = 0;
     updateResultsUi();
     window.requestAnimationFrame(function () {
@@ -750,6 +947,7 @@
     if (prev) prev.disabled = resultsIndex === 0;
     if (next) next.disabled = resultsIndex === total - 1;
     syncHighlightForCurrentSlide();
+    syncResultsStickerMedia();
     updateChapterSummaryButtons();
   }
 
@@ -861,6 +1059,7 @@
   }
 
   function pauseActiveHighlight() {
+    pauseResultsStickerMedia();
     if (!activeHighlightRoot) return;
     var root = activeHighlightRoot;
     deactivateHighlight(root);
@@ -895,7 +1094,11 @@
     var grouped = function (value) {
       return String(Math.round(Number(value) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
     };
+    var invites = chapter.invites || {};
+    var invYura = Number(invites.yura) || 0;
+    var invKarina = Number(invites.karina) || 0;
     return {
+      inviteScore: invYura + " : " + invKarina,
       totalMatches: grouped(total),
       wins: grouped(wins),
       losses: grouped(losses),
@@ -1107,7 +1310,7 @@
     ctx.fill();
     ctx.fillStyle = colors.greenBlob;
     ctx.beginPath();
-    ctx.arc(92, 1780, 150, 0, Math.PI * 2);
+    ctx.arc(20, 1880, 140, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.textAlign = "left";
@@ -1120,25 +1323,50 @@
     ctx.fillText("2026", 120, 330);
 
     if (images.duo && images.duo.width) {
-      var duoX = 710;
-      var duoY = 88;
-      var duoWidth = 250;
-      var duoHeight = 250;
-      var duoScale = Math.max(duoWidth / images.duo.width, duoHeight / images.duo.height);
-      var duoSourceWidth = duoWidth / duoScale;
-      var duoSourceHeight = duoHeight / duoScale;
-      var duoSourceX = (images.duo.width - duoSourceWidth) / 2;
-      var duoSourceY = (images.duo.height - duoSourceHeight) * 0.18;
-      ctx.save();
-      summaryRoundRect(ctx, duoX, duoY, duoWidth, duoHeight, 32);
-      ctx.clip();
-      ctx.drawImage(images.duo, duoSourceX, duoSourceY, duoSourceWidth, duoSourceHeight,
-        duoX, duoY, duoWidth, duoHeight);
-      ctx.restore();
-      summaryRoundRect(ctx, duoX, duoY, duoWidth, duoHeight, 32);
-      ctx.strokeStyle = colors.line;
-      ctx.lineWidth = 2;
-      ctx.stroke();
+      if (images.duoIsPhoto) {
+        var fitScale = Math.min(210 / images.duo.width, 280 / images.duo.height);
+        var fitW = images.duo.width * fitScale;
+        var fitH = images.duo.height * fitScale;
+        var fitX = 835 - fitW / 2;
+        var fitY = 213 - fitH / 2;
+        ctx.save();
+        ctx.shadowColor = "rgba(40, 25, 60, 0.18)";
+        ctx.shadowBlur = 18;
+        ctx.shadowOffsetY = 8;
+        summaryRoundRect(ctx, fitX, fitY, fitW, fitH, 22);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+        ctx.restore();
+        ctx.save();
+        summaryRoundRect(ctx, fitX, fitY, fitW, fitH, 22);
+        ctx.clip();
+        ctx.drawImage(images.duo, fitX, fitY, fitW, fitH);
+        ctx.restore();
+        summaryRoundRect(ctx, fitX, fitY, fitW, fitH, 22);
+        ctx.strokeStyle = colors.line;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      } else {
+        var duoX = 710;
+        var duoY = 88;
+        var duoWidth = 250;
+        var duoHeight = 250;
+        ctx.save();
+        summaryRoundRect(ctx, duoX, duoY, duoWidth, duoHeight, 32);
+        ctx.clip();
+        var duoScale = Math.max(duoWidth / images.duo.width, duoHeight / images.duo.height);
+        var duoSourceWidth = duoWidth / duoScale;
+        var duoSourceHeight = duoHeight / duoScale;
+        var duoSourceX = (images.duo.width - duoSourceWidth) / 2;
+        var duoSourceY = (images.duo.height - duoSourceHeight) * 0.18;
+        ctx.drawImage(images.duo, duoSourceX, duoSourceY, duoSourceWidth, duoSourceHeight,
+          duoX, duoY, duoWidth, duoHeight);
+        ctx.restore();
+        summaryRoundRect(ctx, duoX, duoY, duoWidth, duoHeight, 32);
+        ctx.strokeStyle = colors.line;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
     }
 
     var left = 144;
@@ -1146,44 +1374,45 @@
 
     // Valorant
     var vx = 96;
-    var vy = 400;
+    var vy = 396;
     var vw = 888;
-    var vh = 540;
+    var vh = 640;
     summaryDrawPanel(ctx, vx, vy, vw, vh, colors.valorantPanel, colors.line);
-    summaryDrawBadge(ctx, images.valorant, left, vy + 44, 68,
+    summaryDrawBadge(ctx, images.valorant, left, vy + 40, 64,
       colors.valorantBadgeBg, colors.valorantBadgeBorder, "V", colors.ink);
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     ctx.fillStyle = colors.accent;
     ctx.font = summaryFont("700", 23, sans);
-    summaryTrackedText(ctx, "VALORANT", left + 92, vy + 44 + 34, 3.5, "left");
+    summaryTrackedText(ctx, "VALORANT", left + 86, vy + 40 + 32, 3.5, "left");
 
+    var yBig = vy + 208;
     ctx.textBaseline = "alphabetic";
     ctx.textAlign = "left";
     ctx.fillStyle = colors.accent;
-    ctx.font = summaryFont("400", 128, serif);
-    ctx.fillText(data.totalMatches, left, vy + 235);
+    ctx.font = summaryFont("400", 122, serif);
+    ctx.fillText(data.totalMatches, left, yBig);
 
-    var vRight = left + 390;
     ctx.fillStyle = colors.ink;
-    ctx.font = summaryFont("400", 36, serif, true);
-    ctx.fillText("матчей вместе", vRight, vy + 164);
+    ctx.font = summaryFont("400", 26, sans);
+    ctx.fillText("матчей вместе", left, vy + 258);
 
-    ctx.fillStyle = colors.muted;
-    ctx.font = summaryFont("700", 20, sans);
-    summaryTrackedText(ctx, "ВИНРЕЙТ", vRight, vy + 204, 2.2, "left");
+    var vRight = left + 400;
+    ctx.fillStyle = colors.ink;
+    ctx.font = summaryFont("700", 22, sans);
+    summaryTrackedText(ctx, "ВИНРЕЙТ", vRight, vy + 122, 2.2, "left");
 
     ctx.fillStyle = colors.accent;
-    ctx.font = summaryFont("400", 54, serif);
+    ctx.font = summaryFont("400", 82, serif);
     var winrateText = data.winrate + "%";
-    ctx.fillText(winrateText, vRight, vy + 262);
+    ctx.fillText(winrateText, vRight, yBig);
     var winrateWidth = ctx.measureText(winrateText).width;
     ctx.fillStyle = colors.ink;
-    ctx.font = summaryFont("400", 27, serif, true);
-    ctx.fillText("побед", vRight + winrateWidth + 12, vy + 260);
+    ctx.font = summaryFont("400", 26, serif, true);
+    ctx.fillText("побед", vRight + winrateWidth + 14, yBig);
 
-    var pillTop = vy + 365;
-    var pillHeight = 64;
+    var pillTop = vy + 312;
+    var pillHeight = 62;
     var pillGap = 14;
     var pillWidth = (vw - 96 - pillGap * 2) / 3;
     summaryDrawPill(ctx, left, pillTop, pillWidth, pillHeight, data.wins, "побед",
@@ -1194,18 +1423,47 @@
       colors.loss, colors.lossPillBg, colors.lossPillBorder, colors.muted);
 
     ctx.textAlign = "left";
-    ctx.fillStyle = colors.muted;
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = colors.ink;
     ctx.font = summaryFont("400", 25, sans);
     var agentsLabel = "Любимые персонажи: ";
-    ctx.fillText(agentsLabel, left, vy + 465);
+    ctx.fillText(agentsLabel, left, vy + 410);
     var agentsLabelWidth = ctx.measureText(agentsLabel).width;
     ctx.fillStyle = colors.ink;
     ctx.font = summaryFont("600", 25, sans);
-    ctx.fillText(data.favoriteAgents, left + agentsLabelWidth, vy + 465);
+    ctx.fillText(data.favoriteAgents, left + agentsLabelWidth, vy + 410);
+
+    var stripY = vy + 442;
+    var stripW = vw - 96;
+    var stripH = 154;
+    summaryRoundRect(ctx, left, stripY, stripW, stripH, 24);
+    ctx.fillStyle = colors.winPillBg;
+    ctx.fill();
+    ctx.strokeStyle = colors.winPillBorder;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = colors.ink;
+    ctx.font = summaryFont("600", 25, sans);
+    ctx.fillText("Юра зовёт играть чаще", left + 26, stripY + 64);
+
+    ctx.font = summaryFont("400", 22, sans);
+    ctx.fillText("позывы по переписке", left + 26, stripY + 112);
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = colors.ink;
+    ctx.font = summaryFont("400", 20, sans);
+    ctx.fillText("Юра : Карина", left + stripW - 24, stripY + 38);
+
+    ctx.fillStyle = colors.accent;
+    ctx.font = summaryFont("400", 52, serif);
+    ctx.fillText(data.inviteScore, left + stripW - 24, stripY + 112);
 
     // Communication
-    var cy = 985;
-    var ch = 540;
+    var cy = 1076;
+    var ch = 530;
     summaryDrawPanel(ctx, vx, cy, vw, ch, colors.communicationPanel, colors.line);
     summaryDrawBadge(ctx, images.telegram, left, cy + 44, 64,
       colors.telegramBadgeBg, colors.telegramBadgeBorder, "T", colors.ink);
@@ -1257,52 +1515,98 @@
     ctx.strokeStyle = colors.line;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(492, 1585);
-    ctx.lineTo(588, 1585);
+    ctx.moveTo(492, 1648);
+    ctx.lineTo(588, 1648);
     ctx.stroke();
     ctx.textAlign = "center";
     ctx.fillStyle = colors.ink;
-    ctx.font = summaryFont("400", 44, serif, true);
-    ctx.fillText(data.moodFirst, 540, 1665);
-    ctx.fillText(data.moodSecond, 540, 1731);
+    ctx.font = summaryFont("400", 42, serif, true);
+    ctx.fillText(data.moodFirst, 540, 1724);
+    ctx.fillText(data.moodSecond, 540, 1788);
 
     return canvas;
   }
 
+  function pickSummaryMeetingPhoto(data) {
+    var photos = data && Array.isArray(data.photos) ? data.photos : [];
+    var best = null;
+    photos.forEach(function (p) {
+      if (!p || !p.url) return;
+      var epoch = Number(p.created_epoch);
+      if (!isFinite(epoch) || epoch <= 0) return;
+      var id = Number(p.id) || 0;
+      if (!best || epoch < best.epoch || (epoch === best.epoch && id < best.id)) {
+        best = { epoch: epoch, id: id, url: String(p.url) };
+      }
+    });
+    if (best) return best;
+    for (var i = photos.length - 1; i >= 0; i--) {
+      if (photos[i] && photos[i].url) return { url: String(photos[i].url) };
+    }
+    return null;
+  }
+
+  function resolveSummaryMeetingPhotoUrl() {
+    if (typeof window.fetch !== "function") return Promise.resolve("assets/agents-duo.jpg");
+    return window.fetch("/api/photos", { cache: "no-store" }).then(function (response) {
+      if (!response.ok) throw new Error("photos_list");
+      return response.json();
+    }).then(function (data) {
+      var best = pickSummaryMeetingPhoto(data);
+      return best ? best.url : "assets/agents-duo.jpg";
+    }).catch(function () {
+      return "assets/agents-duo.jpg";
+    });
+  }
+
+  function buildSummaryCardResult(images, duoImg, duoIsPhoto, key, theme) {
+    var canvas = drawSummaryCard({
+      valorant: images[0],
+      telegram: images[1],
+      discord: images[2],
+      duo: duoImg,
+      duoIsPhoto: duoIsPhoto
+    });
+    return summaryCanvasToBlob(canvas).then(function (blob) {
+      var url = "";
+      try { url = URL.createObjectURL(blob); } catch (error) {}
+      var card = { blob: blob, url: url, theme: theme, key: key };
+      summaryCardCache = card;
+      if (summaryCardPromiseKey === key) summaryCardPromise = null;
+      return card;
+    });
+  }
+
   function ensureSummaryCard() {
     var theme = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
-    if (summaryCardCache && summaryCardCache.theme === theme) return Promise.resolve(summaryCardCache);
-    if (summaryCardPromise && summaryCardPromiseTheme === theme) return summaryCardPromise;
-    summaryCardPromiseTheme = theme;
-    summaryCardPromise = Promise.all([
-      loadSummaryImage("assets/icons/valorant.svg"),
-      loadSummaryImage("assets/icons/telegram.svg"),
-      loadSummaryImage("assets/icons/discord.svg"),
-      loadSummaryImage("assets/agents-duo.jpg")
-    ]).then(function (images) {
-      var canvas = drawSummaryCard({
-        valorant: images[0],
-        telegram: images[1],
-        discord: images[2],
-        duo: images[3]
+    return resolveSummaryMeetingPhotoUrl().then(function (photoUrl) {
+      var key = theme + "|" + photoUrl;
+      if (summaryCardCache && summaryCardCache.key === key) return summaryCardCache;
+      if (summaryCardPromise && summaryCardPromiseKey === key) return summaryCardPromise;
+      summaryCardPromiseKey = key;
+      summaryCardPromise = Promise.all([
+        loadSummaryImage("assets/icons/valorant.svg"),
+        loadSummaryImage("assets/icons/telegram.svg"),
+        loadSummaryImage("assets/icons/discord.svg"),
+        loadSummaryImage(photoUrl)
+      ]).then(function (images) {
+        var isMeetingPhoto = photoUrl !== "assets/agents-duo.jpg";
+        if (isMeetingPhoto && (!images[3] || !images[3].width)) {
+          return loadSummaryImage("assets/agents-duo.jpg").then(function (fallback) {
+            return buildSummaryCardResult(images, fallback, false, key, theme);
+          });
+        }
+        return buildSummaryCardResult(images, images[3], isMeetingPhoto, key, theme);
+      }).catch(function (error) {
+        if (summaryCardPromiseKey === key) summaryCardPromise = null;
+        throw error;
       });
-      return summaryCanvasToBlob(canvas).then(function (blob) {
-        var url = "";
-        try { url = URL.createObjectURL(blob); } catch (error) {}
-        var card = { blob: blob, url: url, theme: theme };
-        summaryCardCache = card;
-        if (summaryCardPromiseTheme === theme) summaryCardPromise = null;
-        return card;
-      });
-    }).catch(function (error) {
-      if (summaryCardPromiseTheme === theme) summaryCardPromise = null;
-      throw error;
+      return summaryCardPromise;
     });
-    return summaryCardPromise;
   }
 
   function setSummaryBusy(busy) {
-    document.querySelectorAll("[data-summary-share], [data-summary-download]").forEach(function (button) {
+    document.querySelectorAll("[data-summary-download]").forEach(function (button) {
       button.disabled = !!busy;
     });
   }
@@ -1362,39 +1666,6 @@
     ensureSummaryCard().then(function (card) {
       var ok = triggerSummaryDownload(card);
       if (!ok) showSummaryError(true);
-      setSummaryBusy(false);
-    }).catch(function () {
-      showSummaryError(true);
-      setSummaryBusy(false);
-    });
-  }
-
-  function shareSummary() {
-    showSummaryError(false);
-    setSummaryBusy(true);
-    ensureSummaryCard().then(function (card) {
-      var file = null;
-      try {
-        file = new File([card.blob], SUMMARY_FILENAME, { type: "image/png" });
-      } catch (error) {}
-      var canShareFile = false;
-      if (file && navigator.share && typeof navigator.share === "function" &&
-          typeof navigator.canShare === "function") {
-        try { canShareFile = navigator.canShare({ files: [file] }); } catch (error) {}
-      }
-      if (canShareFile) {
-        return navigator.share({
-          files: [file],
-          title: "Наши итоги 2026",
-          text: "Наши итоги 2026"
-        }).catch(function (error) {
-          if (error && error.name === "AbortError") return;
-          if (!triggerSummaryDownload(card)) showSummaryError(true);
-        }).then(function () {
-          setSummaryBusy(false);
-        });
-      }
-      if (!triggerSummaryDownload(card)) showSummaryError(true);
       setSummaryBusy(false);
     }).catch(function () {
       showSummaryError(true);
@@ -1546,6 +1817,7 @@
     updateChapterSummaryButtons();
     setText("[data-sr-status]", chapterKey === "valorant" ? "Итоги года: Valorant." : "Итоги года: Общение.");
     focusResultsHeading("[data-results] .yr-slide .yr-title");
+    syncResultsStickerMedia();
     return true;
   }
 
@@ -3203,8 +3475,6 @@
         setRoute("results", true);
       });
     }
-    var summaryShare = document.querySelector("[data-summary-share]");
-    if (summaryShare) summaryShare.addEventListener("click", shareSummary);
     var summaryDownload = document.querySelector("[data-summary-download]");
     if (summaryDownload) summaryDownload.addEventListener("click", downloadSummary);
     var resultsCloseBtn = document.querySelector("[data-results-close]");

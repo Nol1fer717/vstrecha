@@ -131,7 +131,7 @@ updated: 2026-12-13
   - `goResultsSlide()` / `syncResultsIndexFromScroll()` — навигация стрелками, точками и свайпом
   - `Esc` и «к главам» возвращают на выбор главы, «на финал» / `Esc` на выборе — на финал
   - план открывается с экрана выбора главы и возвращает обратно на него
-  - «Сводка года» сначала открывает благодарность (`#results/thanks`), затем `#results/summary`; оба маршрута доступны после просмотра двух глав. `summaryData()` берёт числа и любимых агентов из `year-results.js`; `summaryPalette()` выбирает светлые или тёмные роли по `html[data-theme]`; `drawSummaryCard()` рисует PNG 1080×1920 на Canvas с иллюстрацией `assets/agents-duo.jpg`, `ensureSummaryCard()` загружает три иконки и иллюстрацию и кэширует blob/URL вместе с темой, `shareSummary()` использует Web Share API с файлом и откатывается на скачивание `nashi-itogi-2026.png`; `vstrecha:themechange` перерисовывает открытое превью
+  - «Сводка года» сначала открывает благодарность (`#results/thanks`), затем `#results/summary`; оба маршрута доступны после просмотра двух глав. `summaryData()` берёт числа и любимых агентов из `year-results.js`; `summaryPalette()` выбирает светлые или тёмные роли по `html[data-theme]`; `drawSummaryCard()` рисует PNG 1080×1920 на Canvas: в правом верхнем слоте — первый по времени снимок из `GET /api/photos` (`pickSummaryMeetingPhoto`, `contain` в рамке 210×280 с центром 835,213), при пустой/недоступной галерее или ошибке декодирования — `assets/agents-duo.jpg`; `ensureSummaryCard()` через `resolveSummaryMeetingPhotoUrl()` определяет URL фото и кэширует blob/URL по ключу `тема|URL фото`, `downloadSummary()` скачивает `nashi-itogi-2026.png` (Web Share API и кнопка «Поделиться» удалены); `vstrecha:themechange` перерисовывает открытое превью
   - `theme.js` выполняется в `<head>` до CSS: задаёт `data-theme`, синхронизирует `meta[name="theme-color"]` и переключатель, слушает системную тему до ручного выбора, сохраняет `countdownTheme` и переносит ошибки Storage без сбоя страницы; `dark-theme.css` содержит тёмные semantic tokens и компонентные переопределения
   - Stage-кнопки «Сбросить таймер» и «Вернуть таймер» создаются скриптом только на stage/localhost и отсутствуют в HTML production
 
@@ -183,7 +183,7 @@ v2-midnight.html?preview=plan
 - `.live` — отсчёт, действия и боковые записки.
 - `.final` — финал с полароидным кадром.
 - `.story-results` — полноэкранная свайп-история «Итогов года».
-- `.results-summary` — экран «Сводка года» с предпросмотром PNG и кнопками «Поделиться» / «Скачать PNG».
+- `.results-summary` — экран «Сводка года» с предпросмотром PNG и единственной кнопкой «Скачать PNG».
 - `.plan` — интерактивные планы на Москву.
 - `[data-pe-overlay]` (`.pe-overlay`, без класса `.overlay`) — полароидная мастерская; управляется только `polaroid-editor.js`, поэтому `countdown.js` не закрывает её вместе с нижележащими листами.
 

@@ -230,6 +230,20 @@ window.YEAR_RESULTS = {
         ]
       }
     ],
+    "invites": {
+      "kicker": "Кто кого звал в валик?",
+      "yuraName": "Юра",
+      "karinaName": "Карина",
+      "yura": 63,
+      "karina": 48,
+      "lead": "В целом чаще Юра, но «поиграть» чаще зовёт Карина",
+      "yuraQuotes": ["Призыв валорант?", "Валик через 20 мин газ?"],
+      "karinaQuotes": ["вал?", "вал вал вал го"],
+      "split": [
+        { "label": "Со словом «вал»", "yura": 54, "karina": 26 },
+        { "label": "Со словом «играть»", "yura": 9, "karina": 22 }
+      ]
+    },
     "highlight": {
       "title": "Твой хайлайт года 🔥",
       "transition": "Ладно, посмеялись и хватит. Теперь к серьёзным движениям",
@@ -297,17 +311,21 @@ window.YEAR_RESULTS = {
           "label": "сообщений вечером, с 18:00 до 00:00"
         },
         {
-          "value": "192",
+          "value": "274",
           "label": "стикера"
         },
         {
-          "value": "50",
-          "label": "голосовых"
+          "value": "51",
+          "label": "голосовое сообщение"
         },
         {
-          "value": "63",
+          "value": "64",
           "label": "кружочка"
         }
+      ],
+      "mediaBySender": [
+        "Юра: 151 стикер, 32 голосовых, 27 кружочков",
+        "Карина: 123 стикера, 19 голосовых, 37 кружочков"
       ],
       "note": "В среднем 76 сообщений в день, когда мы переписывались.",
       "totalCaption": "Я написал на 646 сообщений больше. Совсем чуть-чуть.",
@@ -348,32 +366,54 @@ window.YEAR_RESULTS = {
         {
           "label": "Мой топ-1 стикер",
           "count": "18 раз",
-          "src": "assets/stickers/yura-top.webp"
+          "type": "image",
+          "src": "assets/stickers/library/9aedc5f1896b.webp"
         },
         {
           "label": "Твой топ-1 стикер",
-          "count": "19 раз",
-          "src": "assets/stickers/karina-top.webp"
+          "count": "43 раза",
+          "type": "video",
+          "src": "assets/stickers/library/2018fadfe33a-preview.webp",
+          "mediaSrc": "assets/stickers/library/2018fadfe33a.webm"
         },
         {
           "label": "Мой топ-2 стикер",
           "count": "9 раз",
-          "src": "assets/stickers/yura-2.webp"
+          "type": "image",
+          "src": "assets/stickers/library/5709ac5d8592.webp"
         },
         {
           "label": "Твой топ-2 стикер",
-          "count": "9 раз",
-          "src": "assets/stickers/karina-2.webp"
+          "count": "20 раз",
+          "type": "image",
+          "src": "assets/stickers/library/562fedf6690c.webp"
         },
         {
           "label": "Мой топ-3 стикер",
-          "count": "5 раз",
-          "src": "assets/stickers/yura-3.webp"
+          "count": "9 раз",
+          "type": "video",
+          "src": "assets/stickers/library/30ef32dcb338-preview.webp",
+          "mediaSrc": "assets/stickers/library/30ef32dcb338.webm"
         },
         {
           "label": "Твой топ-3 стикер",
-          "count": "9 раз",
-          "src": "assets/stickers/karina-3.webp"
+          "count": "11 раз",
+          "type": "lottie",
+          "src": "assets/stickers/library/fb8beac6ca1f-preview.webp",
+          "mediaSrc": "assets/stickers/library/fb8beac6ca1f.tgs"
+        }
+      ]
+    },
+    "streak": {
+      "kicker": "Глава 02 · Общение · Telegram",
+      "ariaLabel": "93 дня подряд",
+      "days": 93,
+      "label": "дня подряд",
+      "caption": "с 11 марта по 11 июня — каждый день хотя бы одно сообщение",
+      "cards": [
+        {
+          "value": "274 из 314",
+          "label": "дней с сообщениями друг другу за всё время"
         }
       ]
     },
