@@ -23,6 +23,7 @@ tests/
     conftest.py           # live_server: статика + прокси к API; page errors
     test_site.py          # pytest-playwright: UI, календарь, фото-будка, галерея
     test_polaroid.py      # pytest-playwright: мастерская, библиотека стикеров, PNG и копии в галерее
+    test_results_new_slides.py # pytest-playwright: слайды позывов в Valorant и «93 дня подряд»
 ```
 
 - **API-тесты** поднимают настоящий `countdown-api/meeting_api.py` отдельным процессом с временными `MEETING_STORE`, `PLANS_STORE`, `PHOTO_DIR` и `PHOTO_DB`; галерея проверяется без кода.

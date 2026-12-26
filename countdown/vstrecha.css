@@ -1029,7 +1029,7 @@ body:not(.is-ready) .meeting {
 
 .final__media {
   position: relative;
-  padding: 12px 12px 42px;
+  padding: 12px;
   border-radius: 8px;
   background: var(--white);
   box-shadow: 0 20px 46px rgba(0, 0, 0, 0.15);
@@ -1043,14 +1043,6 @@ body:not(.is-ready) .meeting {
   border-radius: 4px;
   background: var(--ink);
   object-fit: cover;
-}
-
-.final__media-note {
-  position: absolute;
-  left: 18px;
-  bottom: 13px;
-  color: var(--muted);
-  font-size: 12px;
 }
 
 .final__copy .topline {
@@ -1659,10 +1651,11 @@ body.has-overlay {
 .thanks-card h2 {
   margin: 0 0 22px;
   font-family: var(--display);
-  font-size: clamp(28px, 4vw, 44px);
+  font-size: clamp(19px, 2.8vw, 28px);
   font-weight: 500;
-  line-height: 1.2;
-  letter-spacing: -0.04em;
+  line-height: 1.35;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
 }
 
 .thanks-card p {
@@ -1672,6 +1665,21 @@ body.has-overlay {
   font-size: clamp(20px, 3vw, 30px);
   line-height: 1.45;
   letter-spacing: -0.03em;
+}
+
+.thanks-card p.thanks-card__verse {
+  max-width: 100%;
+  font-family: var(--body);
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.65;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.thanks-card__line {
+  display: block;
+  white-space: nowrap;
 }
 
 .final__title:focus,
@@ -1955,6 +1963,20 @@ body.has-overlay {
   font-size: 12px;
 }
 
+.yr-media-split {
+  margin: -4px 0 0;
+  display: grid;
+  gap: 2px;
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.yr-media-split__line {
+  display: block;
+}
+
 .yr-hint {
   margin: 10px 0 0;
   color: var(--muted);
@@ -2004,10 +2026,27 @@ body.has-overlay {
   text-align: center;
 }
 
-.yr-sticker img {
+.yr-sticker img,
+.yr-sticker__video {
   width: 90px;
   height: 90px;
   object-fit: contain;
+}
+
+.yr-sticker__video {
+  display: block;
+}
+
+.yr-sticker__lottie {
+  width: 90px;
+  height: 90px;
+  display: grid;
+  place-items: center;
+}
+
+.yr-sticker__lottie canvas {
+  width: 100% !important;
+  height: 100% !important;
 }
 
 .yr-sticker small {
@@ -2157,6 +2196,125 @@ body.has-overlay {
 
 .yr-scorepill--l strong {
   color: var(--error);
+}
+
+.yr-invite {
+  width: min(620px, 100%);
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+}
+
+.yr-invite__people {
+  width: min(440px, 100%);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.yr-invite__person {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+
+.yr-invite__num {
+  color: var(--purple-dark);
+  font-family: var(--display);
+  font-size: clamp(56px, 13vw, 108px);
+  font-weight: 600;
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.yr-invite__name {
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.yr-invite__bar {
+  width: min(440px, 100%);
+}
+
+.yr-invite__lead {
+  margin: 0;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.yr-invite__quotes {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.yr-invite__quote {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 13px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+  text-align: left;
+}
+
+.yr-invite__quote-author {
+  color: var(--purple-dark);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.yr-invite__quote-line {
+  margin: 0;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.yr-invite__breakdown {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.yr-invite__bd-card {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 5px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper);
+  text-align: center;
+}
+
+.yr-invite__bd-label {
+  color: var(--purple-dark);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.yr-invite__bd-num {
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.yr-invite__bd-sub {
+  color: var(--ink);
+  font-size: 12px;
 }
 
 .yr-acts {
@@ -3561,7 +3719,13 @@ body.has-overlay {
   }
 
   .thanks-card {
-    padding: 28px 20px;
+    padding: 28px 18px;
+  }
+
+  .thanks-card p.thanks-card__verse {
+    font-size: 12.5px;
+    line-height: 1.85;
+    letter-spacing: -0.015em;
   }
 
   .yr-picker__body {
@@ -3664,6 +3828,30 @@ body.has-overlay {
 
   .yr-card span {
     font-size: 11px;
+  }
+
+  .yr-invite {
+    gap: 11px;
+  }
+
+  .yr-invite__num {
+    font-size: 58px;
+  }
+
+  .yr-invite__quote {
+    padding: 11px 12px;
+  }
+
+  .yr-invite__quote-line {
+    font-size: 12px;
+  }
+
+  .yr-invite__bd-card {
+    padding: 10px 8px;
+  }
+
+  .yr-invite__bd-num {
+    font-size: 20px;
   }
 
   .yr-acts {

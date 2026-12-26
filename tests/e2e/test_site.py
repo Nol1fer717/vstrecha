@@ -406,7 +406,7 @@ def test_final_results_plan_and_photo_open(page, live_server):
     results.wait_for(state="visible")
     assert page.url.endswith("#results/valorant")
     dot_count = results.locator("[data-results-dot]").count()
-    assert dot_count == 7
+    assert dot_count == 8
     assert f"1 / {dot_count}" in results.locator("[data-results-counter]").inner_text()
     valorant_text = results.text_content().replace("\u00a0", " ")
     assert "625 матчей вместе. Даже пинг не разлучит нас 😉" not in valorant_text
@@ -438,7 +438,7 @@ def test_final_results_plan_and_photo_open(page, live_server):
     results.wait_for(state="visible")
     assert page.url.endswith("#results/communication")
     dot_count = results.locator("[data-results-dot]").count()
-    assert dot_count == 8
+    assert dot_count == 9
     assert f"1 / {dot_count}" in results.locator("[data-results-counter]").inner_text()
     results_text = results.text_content().replace("\u00a0", " ")
     assert "Наш словарь года" in results_text
@@ -460,25 +460,39 @@ def test_final_results_plan_and_photo_open(page, live_server):
     assert "166" not in results_text
     assert results.locator(".yr-badge--telegram").count() >= 1
     assert results.locator(".yr-badge--discord").count() >= 1
-    for index in range(6):
-        sticker = results.locator(".yr-sticker").nth(index)
-        sticker.scroll_into_view_if_needed()
-        sticker.locator("img").evaluate("img => img.decode()")
-    assert results.locator(".yr-sticker").evaluate_all(
+    stickers_meta = results.locator(".yr-sticker").evaluate_all(
         """nodes => nodes.map(node => ({
             label: node.querySelector('span').textContent,
             count: node.querySelector('small').textContent,
-            src: node.querySelector('img').getAttribute('src'),
-            loaded: node.querySelector('img').naturalWidth > 0
+            type: node.getAttribute('data-sticker-type')
         }))"""
-    ) == [
-        {"label": "Мой топ-1 стикер", "count": "18 раз", "src": "assets/stickers/yura-top.webp", "loaded": True},
-        {"label": "Твой топ-1 стикер", "count": "19 раз", "src": "assets/stickers/karina-top.webp", "loaded": True},
-        {"label": "Мой топ-2 стикер", "count": "9 раз", "src": "assets/stickers/yura-2.webp", "loaded": True},
-        {"label": "Твой топ-2 стикер", "count": "9 раз", "src": "assets/stickers/karina-2.webp", "loaded": True},
-        {"label": "Мой топ-3 стикер", "count": "5 раз", "src": "assets/stickers/yura-3.webp", "loaded": True},
-        {"label": "Твой топ-3 стикер", "count": "9 раз", "src": "assets/stickers/karina-3.webp", "loaded": True},
+    )
+    assert stickers_meta == [
+        {"label": "Мой топ-1 стикер", "count": "18 раз", "type": "image"},
+        {"label": "Твой топ-1 стикер", "count": "43 раза", "type": "video"},
+        {"label": "Мой топ-2 стикер", "count": "9 раз", "type": "image"},
+        {"label": "Твой топ-2 стикер", "count": "20 раз", "type": "image"},
+        {"label": "Мой топ-3 стикер", "count": "9 раз", "type": "video"},
+        {"label": "Твой топ-3 стикер", "count": "11 раз", "type": "lottie"},
     ]
+    static_imgs = results.locator(".yr-sticker img")
+    assert static_imgs.count() == 3
+    expected_static_sha = [
+        "9aedc5f1896b88de3700cf988604aa2340b5980ddc1649f8e806616cbc06f012",
+        "5709ac5d8592ed33248338867295f11844cf0e7c977cefe16cef116dd5fb949c",
+        "562fedf6690c560bc7e51180f20fad47c19defe9f0554e066f607dcdaa5f99ae",
+    ]
+    import hashlib as _hashlib
+    for idx, sha in enumerate(expected_static_sha):
+        img = static_imgs.nth(idx)
+        img.scroll_into_view_if_needed()
+        img.evaluate("i => i.decode()")
+        src = img.get_attribute("src")
+        assert src.startswith("assets/stickers/library/")
+        body = page.context.request.get(live_server + "/" + src).body()
+        assert _hashlib.sha256(body).hexdigest() == sha
+    assert results.locator(".yr-sticker__video").count() == 2
+    assert results.locator(".yr-sticker__lottie").count() == 1
 
     results.locator("[data-results-close]").click()
     picker.wait_for(state="visible")
@@ -507,7 +521,7 @@ def test_valorant_slides_copy_updates(page, live_server):
     results = page.locator("[data-results]")
     results.wait_for(state="visible")
     slides = results.locator(".yr-slide")
-    assert slides.count() == 7
+    assert slides.count() == 8
 
     cover = slides.nth(0)
     cover_text = cover.text_content().replace("\u00a0", " ")
@@ -515,7 +529,7 @@ def test_valorant_slides_copy_updates(page, live_server):
     assert "данные на" not in cover_text.lower()
     assert cover.locator(".yr-sub").count() == 0
 
-    totals = slides.nth(1)
+    totals = slides.nth(2)
     totals_text = totals.text_content().replace("\u00a0", " ")
     assert totals.locator(".yr-big").text_content().strip() == "625"
     assert totals.locator(".yr-label").text_content().strip() == "матчей вместе за 2026 год"
@@ -523,7 +537,7 @@ def test_valorant_slides_copy_updates(page, live_server):
     assert "Юра + Карина" not in totals_text
     assert totals.locator(".yr-sub").count() == 0
 
-    acts = slides.nth(3)
+    acts = slides.nth(4)
     acts_text = acts.text_content().replace("\u00a0", " ")
     assert acts.locator(".yr-kicker").text_content().strip() == "Количество игр вместе по каждому акту"
     assert "По актам" not in acts_text
@@ -537,7 +551,7 @@ def test_valorant_winrate_slide(page, live_server):
     page.goto(live_server + "/?preview=results-valorant")
     results = page.locator("[data-results]")
     results.wait_for(state="visible")
-    slide = results.locator(".yr-slide").nth(2)
+    slide = results.locator(".yr-slide").nth(3)
 
     assert slide.get_attribute("aria-label") == "Наш винрейт"
     assert slide.locator(".yr-kicker").text_content().strip() == "Наш винрейт"
@@ -605,7 +619,7 @@ def test_results_summary_unlock_and_navigation(page, live_server):
     results.wait_for(state="visible")
     results.locator("[data-results-dot]").last.click()
     page.wait_for_function(
-        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('7 /')"
+        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('8 /')"
     )
     assert results.locator("[data-results-summary-cta]").is_hidden()
 
@@ -615,7 +629,7 @@ def test_results_summary_unlock_and_navigation(page, live_server):
     results.wait_for(state="visible")
     results.locator("[data-results-dot]").last.click()
     page.wait_for_function(
-        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('8 /')"
+        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('9 /')"
     )
     cta = results.locator("[data-results-summary-cta]")
     cta.wait_for(state="visible")
@@ -623,7 +637,9 @@ def test_results_summary_unlock_and_navigation(page, live_server):
     thanks = page.locator("[data-results-thanks]")
     thanks.wait_for(state="visible")
     assert page.url.endswith("#results/thanks")
-    assert "Спасибо, что сделала этот год намного ярче, чем он мог бы быть." in thanks.inner_text()
+    assert "Ты ярче звёзд, весь год с тобой прошёл, сияя." in thanks.inner_text()
+    assert "Хочу, чтоб новый год для нас стал новою главой." in thanks.inner_text()
+    assert "Спасибо, что сделала этот год" not in thanks.inner_text()
     thanks.locator("[data-thanks-open-summary]").click()
 
     summary = page.locator("[data-results-summary]")
@@ -633,7 +649,7 @@ def test_results_summary_unlock_and_navigation(page, live_server):
     preview.wait_for(state="visible")
     assert preview.evaluate("img => [img.naturalWidth, img.naturalHeight]") == [1080, 1920]
     assert summary.locator(".yr-summary__title").text_content().strip() == "Сводка года"
-    assert summary.locator("[data-summary-share]").text_content().strip() == "Поделиться"
+    assert summary.locator("[data-summary-share]").count() == 0
     assert summary.locator("[data-summary-download]").text_content().strip() == "Скачать PNG"
     assert summary.locator("[data-summary-error]").is_hidden()
 
@@ -761,7 +777,7 @@ def test_summary_regenerates_when_theme_changes(page, live_server):
     assert page.evaluate("window.__summaryRects.at(-1).color") == "#17131d"
 
 
-def test_results_summary_download_and_share(page, live_server):
+def test_results_summary_download_only(page, live_server):
     page.set_viewport_size({"width": 390, "height": 844})
     page.goto(live_server + "/?preview=results-summary")
     summary = page.locator("[data-results-summary]")
@@ -778,7 +794,8 @@ def test_results_summary_download_and_share(page, live_server):
     assert box is not None and box["width"] > 0 and box["height"] > 0
     assert box["x"] >= 0 and box["x"] + box["width"] <= 391
     assert box["y"] >= 0 and box["y"] + box["height"] <= 845
-    assert summary.locator("[data-summary-share]").is_visible()
+    assert summary.locator("[data-summary-share]").count() == 0
+    assert summary.locator(".yr-summary__actions button").count() == 1
     assert summary.locator("[data-summary-download]").is_visible()
 
     with page.expect_download() as download_info:
@@ -789,64 +806,6 @@ def test_results_summary_download_and_share(page, live_server):
         data = handle.read()
     assert data.startswith(b"\x89PNG\r\n\x1a\n")
     assert struct.unpack(">II", data[16:24]) == (1080, 1920)
-
-    page.evaluate(
-        """() => {
-            window.__shared = null;
-            Object.defineProperty(navigator, 'share', {
-                configurable: true,
-                value: function (payload) {
-                    window.__shared = {
-                        title: payload.title,
-                        text: payload.text,
-                        fileName: payload.files[0].name,
-                        type: payload.files[0].type,
-                        size: payload.files[0].size,
-                    };
-                    return Promise.resolve();
-                },
-            });
-            Object.defineProperty(navigator, 'canShare', {
-                configurable: true,
-                value: function () { return true; },
-            });
-        }"""
-    )
-    summary.locator("[data-summary-share]").click()
-    page.wait_for_function("() => window.__shared !== null")
-    shared = page.evaluate("window.__shared")
-    assert shared["title"] == "Наши итоги 2026"
-    assert shared["text"] == "Наши итоги 2026"
-    assert shared["fileName"] == "nashi-itogi-2026.png"
-    assert shared["type"] == "image/png"
-    assert shared["size"] > 1000
-    page.wait_for_function("() => !document.querySelector('[data-summary-share]').disabled")
-
-    # Cancelling the native share sheet must not download the card.
-    downloads = []
-    page.on("download", lambda item: downloads.append(item))
-    page.evaluate(
-        """() => {
-            Object.defineProperty(navigator, 'share', {
-                configurable: true,
-                value: function () {
-                    return Promise.reject(new DOMException('Cancelled', 'AbortError'));
-                },
-            });
-        }"""
-    )
-    summary.locator("[data-summary-share]").click()
-    page.wait_for_function("() => !document.querySelector('[data-summary-share]').disabled")
-    page.wait_for_timeout(200)
-    assert downloads == []
-
-    # Without file sharing support the share button falls back to a PNG download.
-    page.evaluate(
-        "() => Object.defineProperty(navigator, 'canShare', { configurable: true, value: function () { return false; } })"
-    )
-    with page.expect_download() as fallback_info:
-        summary.locator("[data-summary-share]").click()
-    assert fallback_info.value.suggested_filename == "nashi-itogi-2026.png"
 
 
 def test_results_summary_error_state(page, live_server):
@@ -1243,7 +1202,7 @@ def test_results_route_persists_on_reload(page, live_server):
     results.wait_for(state="visible")
     assert page.locator("[data-arrived]").is_hidden()
     assert page.url.endswith("#results/valorant")
-    assert page.locator("[data-results-dot]").count() == 7
+    assert page.locator("[data-results-dot]").count() == 8
 
     page.keyboard.press("Escape")
     picker.wait_for(state="visible")
@@ -1339,16 +1298,27 @@ def test_results_route_before_meeting_is_ignored(page, live_server):
         page.wait_for_function("() => window.location.hash === ''")
 
 
+def _jump_highlight_slide(results, page, index):
+    results.locator("[data-results-dot]").nth(index).click()
+    page.wait_for_function(
+        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('" + str(index + 1) + " /')"
+    )
+    page.wait_for_function(
+        "target => { const track = document.querySelector('[data-results-track]'); return Math.abs(track.scrollLeft - target * track.clientWidth) < 2; }",
+        arg=index,
+    )
+    page.wait_for_function(
+        "() => ['first', 'choice'].includes(document.querySelector('[data-results] [data-highlight-root]').getAttribute('data-highlight-mode'))"
+    )
+
+
 def test_valorant_highlight_flow(page, live_server):
     page.goto(live_server + "/?preview=results-valorant")
     results = page.locator("[data-results]")
     results.wait_for(state="visible")
-    assert results.locator("[data-results-dot]").count() == 7
+    assert results.locator("[data-results-dot]").count() == 8
 
-    results.locator("[data-results-dot]").last.click()
-    page.wait_for_function(
-        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('7 /')"
-    )
+    _jump_highlight_slide(results, page, 7)
     joke_item = results.locator('[data-highlight-item="joke"]')
     real_item = results.locator('[data-highlight-item="real"]')
     transition = results.locator("[data-highlight-transition]")
@@ -1370,14 +1340,8 @@ def test_valorant_highlight_flow(page, live_server):
     assert page.evaluate("localStorage.getItem('countdownValorantHighlightWatched')") is None
 
     # Leaving before both videos ended resets the slide to the first stage.
-    results.locator("[data-results-dot]").first.click()
-    page.wait_for_function(
-        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('1 /')"
-    )
-    results.locator("[data-results-dot]").last.click()
-    page.wait_for_function(
-        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('7 /')"
-    )
+    _jump_highlight_slide(results, page, 0)
+    _jump_highlight_slide(results, page, 7)
     joke_item.wait_for(state="visible")
     assert real_item.is_hidden()
 
@@ -1393,14 +1357,8 @@ def test_valorant_highlight_flow(page, live_server):
     )
     assert page.evaluate("localStorage.getItem('countdownValorantHighlightWatched')") == "1"
 
-    results.locator("[data-results-dot]").first.click()
-    page.wait_for_function(
-        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('1 /')"
-    )
-    results.locator("[data-results-dot]").last.click()
-    page.wait_for_function(
-        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('7 /')"
-    )
+    _jump_highlight_slide(results, page, 0)
+    _jump_highlight_slide(results, page, 7)
     assert joke_item.is_visible()
     assert real_item.is_visible()
     assert transition.is_hidden()
@@ -1438,14 +1396,14 @@ def test_communication_dictionary_slide(page, live_server):
     page.goto(live_server + "/?preview=results-communication")
     results = page.locator("[data-results]")
     results.wait_for(state="visible")
-    assert results.locator("[data-results-dot]").count() == 8
+    assert results.locator("[data-results-dot]").count() == 9
 
     results.locator("[data-results-dot]").last.click()
     page.wait_for_function(
-        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('8 /')"
+        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('9 /')"
     )
     slides = results.locator(".yr-slide")
-    assert slides.count() == 8
+    assert slides.count() == 9
     discord_slide = slides.nth(6)
     assert "минут в голосовом чате" in discord_slide.text_content()
     dictionary = slides.last
@@ -1490,7 +1448,7 @@ def test_valorant_highlight_players_and_pause(page, live_server):
     results.wait_for(state="visible")
     results.locator("[data-results-dot]").last.click()
     page.wait_for_function(
-        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('7 /')"
+        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('8 /')"
     )
 
     slide = results.locator(".yr-slide").last
@@ -1525,7 +1483,7 @@ def test_valorant_highlight_players_and_pause(page, live_server):
     results.wait_for(state="visible")
     results.locator("[data-results-dot]").last.click()
     page.wait_for_function(
-        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('7 /')"
+        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('8 /')"
     )
     assert results.locator('[data-highlight-item="joke"]').is_visible()
     assert results.locator('[data-highlight-item="real"]').is_visible()
@@ -1559,7 +1517,7 @@ def test_results_agent_slides_on_mobile(page, live_server, width, height):
     page.goto(live_server + "/?preview=results-valorant")
     results = page.locator("[data-results]")
     results.wait_for(state="visible")
-    for index, expected_name in [(4, "Jett"), (5, "Sage")]:
+    for index, expected_name in [(5, "Jett"), (6, "Sage")]:
         metrics = page.evaluate(
             """(index) => {
                 const track = document.querySelector('[data-results-track]');
@@ -1670,7 +1628,7 @@ def test_results_mobile_layout(page, live_server, width, height):
         "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('2 /')"
     )
     dot_count = results.locator("[data-results-dot]").count()
-    assert dot_count == 8
+    assert dot_count == 9
     results.locator("[data-results-dot]").last.click()
     page.wait_for_function(
         "(total) => document.querySelector('[data-results-counter]').textContent.trim().startsWith(total + ' /')",
@@ -1793,7 +1751,7 @@ def test_summary_mobile_layout_on_target_devices(page, live_server, width, heigh
     actions = summary.locator(".yr-summary__actions").bounding_box()
     assert actions is not None
     assert actions["y"] + actions["height"] <= height + 1
-    assert summary.locator("[data-summary-share]").is_visible()
+    assert summary.locator("[data-summary-share]").count() == 0
     assert summary.locator("[data-summary-download]").is_visible()
 
 
@@ -2048,8 +2006,10 @@ def test_spb_builtin_delete_undo_and_persist(page, live_server):
 
     item.locator("[data-spb-delete]").click()
     page.reload()
+    snowboard = page.locator('[data-spb-item="spb-snowboard"]')
+    snowboard.wait_for(state="visible", timeout=10000)
     assert page.locator('[data-spb-item="spb-console"]').is_hidden()
-    assert page.locator('[data-spb-item="spb-snowboard"]').is_visible()
+    assert snowboard.is_visible()
 
 
 def test_spb_plan_rejects_duplicate_name(page, live_server):
@@ -2087,15 +2047,15 @@ def test_valorant_fresh_agent_counts_without_metric_dates(page, live_server):
     results.wait_for(state="visible")
     slides = results.locator(".yr-slide")
 
-    assert slides.nth(3).locator(".yr-act__value").last.inner_text() == "159"
-    yura_top = slides.nth(4).locator(".yr-top-agent").first
+    assert slides.nth(4).locator(".yr-act__value").last.inner_text() == "159"
+    yura_top = slides.nth(5).locator(".yr-top-agent").first
     assert yura_top.locator(".yr-top-agent__name").inner_text() == "Jett"
     assert "428" in yura_top.locator(".yr-top-agent__games").inner_text()
-    karina_top = slides.nth(5).locator(".yr-top-agent").first
+    karina_top = slides.nth(6).locator(".yr-top-agent").first
     assert karina_top.locator(".yr-top-agent__name").inner_text() == "Sage"
     assert "230" in karina_top.locator(".yr-top-agent__games").inner_text()
 
-    for index in (4, 5):
+    for index in (5, 6):
         assert slides.nth(index).locator(".yr-sub").count() == 0
 
 
@@ -2104,7 +2064,7 @@ def test_valorant_winrate_mobile_redesign(page, live_server):
     page.goto(live_server + "/?preview=results-valorant")
     results = page.locator("[data-results]")
     results.wait_for(state="visible")
-    card = results.locator(".yr-slide").nth(2).locator(".yr-winrate")
+    card = results.locator(".yr-slide").nth(3).locator(".yr-winrate")
     layout = card.locator(".yr-winrate__layout")
     hero = card.locator(".yr-winrate__hero").bounding_box()
     legend = card.locator(".yr-scorelegend").bounding_box()
@@ -2195,12 +2155,16 @@ def test_results_button_animated_without_arrow(page, live_server):
     assert button.evaluate("node => getComputedStyle(node, '::before').animationName") == "none"
 
 
-def test_final_media_note_describes_animation(page, live_server):
+def test_final_media_note_removed(page, live_server):
     page.goto(live_server + "/?preview=final")
-    note = page.locator(".final__media-note")
-    note.wait_for(state="visible")
-    assert note.inner_text() == "наш январь · в движении"
-    assert "кадр" not in note.inner_text()
+    media = page.locator(".final__media")
+    media.wait_for(state="visible")
+    assert page.locator(".final__media-note").count() == 0
+    assert "наш январь" not in page.locator("[data-arrived]").inner_text()
+    video = media.locator("video")
+    assert video.is_visible()
+    pad_bottom = media.evaluate("el => getComputedStyle(el).paddingBottom")
+    assert pad_bottom == "12px", pad_bottom
 
 
 def test_shared_plans_sync_between_two_devices(page, browser, live_server):
