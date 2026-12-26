@@ -7,8 +7,9 @@
   <title>Встреча — наш маленький планер</title>
   <script src="theme.js?v=20261225"></script>
   <link rel="stylesheet" href="base.css?v=20261224">
-  <link rel="stylesheet" href="vstrecha.css?v=20261225-8">
-  <link rel="stylesheet" href="dark-theme.css?v=20261225">
+  <link rel="stylesheet" href="vstrecha.css?v=20261226-1">
+  <link rel="stylesheet" href="dark-theme.css?v=20261226-1">
+  <link rel="stylesheet" href="polaroid-editor.css?v=20261226-2">
 </head>
 <body>
   <svg class="svg-defs" aria-hidden="true" width="0" height="0">
@@ -179,7 +180,7 @@
             <button type="button" data-plan-filter="fun" aria-pressed="false">Развлечения</button>
             <button type="button" data-plan-filter="favorites" aria-pressed="false">Наш выбор <span data-plan-saved-count>0</span></button>
           </div>
-          <p>Отмеченное сохранится на этом устройстве</p>
+          <p data-plan-sync data-state="loading" aria-live="polite">Общие планы · подключаемся…</p>
         </div>
 
         <div class="plan__grid">
@@ -304,8 +305,7 @@
       <div class="photo-stage"><div class="polaroid"><span class="tape" aria-hidden="true"></span><div class="polaroid__frame"><video data-photo-video autoplay playsinline muted hidden></video><img data-photo-preview src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" alt="Фото со встречи" hidden><div class="polaroid__placeholder" data-photo-placeholder><span>Нажми «Снять», чтобы сделать фото</span></div><input class="sr-only" type="file" accept="image/*" capture="user" data-photo-file tabindex="-1" aria-hidden="true"></div><div class="polaroid__caption"><span data-photo-time>Встретились в 06:00</span><small data-photo-date>01.01.2027</small></div></div></div>
       <p class="photo-hint" data-photo-hint aria-live="polite"></p>
       <div class="photo-actions"><button class="action-btn action-btn--gold" type="button" data-photo-capture>Снять</button><button class="action-btn action-btn--ghost" type="button" data-photo-retake hidden>Переснять</button><button class="action-btn action-btn--gold" type="button" data-photo-save hidden>Сохранить</button></div>
-      <div class="photo-code" data-photo-code-wrap hidden><label for="photo-code-input">Код для галереи</label><div class="photo-code__row"><input id="photo-code-input" data-photo-code type="password" autocomplete="off" inputmode="text" placeholder="Секретный код"><button class="photo-code__apply" type="button" data-photo-code-apply>OK</button></div><p class="photo-code__message" data-photo-code-message aria-live="polite"></p></div>
-      <div class="photo-secondary"><button class="link-btn" type="button" data-gallery-open>Наша галерея <svg aria-hidden="true"><use href="#icon-arrow"/></svg></button></div>
+      <div class="photo-secondary"><button class="link-btn" type="button" data-pe-open-booth>Оформить кадр <svg aria-hidden="true"><use href="#icon-spark"/></svg></button><button class="link-btn" type="button" data-gallery-open>Наша галерея <svg aria-hidden="true"><use href="#icon-arrow"/></svg></button></div>
     </section>
   </div>
 
@@ -314,14 +314,116 @@
     <section class="sheet gallery-sheet" role="dialog" aria-modal="true" aria-labelledby="gallery-title">
       <div class="sheet__top"><span class="kicker">Галерея</span><button class="icon-btn" type="button" data-overlay-close aria-label="Закрыть"><svg aria-hidden="true"><use href="#icon-close"/></svg></button></div>
       <h2 class="sheet__title" id="gallery-title">Наши <span>кадры</span></h2><p class="gallery__first" data-gallery-first hidden></p>
-      <div class="photo-code" data-gallery-code-wrap hidden><label for="gallery-code-input">Код галереи</label><div class="photo-code__row"><input id="gallery-code-input" data-gallery-code type="password" autocomplete="off" inputmode="text" placeholder="Секретный код"><button class="photo-code__apply" type="button" data-gallery-code-apply>Открыть</button></div><p class="photo-code__message" data-gallery-code-message aria-live="polite"></p></div>
       <div class="gallery-grid" data-gallery-grid></div><p class="gallery-empty" data-gallery-empty hidden>Пока нет фото. Самое время сделать первое.</p>
     </section>
   </div>
 
+  <div class="pe-overlay" data-pe-overlay hidden>
+    <div class="pe-backdrop" data-pe-backdrop></div>
+    <section class="pe-dialog" role="dialog" aria-modal="true" aria-labelledby="pe-title" data-pe-dialog>
+      <header class="pe-header">
+        <div class="pe-brand">
+          <span class="pe-brand__mark" aria-hidden="true"><svg><use href="#icon-spark"/></svg></span>
+          <h2 class="pe-title" id="pe-title">Полароидная мастерская</h2>
+        </div>
+        <button class="pe-icon-btn" type="button" data-pe-close aria-label="Закрыть мастерскую"><svg aria-hidden="true"><use href="#icon-close"/></svg></button>
+      </header>
+
+      <div class="pe-body">
+        <section class="pe-stage" aria-label="Предпросмотр полароида">
+          <div class="pe-stage-bar"><span>Предпросмотр · 1080×1350</span><span data-pe-count>2 стикера</span></div>
+          <div class="pe-workspace">
+            <div class="pe-polaroid" data-pe-polaroid>
+              <span class="pe-tape" data-pe-tape aria-hidden="true"></span>
+              <div class="pe-photo-wrap"><img class="pe-photo" data-pe-photo alt="Фото для оформления"></div>
+              <div class="pe-caption" data-pe-caption-box tabindex="0" title="Нажми и двигай подпись; двойной клик — изменить текст"><p class="pe-caption__title" data-pe-caption-text></p><p class="pe-caption__note" data-pe-note-text></p></div>
+              <div class="pe-sticker-layer" data-pe-sticker-layer></div>
+            </div>
+          </div>
+          <div class="pe-stage-foot">
+            <div class="pe-selected-tools" data-pe-selected-tools>
+              <span class="pe-hint" data-pe-selected-hint>Двигай стикер по кадру</span>
+              <div class="pe-tool-btns">
+                <button class="pe-mini" type="button" data-pe-smaller aria-label="Уменьшить стикер">−</button>
+                <button class="pe-mini" type="button" data-pe-bigger aria-label="Увеличить стикер">+</button>
+                <button class="pe-mini pe-mini--icon" type="button" data-pe-rotate-left aria-label="Повернуть против часовой стрелки" title="Против часовой стрелки"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/></svg></button>
+                <button class="pe-mini pe-mini--icon" type="button" data-pe-rotate-right aria-label="Повернуть по часовой стрелке" title="По часовой стрелке"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/></svg></button>
+                <button class="pe-mini pe-mini--icon" type="button" data-pe-remove-sticker aria-label="Удалить выбранный стикер"><svg aria-hidden="true"><use href="#icon-trash"/></svg></button>
+                <button class="pe-mini pe-mini--undo" type="button" data-pe-undo>Назад</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <aside class="pe-controls" aria-label="Настройки оформления">
+          <div class="pe-section">
+            <div class="pe-section-head"><h3>Оформление</h3></div>
+            <div class="pe-templates">
+              <button class="pe-template is-active" type="button" data-template="stickers" aria-pressed="true"><span class="pe-swatch-card"><i></i></span>Стикеры</button>
+              <button class="pe-template" type="button" data-template="film" aria-pressed="false"><span class="pe-swatch-card pe-swatch-card--film"><i></i></span>Плёнка</button>
+              <button class="pe-template" type="button" data-template="clean" aria-pressed="false"><span class="pe-swatch-card pe-swatch-card--clean"><i></i></span>Чистый</button>
+            </div>
+          </div>
+
+          <div class="pe-section">
+            <div class="pe-section-head"><h3>Наши стикеры</h3><span class="pe-hint" data-pe-limit-hint>До 4 штук</span></div>
+            <div class="pe-tabs" role="group" aria-label="Фильтр стикеров">
+              <button class="pe-chip is-active" type="button" data-pe-tab="all" aria-pressed="true">Все</button>
+              <button class="pe-chip" type="button" data-pe-tab="yura" aria-pressed="false">Мои</button>
+              <button class="pe-chip" type="button" data-pe-tab="karina" aria-pressed="false">Твои</button>
+            </div>
+            <div class="pe-library" data-pe-library></div>
+            <button class="pe-more" type="button" data-pe-more hidden>Показать ещё</button>
+          </div>
+
+          <div class="pe-section">
+            <div class="pe-section-head"><h3>Подпись</h3></div>
+            <div class="pe-fields">
+              <label class="pe-field"><span>Основная строка</span><input class="pe-input" type="text" maxlength="40" data-pe-caption></label>
+              <label class="pe-field"><span>Маленькая заметка</span><input class="pe-input" type="text" maxlength="50" data-pe-note></label>
+            </div>
+            <label class="pe-toggle"><span>Показывать подпись</span><input type="checkbox" data-pe-show-caption checked></label>
+          </div>
+
+          <div class="pe-section">
+            <div class="pe-section-head"><h3>Бумага и свет</h3></div>
+            <div class="pe-papers" aria-label="Цвет бумаги">
+              <button class="pe-paper is-active" type="button" data-paper="#fffaf7" style="--pe-swatch:#fffaf7" aria-label="Молочная бумага"></button>
+              <button class="pe-paper" type="button" data-paper="#e8dcf1" style="--pe-swatch:#e8dcf1" aria-label="Сиреневая бумага"></button>
+              <button class="pe-paper" type="button" data-paper="#f9dfe7" style="--pe-swatch:#f9dfe7" aria-label="Розовая бумага"></button>
+              <button class="pe-paper" type="button" data-paper="#edf4d9" style="--pe-swatch:#edf4d9" aria-label="Мятная бумага"></button>
+            </div>
+            <div class="pe-chips">
+              <button class="pe-chip is-active" type="button" data-fit="cover" aria-pressed="true">Заполнить</button>
+              <button class="pe-chip" type="button" data-fit="contain" aria-pressed="false">Целиком</button>
+            </div>
+            <div class="pe-chips">
+              <button class="pe-chip is-active" type="button" data-light="original" aria-pressed="true">Оригинал</button>
+              <button class="pe-chip" type="button" data-light="warm" aria-pressed="false">Теплее</button>
+              <button class="pe-chip" type="button" data-light="soft" aria-pressed="false">Мягче</button>
+            </div>
+          </div>
+
+          <div class="pe-footer">
+            <div class="pe-two-actions">
+              <button class="pe-btn pe-btn--ghost" type="button" data-pe-reset>Сбросить</button>
+              <button class="pe-btn pe-btn--ghost" type="button" data-pe-save>В галерею</button>
+            </div>
+            <p class="pe-status" data-pe-status role="status" aria-live="polite"></p>
+            <button class="pe-btn pe-btn--primary" type="button" data-pe-download>Скачать PNG</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </div>
+
+  <div class="pe-toast" data-pe-toast role="status" aria-live="polite"></div>
+
   <script src="config.js?v=20261225-2"></script>
   <script src="year-results.js?v=20261225-2"></script>
-  <script src="countdown.js?v=20261225-7"></script>
-  <script src="plans.js?v=20261225-3"></script>
+  <script src="countdown.js?v=20261226-2"></script>
+  <script src="plans.js?v=20261226-1"></script>
+  <script src="sticker-library.js?v=20261226-3"></script>
+  <script src="polaroid-editor.js?v=20261226-3"></script>
 </body>
 </html>

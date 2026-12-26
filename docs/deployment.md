@@ -289,19 +289,19 @@ tail -n 50 /var/log/nginx/access.log
 
 - Кнопка «Фото-будка» на финальном экране (после «Встретились»); выбран вариант «Полароид».
 - На HTTPS камера открывается через `getUserMedia`; на HTTP (stage) — нативный выбор фото через `capture="user"`.
-- «Переснять» доступно до сохранения; загрузка идёт только по кнопке «Сохранить» и требует код галереи.
+- «Переснять» доступно до сохранения; загрузка идёт по кнопке «Сохранить» сразу, без кода галереи.
 - API:
   - `GET /api/photos` — список фото и `first_shot`;
   - `POST /api/photos` — сохранить фото (JSON data URL, JPEG/PNG, до 4 МБ);
   - `GET /api/photos/<id>` — файл фото;
   - `DELETE /api/photos/<id>` — удалить фото;
-  - все запросы требуют заголовок `X-Photo-Code`.
+  - все запросы работают без кода и заголовка `X-Photo-Code`.
 - Хранилище: SQLite `/var/lib/countdown/photos.db` + файлы `/var/lib/countdown/photos/`.
 - `first_shot_epoch` / `first_shot_at` фиксируются сервером **один раз** при сохранении первого фото (МСК, `+03:00`) и дальше не меняются. Подпись на полароиде и в галерее берёт именно это время; у каждого фото также хранится свой `created_at`.
-- Секретный код: `/etc/countdown/photo.env` (`PHOTO_CODE=...`), `chmod 600`; в git не хранится. В unit только `EnvironmentFile=-/etc/countdown/photo.env`.
+- Старый `PHOTO_CODE` приложению не требуется; существующий `EnvironmentFile` можно оставить ради остальных настроек.
 - Nginx: `client_max_body_size 8m;` и проксирование `location ^~ /api/`.
 - Preview на stage: `http://201.8.90.176/?preview=photo`, `?preview=final`, `?preview=gallery`.
-- Код для stage и production разный и задаётся в `/etc/countdown/photo.env` на соответствующем сервере; на production в этом файле только `PHOTO_CODE` (без `ALLOW_EARLY` и `STAGE_RESET_ENABLED`).
+- Галерея на stage и production открывается сразу; общие планы хранятся в `/var/lib/countdown/plans.json`.
 
 ## Локальные превью
 

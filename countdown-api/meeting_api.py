@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
-"""Tiny API for the countdown site: meeting click time + private photo gallery.
+"""Tiny API for the countdown site: meeting, shared plans and photo gallery.
 
 GET  /api/meeting            -> stored click time or null
 POST /api/meeting            -> store the first click after the target time
-GET  /api/photos             -> list photos + first_shot (requires X-Photo-Code)
-POST /api/photos             -> store a photo; sets first_shot once (requires code)
-GET  /api/photos/<id>        -> photo bytes (requires code)
-DELETE /api/photos/<id>      -> delete a photo (requires code)
+GET  /api/plans              -> shared plan state and revision
+PUT  /api/plans              -> atomically save state with baseRevision
+GET  /api/photos             -> list photos + first_shot
+POST /api/photos             -> store a photo; sets first_shot once
+GET  /api/photos/<id>        -> photo bytes
+DELETE /api/photos/<id>      -> delete a photo
 """
 
 import base64
 import binascii
-import hmac
 import json
 import os
 import re
@@ -32,7 +33,7 @@ STAGE_RESET_ENABLED = os.environ.get("STAGE_RESET_ENABLED", "0") == "1"
 
 PHOTO_DIR = os.environ.get("PHOTO_DIR", "/var/lib/countdown/photos")
 PHOTO_DB = os.environ.get("PHOTO_DB", "/var/lib/countdown/photos.db")
-PHOTO_CODE = os.environ.get("PHOTO_CODE", "").strip()
+PLANS_STORE = os.environ.get("PLANS_STORE", "/var/lib/countdown/plans.json")
 MAX_PHOTO_BYTES = int(os.environ.get("MAX_PHOTO_BYTES", str(4 * 1024 * 1024)))
 MAX_REQUEST_BYTES = 8 * 1024 * 1024
 MSK = timezone(timedelta(hours=3))
@@ -49,6 +50,7 @@ except ValueError:
 
 LOCK = threading.Lock()
 PHOTO_LOCK = threading.Lock()
+PLANS_LOCK = threading.Lock()
 
 
 def read_store():
@@ -78,6 +80,86 @@ def write_store(epoch):
     return payload
 
 
+def empty_plans():
+    return {
+        "revision": 0,
+        "initialized": False,
+        "favorites": [],
+        "custom": [],
+        "deleted": [],
+        "spbCustom": [],
+        "spbDeleted": [],
+    }
+
+
+def read_plans():
+    try:
+        with open(PLANS_STORE, "r", encoding="utf-8") as handle:
+            stored = json.load(handle)
+        state = empty_plans()
+        state.update({key: stored[key] for key in state if key in stored})
+        state["updated_at"] = stored.get("updated_at")
+        return state
+    except (OSError, ValueError, TypeError, json.JSONDecodeError):
+        return empty_plans()
+
+
+def valid_id_list(value):
+    if not isinstance(value, list) or len(value) > 500:
+        return None
+    if any(not isinstance(item, str) or not item or len(item) > 160 for item in value):
+        return None
+    return list(dict.fromkeys(value))
+
+
+def valid_custom_plans(value):
+    if not isinstance(value, list) or len(value) > 300:
+        return None
+    result = []
+    ids = set()
+    for plan in value:
+        if not isinstance(plan, dict):
+            return None
+        plan_id = plan.get("id")
+        name = plan.get("name")
+        plan_type = plan.get("type")
+        note = plan.get("note", "")
+        if (not isinstance(plan_id, str) or not plan_id or len(plan_id) > 160 or plan_id in ids or
+                not isinstance(name, str) or not name.strip() or len(name) > 80 or
+                plan_type not in ("food", "fun") or not isinstance(note, str) or len(note) > 200):
+            return None
+        ids.add(plan_id)
+        result.append({"id": plan_id, "name": name.strip(), "type": plan_type, "note": note})
+    return result
+
+
+def validated_plans(payload):
+    result = {}
+    for key in ("favorites", "deleted", "spbDeleted"):
+        value = valid_id_list(payload.get(key))
+        if value is None:
+            return None
+        result[key] = value
+    for key in ("custom", "spbCustom"):
+        value = valid_custom_plans(payload.get(key))
+        if value is None:
+            return None
+        result[key] = value
+    return result
+
+
+def write_plans(state):
+    directory = os.path.dirname(PLANS_STORE)
+    if directory:
+        os.makedirs(directory, exist_ok=True)
+    temp_path = PLANS_STORE + ".tmp"
+    with open(temp_path, "w", encoding="utf-8") as handle:
+        json.dump(state, handle, ensure_ascii=False)
+        handle.flush()
+        os.fsync(handle.fileno())
+    os.replace(temp_path, PLANS_STORE)
+
+
 # ---------------------------------------------------------------------------
 # Photo gallery storage (SQLite metadata + files on disk)
 # ---------------------------------------------------------------------------
@@ -93,8 +175,6 @@ def photo_db():
 
 
 def init_photo_db():
-    if not PHOTO_CODE:
-        return
     os.makedirs(PHOTO_DIR, exist_ok=True)
     db_dir = os.path.dirname(PHOTO_DB)
     if db_dir:
@@ -194,20 +274,10 @@ class MeetingHandler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Photo-Code")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
-
-    def check_photo_code(self):
-        if not PHOTO_CODE:
-            self.send_json(503, {"error": "photo_gallery_disabled"})
-            return False
-        code = (self.headers.get("X-Photo-Code") or "").strip()
-        if not code or not hmac.compare_digest(code, PHOTO_CODE):
-            self.send_json(403, {"error": "forbidden"})
-            return False
-        return True
 
     def send_photo(self, row):
         path = os.path.join(PHOTO_DIR, os.path.basename(row["filename"]))
@@ -261,8 +331,6 @@ class MeetingHandler(BaseHTTPRequestHandler):
         self.send_json(200, {"ok": True, "reset": removed})
 
     def handle_photos_list(self):
-        if not self.check_photo_code():
-            return
         with LOCK:
             meeting = read_store()
         with PHOTO_LOCK:
@@ -284,8 +352,6 @@ class MeetingHandler(BaseHTTPRequestHandler):
         )
 
     def handle_photo_upload(self):
-        if not self.check_photo_code():
-            return
         try:
             length = int(self.headers.get("Content-Length", "0"))
         except ValueError:
@@ -401,8 +467,6 @@ class MeetingHandler(BaseHTTPRequestHandler):
         self.send_json(201, {"photo": photo_public(row), "first_shot": first_shot})
 
     def handle_photo_get(self, path):
-        if not self.check_photo_code():
-            return
         photo_id = path.rsplit("/", 1)[-1]
         if not photo_id.isdigit():
             self.send_json(404, {"error": "not_found"})
@@ -421,8 +485,6 @@ class MeetingHandler(BaseHTTPRequestHandler):
         self.send_photo(row)
 
     def handle_photo_delete(self, path):
-        if not self.check_photo_code():
-            return
         photo_id = path.rsplit("/", 1)[-1]
         if not photo_id.isdigit():
             self.send_json(404, {"error": "not_found"})
@@ -446,10 +508,58 @@ class MeetingHandler(BaseHTTPRequestHandler):
             pass
         self.send_json(200, {"deleted": int(photo_id)})
 
+    def handle_plans_get(self):
+        with PLANS_LOCK:
+            state = read_plans()
+        self.send_json(200, state)
+
+    def handle_plans_put(self):
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            length = 0
+        if length <= 0 or length > 262144:
+            self.send_json(400, {"error": "invalid_payload"})
+            return
+        try:
+            payload = json.loads(self.rfile.read(length).decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            self.send_json(400, {"error": "invalid_json"})
+            return
+        if not isinstance(payload, dict):
+            self.send_json(400, {"error": "invalid_payload"})
+            return
+        base_revision = payload.get("baseRevision")
+        if isinstance(base_revision, bool) or not isinstance(base_revision, int) or base_revision < 0:
+            self.send_json(400, {"error": "invalid_revision"})
+            return
+        validated = validated_plans(payload)
+        if validated is None:
+            self.send_json(400, {"error": "invalid_plans"})
+            return
+        with PLANS_LOCK:
+            current = read_plans()
+            if current["revision"] != base_revision:
+                self.send_json(409, dict(current, error="revision_conflict"))
+                return
+            state = dict(current)
+            state.update(validated)
+            state["revision"] = current["revision"] + 1
+            state["initialized"] = True
+            state["updated_at"] = datetime.now(timezone.utc).isoformat()
+            try:
+                write_plans(state)
+            except OSError:
+                self.send_json(500, {"error": "storage_error"})
+                return
+        self.send_json(200, state)
+
     def do_GET(self):
         path = urlparse(self.path).path
         if path == "/api/meeting":
             self.handle_meeting_get()
+        elif path == "/api/plans":
+            self.handle_plans_get()
         elif path == "/api/photos":
             self.handle_photos_list()
         elif path.startswith("/api/photos/"):
@@ -468,6 +578,13 @@ class MeetingHandler(BaseHTTPRequestHandler):
         else:
             self.send_json(404, {"error": "not_found"})
 
+    def do_PUT(self):
+        path = urlparse(self.path).path
+        if path == "/api/plans":
+            self.handle_plans_put()
+        else:
+            self.send_json(404, {"error": "not_found"})
+
     def do_DELETE(self):
         path = urlparse(self.path).path
         if path.startswith("/api/photos/"):
@@ -478,7 +595,7 @@ class MeetingHandler(BaseHTTPRequestHandler):
     def do_OPTIONS(self):
         self.send_response(204)
         self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Photo-Code")
         self.end_headers()
 
@@ -490,13 +607,12 @@ def main():
     init_photo_db()
     server = ThreadingHTTPServer((HOST, PORT), MeetingHandler)
     print(
-        "listening on %s:%s, target %s, store %s, photo gallery %s"
+        "listening on %s:%s, target %s, store %s, photo gallery enabled"
         % (
             HOST,
             PORT,
             TARGET_ISO,
             STORE_PATH,
-            "enabled" if PHOTO_CODE else "disabled (PHOTO_CODE is empty)",
         ),
         flush=True,
     )

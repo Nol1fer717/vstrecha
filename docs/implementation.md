@@ -28,7 +28,12 @@ updated: 2026-12-13
 │  ├─ config.js                   # дата, тексты, подписи
 │  ├─ year-results.js             # данные «Итогов года» (Valorant)
 │  ├─ countdown.js                # таймер, маршруты, итоги, фото и календарь
-│  ├─ plans.js                    # избранное, фильтры и случайный выбор планов
+│  ├─ plans.js                    # общие планы с сервером, избранное и случайный выбор
+│  ├─ polaroid-editor.css         # стили мастерской (классы pe-*) и кнопки «Оформить» в галерее
+│  ├─ polaroid-editor.js          # полароидная мастерская, библиотека стикеров, экспорт PNG и сохранение копии
+│  ├─ sticker-library.js          # window.STICKER_LIBRARY: 74 уникальных стикера из переписки
+│  ├─ assets/stickers/library/    # оригиналы WebP/WebM/TGS и точные превью -preview.webp (lossless)
+│  ├─ assets/vendor/              # локальный lottie.min.js + MIT-лицензия
 │  ├─ assets/fonts/               # локальные Onest и Unbounded
 │  ├─ assets/final.mp4            # видео на финале
 │  ├─ iphone-preview.html         # локальное превью, не деплоится
@@ -109,7 +114,9 @@ updated: 2026-12-13
   - фокус на заголовок текущего экрана
   - `Esc` возвращает назад
 - `plans.js`:
-  - `countdownPlanFavorites` хранит массив id выбранных мест, `countdownPlanCustom` — пользовательские места, `countdownPlanDeleted` — удалённые встроенные id в `localStorage`;
+  - `countdownPlanFavorites`, `countdownPlanCustom`, `countdownPlanDeleted`, `countdownSpbCustom` и `countdownSpbDeleted` остаются локальным кэшем и источником первой миграции;
+  - `GET /api/plans` возвращает общее состояние и `revision`; `PUT /api/plans` принимает `baseRevision` и атомарно сохраняет избранное, custom/deleted для Москвы и Питера в `PLANS_STORE`; конфликт версий возвращает `409`, клиент применяет серверное состояние и просит повторить действие;
+  - действия сохраняются на сервер сразу; опрос каждые 4 секунды и возврат во вкладку обновляют второе устройство; при потере связи кэш сохраняется и отправка повторяется при восстановлении соединения;
   - для Питера используются независимые `countdownSpbCustom` и `countdownSpbDeleted`, `[data-spb-item]` и собственные обработчики `addSpbPlan`, `deleteSpbPlan`, `undoSpbDelete`; общий toast хранит callback последнего undo;
   - главная обрабатывает 0/1/2+ активных мест: при нуле скрывает обе строки и показывает «Нет планов? Нужно исправить!», при одном оставляет одну строку;
   - добавление создаёт DOM-строку через `createElement`/`textContent`, отклоняет дубликаты; удаление имеет 6-секундное undo с восстановлением пункта и избранного;
@@ -178,6 +185,7 @@ v2-midnight.html?preview=plan
 - `.story-results` — полноэкранная свайп-история «Итогов года».
 - `.results-summary` — экран «Сводка года» с предпросмотром PNG и кнопками «Поделиться» / «Скачать PNG».
 - `.plan` — интерактивные планы на Москву.
+- `[data-pe-overlay]` (`.pe-overlay`, без класса `.overlay`) — полароидная мастерская; управляется только `polaroid-editor.js`, поэтому `countdown.js` не закрывает её вместе с нижележащими листами.
 
 ### Классы состояний
 
@@ -210,6 +218,25 @@ v2-midnight.html?preview=plan
 - поверх видео в кадре есть «Привет»;
 - текст и путь центрированы на мобильных;
 - фактическое время встречи выводится отдельной строкой.
+
+## Полароидная мастерская
+
+- Модули: `countdown/polaroid-editor.js` (IIFE, ES5-стиль проекта) и `countdown/polaroid-editor.css` (`pe-*` + `.gallery-card__edit`). Подключаются в `v2-midnight.html` после `sticker-library.js` и `countdown.js`.
+- Точки входа:
+  - `countdown.js` по кнопке `[data-pe-open-booth]` проверяет `photoDataUrl`: если кадра нет, пишет подсказку в `[data-photo-hint]`; если есть — диспатчит `CustomEvent("vstrecha:polaroid-open", { detail: { src, caption, note } })` на `document`.
+  - В `loadGallery()` на каждую карточку внутрь `.gallery-card__media` добавляется кнопка `.gallery-card__edit` (`data-pe-open="<photo.url>"`, текст «Оформить»), открывающая мастерскую с `photo.url`.
+- События между модулями:
+  - `vstrecha:polaroid-open` (`detail.src`, `detail.caption`, `detail.note`) открывает редактор и сбрасывает состояние к дефолтному шаблону «Стикеры» с двумя топовыми WebP-стикерами.
+  - `vstrecha:photos-changed` после успешного сохранения копии заставляет `countdown.js` перезагрузить открытую галерею (`loadGallery()`) и обновить время в открытой фотобудке.
+- Библиотека `window.STICKER_LIBRARY` (`sticker-library.js`): `{ total, messages, items: [{ id, src, preview, type, count, yura, karina }] }`, где `type` — `image` (WebP), `video` (WebM) или `lottie` (TGS). `src`/`preview` относительные (`assets/...`), внутри редактора приводятся к абсолютным через `new URL(rel, location.href)`.
+- Рендер стикеров инкрементальный (`domMap` по `uid`): перетаскивание меняет только `left/top` существующего узла, поэтому видео и Lottie не перезапускаются и не теряют кадр. При удалении узла или закрытии редактора анимации Lottie вызывают `destroy()`, видео останавливаются.
+- Lottie: `assets/vendor/lottie.min.js` подгружается `<script>` один раз при первом TGS. `.tgs` скачивается через `fetch`, распаковывается `DecompressionStream("gzip")` и парсится в `animationData` (кэш по URL). Если Lottie или распаковка недоступны, внутри стикера показывается `preview`.
+- Видео: `<video autoplay loop muted playsinline poster="<preview>">`; на устройствах без декодирования webm виден `poster`, а экспорт берёт превью.
+- Подпись: по умолчанию `workshopCaptionText()` в `countdown.js` даёт «Встретились в HH:MM» (время `/api/meeting`, либо `first_shot`, либо дата встречи — никогда «Встретимся»). В состоянии редактора хранятся `captionX`, `captionY`, `captionScale` (0.6–2, шаг 0.1), `captionRotation`; выбор хранится в `selectedKind` (`sticker` / `caption` / null). Поворот работает парой кнопок `[data-pe-rotate-left]` (`-15°`) и `[data-pe-rotate-right]` (`+15°`) для стикера или подписи в зависимости от выбора; `−`/`+` меняют размер стикера или `captionScale`. На подписи работают `pointerdown` (выбор + drag), `dblclick` (фокус в поле основной строки), `Enter`/`Space` (выбор); снятие выделения — клик по фону/фото/пустому слою. В CSS `.pe-caption` позиционируется через `left/top` в % и `transform: translate(-50%, -50%) rotate(...) scale(...)` с фиксированной высотой `9.8cqw`, на canvas те же операции `translate/rotate/scale` вокруг центра группы (`x` локально `-0.43W`, строки на `-0.011H` и `+0.027H`).
+- Превью библиотеки (`{id}-preview.webp`) генерируются из самих источников, а не из `*_thumb.jpg` Telegram: в `ChatExport_2026-12-04 (1)/video_files` 37 `.webm` и только 27 `_thumb.jpg` (при повторном экспорте номера перепутаны), для Lottie миниатюры тоже смещены. Кадр WebM снимается через `Blob URL` + `requestVideoFrameCallback` на первом кадре с `mediaTime >= 0.2` (сервер без HTTP Range не даёт seek, а у части WebM битый заголовок duration). Lottie снимается через `lottie.goToAndStop` на первом непустом кадре из долей `[0.3, 0.5, 0.15, 0.65]` с ожиданием двух `requestAnimationFrame`. Кадры сохраняются в без потерь WebP с альфой через PIL (`lossless=True, exact=True`); тест проверяет совпадение каждого превью с рендером источника.
+- Экспорт (`renderCanvas`): canvas 1080×1350, заливка `state.paper`, фото в `fx=0.065W, fy=0.065H, fw=0.87W, fh=0.68H` (cover/contain + filter), лента (кроме `clean`), до 4 стикеров только в шаблоне `stickers` (текущий кадр video/canvas Lottie или `preview` при недоступности, с ожиданием `loadeddata` до 1.5 с), подписи с обрезкой `…` по ширине. Для идеального совпадения с DOM в CSS использованы `container-type: inline-size` и `cqw`.
+- Скачивание: `canvas.toDataURL("image/png")` через временную ссылку `<a download="polaroid-YYYY-MM-DD.png">`. Сохранение копии: `canvas.toDataURL("image/jpeg", 0.92)` в `POST /api/photos` JSON `{ image, width: 1080, height: 1350, caption }` без `X-Photo-Code`; сервер хранит отдельную запись и файл, оригинал не меняется.
+- Закрытие: кнопка `[data-pe-close]`, клик по фону `[data-pe-backdrop]`, `Escape` (слушатель на `window` в capture-фазе со `stopImmediatePropagation`, чтобы нижележащий оверлей не закрывался), а также `hashchange`/`popstate` (при навигации назад/вперёд). Hash самой страницы редактор не меняет.
 
 ## API
 
@@ -303,7 +330,7 @@ location = /time {
 - API без авторизации; защита — только проверка времени цели. Для личного сайта приемлемо.
 - Локальный `file://` не может вызвать API: время нажатия не сохраняется на сервер.
 - Дата цели дублируется в `config.js` и `TARGET_ISO` systemd — менять нужно обе.
-- Состав планов задаётся в HTML; отметки и фильтры работают локально без синхронизации между устройствами.
+- Состав планов задаётся в HTML; отметки, custom/deleted и фильтры используют общее серверное состояние, локальный кэш и миграцию.
 
 ## Связанные документы
 

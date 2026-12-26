@@ -80,6 +80,9 @@ window.COUNTDOWN_CONFIG = {
 - `vstrecha.css` — визуальная система «Наш планер».
 - `countdown.js` — таймер, маршруты, календарь, итоги и фотобудка.
 - `plans.js` — избранное, фильтры и случайный выбор мест.
+- `polaroid-editor.js` и `polaroid-editor.css` — полароидная мастерская (оверлей `data-pe-overlay`, классы с префиксом `pe-`).
+- `sticker-library.js` и `assets/stickers/library/` — манифест и файлы 74 стикеров из переписки (WebP, WebM и превью).
+- `assets/vendor/lottie.min.js` (MIT, рядом `lottie.LICENSE.txt`) — рендер анимированных `.tgs` стикеров, подключается лениво.
 - Шрифты Onest и Unbounded лежат локально в `assets/fonts/`. Сборщики и npm не нужны.
 
 ## Время берётся с сервера

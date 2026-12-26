@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-24T23:54:51+03:00",
+  "generatedAt": "2026-12-26T03:28:08+03:00",
   "title": "Design System: vstrecha",
   "extensions": {
     "colorMeta": {
@@ -230,6 +230,14 @@
       "description": "Пара идей: еда и занятие из отмеченного или всего списка.",
       "html": "<section class=\"ds-choice\"><div><small>поесть</small><strong>Даккуазы</strong></div><div><small>занятие</small><strong>Фотобудка</strong></div><button type=\"button\">Выбрать за нас</button></section>",
       "css": ".ds-choice { display:grid; grid-template-columns:1fr 1fr auto; align-items:center; gap:24px; padding:24px; border-radius:18px; background:#e8dcf1; color:#352a3a; } .ds-choice small,.ds-choice strong { display:block; font-family:Onest,sans-serif; } .ds-choice small { color:#746579; font-size:11px; } .ds-choice strong { margin-top:4px; font-size:14px; } .ds-choice button { min-height:48px; padding:12px 20px; border:0; border-radius:14px; background:#352a3a; color:#fffaf7; font:600 12px/1.5 Onest,sans-serif; } .ds-choice button:hover { background:#49364f; } .ds-choice button:focus-visible { outline:3px solid #705384; outline-offset:4px; }"
+    },
+    {
+      "name": "Polaroid Workshop",
+      "kind": "custom",
+      "refersTo": "polaroid-workshop",
+      "description": "Полароидная мастерская: молочный диалог 24px с превью 4:5, библиотекой стикеров переписки (Все/Мои/Твои, по 20, точные превью из источников) и настройками. До 4 стикеров, поворот стикеров и перетаскиваемой подписи «Встретились в …» в обе стороны, экспорт PNG 1080×1350 и сохранение копии в галерею без кода.",
+      "html": "<section class=\"ds-pe\"><div class=\"ds-pe__stage\"><div class=\"ds-pe__polaroid\"><div class=\"ds-pe__photo\"></div><div class=\"ds-pe__caption\"><strong>Встретились в 06:00</strong><span>01.01.2027</span></div></div></div><div class=\"ds-pe__panel\"><strong>Наши стикеры</strong><div class=\"ds-pe__grid\"><span>48</span><span>19</span><span>18</span><span>13</span></div><button type=\"button\">Скачать PNG</button></div></section>",
+      "css": ".ds-pe { display:grid; grid-template-columns:1.2fr 1fr; border-radius:24px; background:#fffaf7; color:#352a3a; overflow:hidden; font-family:Onest,sans-serif; } .ds-pe__stage { padding:28px; background:#f7eff7; display:grid; place-items:center; } .ds-pe__polaroid { width:220px; aspect-ratio:4/5; padding:14px; border-radius:16px; background:#fffaf7; box-shadow:0 20px 46px rgba(23,19,29,.18); transform:rotate(-1.2deg); } .ds-pe__photo { height:72%; border-radius:8px; background:#cbbbd2; } .ds-pe__caption { margin-top:14px; } .ds-pe__caption strong,.ds-pe__caption span { display:block; } .ds-pe__caption strong { font:500 12px Unbounded,sans-serif; } .ds-pe__caption span { margin-top:4px; color:#5f5066; font-size:11px; } .ds-pe__panel { padding:20px; display:grid; align-content:start; gap:14px; } .ds-pe__panel > strong { font:500 14px Unbounded,sans-serif; } .ds-pe__grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; } .ds-pe__grid span { aspect-ratio:1; display:grid; place-items:end start; padding:6px; border:1px solid #d7c9dc; border-radius:12px; background:#f7eff7; color:#705384; font-size:11px; font-weight:700; } .ds-pe button { min-height:48px; border:1px solid #705384; border-radius:13px; background:#705384; color:#fffaf7; font:700 13px Onest,sans-serif; }"
     }
   ],
   "narrative": {
@@ -272,6 +280,6 @@
   "designMdFingerprint": {
     "algorithm": "sha256",
     "normalization": "lf-v1",
-    "digest": "31b7e69c9fa4caa3f976650c68c010ad4964bbbcd03fa242f9d0e1bad88a983f"
+    "digest": "53b08ff1b27e3632740b9c66285bbf5103334b18f69ed160bb934d9460a337e3"
   }
 }
