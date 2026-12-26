@@ -1783,6 +1783,17 @@
     return "Встретимся в " + formatMeetingTime(target.getTime() / 1000);
   }
 
+  function workshopCaptionText() {
+    var epoch = meetingEpoch !== null && isFinite(meetingEpoch)
+      ? meetingEpoch
+      : (firstShotEpoch !== null && isFinite(firstShotEpoch) ? firstShotEpoch : null);
+    if (epoch === null) {
+      var now = realNowDate();
+      epoch = now.getTime() >= target.getTime() ? now.getTime() / 1000 : target.getTime() / 1000;
+    }
+    return "Встретились в " + formatMeetingTime(epoch);
+  }
+
   function renderPhotoTime() {
     var timeNode = document.querySelector("[data-photo-time]");
     if (timeNode) timeNode.textContent = photoCaptionText();
@@ -2953,9 +2964,24 @@
         del.addEventListener("click", function () {
           deletePhoto(photo.id, card);
         });
+        var edit = document.createElement("button");
+        edit.type = "button";
+        edit.className = "gallery-card__edit";
+        edit.textContent = "Оформить";
+        edit.setAttribute("data-pe-open", String(photo.url || ""));
+        edit.addEventListener("click", function () {
+          document.dispatchEvent(new CustomEvent("vstrecha:polaroid-open", {
+            detail: {
+              src: photo.url,
+              caption: caption.textContent,
+              note: formatPhotoDate()
+            }
+          }));
+        });
         meta.appendChild(caption);
         meta.appendChild(del);
         card.appendChild(media);
+        media.appendChild(edit);
         card.appendChild(meta);
         if (grid) grid.appendChild(card);
         window.fetch(photo.url, { cache: "no-store" }).then(function (response) {
@@ -3312,6 +3338,23 @@
         openGallery();
         setRoute("gallery");
       });
+    });
+    document.querySelectorAll("[data-pe-open-booth]").forEach(function (node) {
+      node.addEventListener("click", function () {
+        if (!photoDataUrl) {
+          setPhotoHint("Сначала сделай кадр — потом его можно оформить.");
+          return;
+        }
+        document.dispatchEvent(new CustomEvent("vstrecha:polaroid-open", {
+          detail: { src: photoDataUrl, caption: workshopCaptionText(), note: formatPhotoDate() }
+        }));
+      });
+    });
+    document.addEventListener("vstrecha:photos-changed", function () {
+      var galleryOverlay = document.querySelector("[data-gallery-overlay]");
+      if (galleryOverlay && !galleryOverlay.hidden) loadGallery();
+      var photoOverlay = document.querySelector("[data-photo-overlay]");
+      if (photoOverlay && !photoOverlay.hidden) refreshFirstShotFromServer();
     });
 
     var calendarGrid = document.querySelector("[data-calendar-grid]");

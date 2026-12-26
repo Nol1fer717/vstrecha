@@ -86,7 +86,7 @@ updated: 2026-12-20
 |---|---|---|---|---|
 | `TC-PHOTO-001` | Открытие фото-будки | Финальный экран → «Фото-будка» | Оверлей открыт, кнопка «Снять» видима | `tests/e2e/test_site.py::test_final_plan_and_photo_open` |
 | `TC-PHOTO-002` | Выбор фото и пересъёмка | `?preview=photo`, выбрать файл, нажать «Переснять» | Появляется превью; после «Переснять» превью скрыто, снова доступна «Снять» | `tests/e2e/test_site.py::test_photo_retake` |
-| `TC-PHOTO-003` | Сохранение просит код | Выбрать фото → «Сохранить» | Появляется поле кода, без кода загрузка не идёт | `tests/e2e/test_site.py::test_photo_save_meeting_time_and_gallery` |
+| `TC-PHOTO-003` | Сохранение без кода | Выбрать фото → «Сохранить» | Поля кода нет; кадр загружается в `/api/photos` без кода и появляется в галерее | `tests/e2e/test_site.py::test_photo_save_meeting_time_and_gallery` |
 | `TC-PHOTO-004` | Время на фото = время кнопки «Встретились» | Нажать «Встретились», выбрать фото, сохранить | Подпись полароида «Встретились в HH:MM» (МСК кнопки), дата `01.01.2027`, кнопка «Сохранено ✓» | `test_photo_save_meeting_time_and_gallery` |
 | `TC-PHOTO-005` | Сервер отдельно фиксирует первый снимок | Два `POST /api/photos` с интервалом | `first_shot` одинаковый, `iso` оканчивается на `+03:00` (МСК) | `tests/api/test_meeting_api.py::test_first_shot_is_recorded_once_in_msk` |
 | `TC-PHOTO-006` | Валидация загрузки | Битый JSON, неверный data URL, битый base64, неверная сигнатура JPEG/PNG, пустое тело | `400` | `test_photo_validation_errors` |
@@ -101,8 +101,7 @@ updated: 2026-12-20
 | `TC-GALLERY-001` | Загрузка галереи | Сохранить фото → «Галерея» | Карточка фото, картинка `blob:`, подпись «Встретились в HH:MM» | `tests/e2e/test_site.py::test_photo_save_meeting_time_and_gallery` |
 | `TC-GALLERY-002` | Время встречи в галерее | Открыть галерею с фото | «Встретились в HH:MM МСК» — время кнопки «Встретились» | `test_photo_save_meeting_time_and_gallery` |
 | `TC-GALLERY-003` | Удаление фото | Нажать «Удалить», подтвердить | Карточка исчезает, показывается пустое состояние | `test_photo_save_meeting_time_and_gallery` |
-| `TC-API-001` | Доступ к фото без кода | `GET/POST /api/photos` без кода или с неверным кодом | `403` | `test_photos_require_code` |
-| `TC-API-002` | Галерея без кода | Сервер с пустым `PHOTO_CODE`, GET и POST `/api/photos` | `200` на списке, `201` на загрузке; код не требуется | `test_photos_available_without_code` |
+| `TC-API-002` | Галерея без кода | GET и POST `/api/photos` без заголовка кода | `200` на списке, `201` на загрузке; код не требуется | `test_photos_available_without_code` |
 | `TC-API-003` | CRUD фото | Загрузить, получить список, скачать, удалить | `201 → 200 → 200 (байты) → 200 (deleted) → 404` | `test_photo_upload_list_fetch_delete` |
 | `TC-API-004` | Список фото отдаёт время встречи | `POST /api/meeting` → загрузить фото → `GET /api/photos` | `meeting.epoch` совпадает с временем кнопки | `test_photos_list_includes_meeting_time` |
 
@@ -157,6 +156,22 @@ updated: 2026-12-20
 4. Прогнать `pytest tests/api` и `pytest tests/e2e` локально.
 5. Открыть PR в `stage` и убедиться, что CI зелёный.
 
+
+## Полароидная мастерская
+
+| ID | Что проверяем | Шаги | Ожидаемый результат | Автотест |
+|---|---|---|---|---|
+| `TC-PE-001` | Манифест и файлы библиотеки | Прочитать `window.STICKER_LIBRARY` и запросить все `src`/`preview` | 74 уникальных item (39 image, 27 video, 8 lottie), сумма отправок 270, все файлы отдаются 200 и не пустые | `tests/e2e/test_polaroid.py::test_sticker_library_manifest_and_files_exist` |
+| `TC-PE-009` | Превью совпадает со стикером | Для каждого из 35 WebM/Lottie отрендерить реальный кадр источника и сравнить с `preview` | Каждая миниатюра совпадает с содержимым своего `src` (MAE < 8), исходный кадр непустой | `tests/e2e/test_polaroid.py::test_polaroid_every_preview_matches_its_source` |
+| `TC-PE-010` | Поворот стикера в обе стороны | Нажать поворот по часовой, дважды против, «Назад» | Угол меняется `+15°` и `−15°`, undo возвращает предыдущее состояние | `tests/e2e/test_polaroid.py::test_polaroid_rotate_clockwise_and_counterclockwise` |
+| `TC-PE-011` | Подпись «Встретились», перетаскивание и настройка | Открыть из фотобудки, кликнуть по подписи, перетащить, `+`, повернуть в обе стороны, undo | Текст начинается с «Встретились в », клик выбирает подпись (`.is-selected`), drag двигает её, `+` увеличивает масштаб, стрелки поворачивают на `±15°`, undo работает | `tests/e2e/test_polaroid.py::test_polaroid_caption_default_text_select_drag_scale_and_rotate` |
+| `TC-PE-002` | Вход из фотобудки и пагинация | Без фото нажать «Оформить кадр» → выбрать фото → открыть → вкладки и «Показать ещё» | Без фото редактор закрыт и видна подсказка; с фото стартовая порция 20, «Мои»/«Твои» фильтруют по отправителю, в «Все» докручивается до 74 | `tests/e2e/test_polaroid.py::test_polaroid_booth_requires_photo_and_renders_library` |
+| `TC-PE-003` | Лимит, Lottie, WebM, правки и Esc | Добавить Lottie и WebM до 4 стикеров, изменить подпись, размер/поворот/удаление, undo, Esc | Анимированные стикеры рендерят canvas/video, после 4 все кнопки библиотеки disabled; undo возвращает удалённый стикер; Esc закрывает только мастерскую, фотобудка остаётся открытой | `tests/e2e/test_polaroid.py::test_polaroid_sticker_limits_animation_controls_and_escape` |
+| `TC-PE-004` | Стикеры не перекрывают подпись | Добавлять стикеры разных позиций из библиотеки с включённой подписью | Ни один видимый стикер не пересекается с блоком подписи | `tests/e2e/test_polaroid.py::test_polaroid_presets_and_added_stickers_do_not_cover_caption` |
+| `TC-PE-005` | Скачивание PNG и сохранение копии | Открыть мастерскую из фотобудки → «Скачать PNG» → «В галерею» | Скачан файл PNG 1080×1350; в `/api/photos` появляется ровно одна JPEG-запись 1080×1350, запросы идут без кода | `tests/e2e/test_polaroid.py::test_polaroid_download_png_1080x1350_and_save_copy_without_code` |
+| `TC-PE-006` | Вход из галереи и сохранение оригинала | Загрузить фото через API → открыть галерею → «Оформить» → изменить подпись → «В галерею» → закрыть | Редактор открывается с фото карточки; после сохранения галерея показывает 2 карточки, исходное фото не изменено, у копии сохранена подпись | `tests/e2e/test_polaroid.py::test_polaroid_from_gallery_preserves_original_and_refreshes_grid` |
+| `TC-PE-007` | Перетаскивание, шаблоны, бумага, свет, undo | Перетащить стикер мышью → «Назад» → шаблоны «Плёнка/Чистый/Стикеры» → бумага, fit, свет | Позиция меняется и отменяется одним undo; шаблоны управляют стикерами и лентой, стили бумаги/fit/filter применяются | `tests/e2e/test_polaroid.py::test_polaroid_drag_templates_and_undo` |
+| `TC-PE-008` | Вёрстка в двух темах и размерах | 1440×900 и 390×844 в light и dark: открыть, добавить стикер, проскроллить к «Скачать PNG», закрыть | Диалог внутри viewport, полароид сохраняет 4:5, нет горизонтального переполнения, кнопки доступны | `tests/e2e/test_polaroid.py::test_polaroid_layout_both_themes_and_sizes` |
 
 ## Общие планы и галерея без кода
 
