@@ -144,7 +144,7 @@ serverAnchorMs + (performance.now() - perfAnchorMs)
 
 Показывает:
 
-- видео `assets/final.mp4` (loop, muted, playsinline);
+- видео `assets/final.mp4` (loop, muted, playsinline) в белой рамке с симметричным отступом 12px без подписи под ним («наш январь · в движении» убрана);
 - «Этот день настал»;
 - «УРА! 🥳»;
 - «Даже года не прошло.»;

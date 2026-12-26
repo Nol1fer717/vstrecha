@@ -2155,12 +2155,16 @@ def test_results_button_animated_without_arrow(page, live_server):
     assert button.evaluate("node => getComputedStyle(node, '::before').animationName") == "none"
 
 
-def test_final_media_note_describes_animation(page, live_server):
+def test_final_media_note_removed(page, live_server):
     page.goto(live_server + "/?preview=final")
-    note = page.locator(".final__media-note")
-    note.wait_for(state="visible")
-    assert note.inner_text() == "наш январь · в движении"
-    assert "кадр" not in note.inner_text()
+    media = page.locator(".final__media")
+    media.wait_for(state="visible")
+    assert page.locator(".final__media-note").count() == 0
+    assert "наш январь" not in page.locator("[data-arrived]").inner_text()
+    video = media.locator("video")
+    assert video.is_visible()
+    pad_bottom = media.evaluate("el => getComputedStyle(el).paddingBottom")
+    assert pad_bottom == "12px", pad_bottom
 
 
 def test_shared_plans_sync_between_two_devices(page, browser, live_server):

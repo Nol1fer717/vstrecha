@@ -1029,7 +1029,7 @@ body:not(.is-ready) .meeting {
 
 .final__media {
   position: relative;
-  padding: 12px 12px 42px;
+  padding: 12px;
   border-radius: 8px;
   background: var(--white);
   box-shadow: 0 20px 46px rgba(0, 0, 0, 0.15);
@@ -1043,14 +1043,6 @@ body:not(.is-ready) .meeting {
   border-radius: 4px;
   background: var(--ink);
   object-fit: cover;
-}
-
-.final__media-note {
-  position: absolute;
-  left: 18px;
-  bottom: 13px;
-  color: var(--muted);
-  font-size: 12px;
 }
 
 .final__copy .topline {
