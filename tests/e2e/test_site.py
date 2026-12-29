@@ -642,8 +642,8 @@ def test_results_summary_unlock_and_navigation(page, live_server):
     thanks = page.locator("[data-results-thanks]")
     thanks.wait_for(state="visible")
     assert page.url.endswith("#results/thanks")
-    assert "Ты ярче звёзд, весь год с тобой прошёл, сияя." in thanks.inner_text()
-    assert "Хочу, чтоб новый год для нас стал новою главой." in thanks.inner_text()
+    assert "Ты точно ярче звёзд — с тобой я год прошёл, сияя." in thanks.inner_text()
+    assert "Я верю — встреча наша станет новою главой." in thanks.inner_text()
     assert "Спасибо, что сделала этот год" not in thanks.inner_text()
     thanks.locator("[data-thanks-open-summary]").click()
 
