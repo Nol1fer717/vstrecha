@@ -438,7 +438,7 @@ def test_final_results_plan_and_photo_open(page, live_server):
     results.wait_for(state="visible")
     assert page.url.endswith("#results/communication")
     dot_count = results.locator("[data-results-dot]").count()
-    assert dot_count == 10
+    assert dot_count == 11
     assert f"1 / {dot_count}" in results.locator("[data-results-counter]").inner_text()
     results_text = results.text_content().replace("\u00a0", " ")
     assert "Наш словарь года" in results_text
@@ -1407,18 +1407,19 @@ def test_communication_dictionary_slide(page, live_server):
     page.goto(live_server + "/?preview=results-communication")
     results = page.locator("[data-results]")
     results.wait_for(state="visible")
-    assert results.locator("[data-results-dot]").count() == 10
+    assert results.locator("[data-results-dot]").count() == 11
 
     results.locator("[data-results-dot]").last.click()
     page.wait_for_function(
-        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('10 /')"
+        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('11 /')"
     )
     slides = results.locator(".yr-slide")
-    assert slides.count() == 10
-    discord_slide = slides.nth(8)
+    assert slides.count() == 11
+    discord_slide = slides.nth(9)
     assert "минут в голосовом чате" in discord_slide.text_content()
     assert slides.nth(6).get_attribute("aria-label") == "93 дня подряд"
     assert slides.nth(7).get_attribute("aria-label") == "Самая длинная пауза"
+    assert slides.nth(8).get_attribute("aria-label") == "Огонёк TikTok — 303 дня"
     dictionary = slides.last
 
     kicker = dictionary.locator(".yr-kicker").text_content()
@@ -1641,7 +1642,7 @@ def test_results_mobile_layout(page, live_server, width, height):
         "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('2 /')"
     )
     dot_count = results.locator("[data-results-dot]").count()
-    assert dot_count == 10
+    assert dot_count == 11
     results.locator("[data-results-dot]").last.click()
     page.wait_for_function(
         "(total) => document.querySelector('[data-results-counter]').textContent.trim().startsWith(total + ' /')",

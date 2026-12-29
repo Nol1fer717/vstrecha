@@ -259,7 +259,7 @@ window.YEAR_RESULTS = {
   },
   "communication": {
     "kicker": "Глава 02 · Общение",
-    "label": "Telegram и Discord — в цифрах",
+    "label": "Telegram, Discord и TikTok — в цифрах",
     "sub": "2026",
     "telegram": {
       "kicker": "Глава 02 · Общение · Telegram",
@@ -485,6 +485,20 @@ window.YEAR_RESULTS = {
       "serverDays": 305,
       "caption": "Время, проведённое вместе в Discord"
     },
-    "tiktok": null
+    "tiktok": {
+      "kicker": "Глава 02 · Общение · TikTok",
+      "ariaLabel": "Огонёк TikTok — 303 дня",
+      "days": 303,
+      "label": "дня подряд горит наш огонёк",
+      "cards": [
+        {
+          "value": "1 раз",
+          "label": "потеряли мы его за всё время, и вот это — рекорд среди всех остальных"
+        }
+      ],
+      "matchFact": "1 раз скинули один и тот же тикток одновременно",
+      "matchChance": "шанс на такое событие — около 0,03% (примерно 1 к 3 200)",
+      "matchCompare": "ниже, чем выбить нож из одного кейса в CS"
+    }
   }
 };

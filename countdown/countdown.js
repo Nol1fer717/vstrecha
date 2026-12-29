@@ -755,9 +755,9 @@
     if (communication) {
       communicationSlides.push(
         '<article class="yr-slide" aria-label="Глава Общение">' +
-          resultsKickerHtml(communication.kicker || "Глава 02 · Общение", ["telegram", "discord"], true) +
+          resultsKickerHtml(communication.kicker || "Глава 02 · Общение", ["telegram", "discord", "tiktok"], true) +
           '<h3 class="yr-title">Наше <em>общение</em></h3>' +
-          '<p class="yr-label">' + escapeHtml(communication.label || "Telegram и Discord — в цифрах") + '</p>' +
+          '<p class="yr-label">' + escapeHtml(communication.label || "Telegram, Discord и TikTok — в цифрах") + '</p>' +
           '<p class="yr-sub">' + escapeHtml(communication.sub || year) + '</p>' +
           '<p class="yr-hint">свайпни влево</p>' +
         '</article>'
@@ -873,6 +873,32 @@
             (pause.caption ? '<p class="yr-caption">' + escapeHtml(pause.caption) + '</p>' : '') +
             resultsCardsHtml(pause.cards || []) +
             (pause.note ? '<p class="yr-humor">' + escapeHtml(pause.note) + '</p>' : '') +
+          '</article>'
+        );
+      }
+
+      var tiktok = communication.tiktok;
+      if (tiktok) {
+        var tiktokMatchHtml = '';
+        if (tiktok.matchFact || tiktok.matchChance) {
+          tiktokMatchHtml = '<div class="yr-tiktok__match">' +
+            (tiktok.matchFact ? '<p class="yr-tiktok__match-fact">' + escapeHtml(tiktok.matchFact) + '</p>' : '') +
+            (tiktok.matchNote ? '<p class="yr-tiktok__match-note">' + escapeHtml(tiktok.matchNote) + '</p>' : '') +
+            (tiktok.matchChance ? '<p class="yr-tiktok__match-chance">' + escapeHtml(tiktok.matchChance) + '</p>' : '') +
+            (tiktok.matchCompare ? '<p class="yr-tiktok__match-compare">' + escapeHtml(tiktok.matchCompare) + '</p>' : '') +
+            '</div>';
+        }
+        communicationSlides.push(
+          '<article class="yr-slide yr-slide--streak yr-tiktok" aria-label="' + escapeHtml(tiktok.ariaLabel || "Огонёк TikTok — 303 дня") + '">' +
+            resultsKickerHtml(tiktok.kicker || "Глава 02 · Общение · TikTok", ["tiktok"], false) +
+            '<div class="yr-tiktok__row">' +
+              '<span class="yr-flame" aria-hidden="true"><img src="assets/icons/flame.svg" alt=""></span>' +
+              '<div class="yr-big">' + (Number(tiktok.days) || 0) + '</div>' +
+            '</div>' +
+            '<p class="yr-label">' + escapeHtml(tiktok.label || "дней подряд наш огонёк") + '</p>' +
+            (tiktok.caption ? '<p class="yr-caption">' + escapeHtml(tiktok.caption) + '</p>' : '') +
+            resultsCardsHtml(tiktok.cards || []) +
+            tiktokMatchHtml +
           '</article>'
         );
       }
@@ -1108,6 +1134,8 @@
     var voiceMinutes = Number(discord.voiceMinutes) || 0;
     var voiceDays = Number(discord.voiceDays) || Math.round(voiceMinutes / 1440);
     var serverDays = Number(discord.serverDays) || 0;
+    var tiktok = communication.tiktok || {};
+    var tiktokDays = Number(tiktok.days) || 0;
     var grouped = function (value) {
       return String(Math.round(Number(value) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
     };
@@ -1127,8 +1155,9 @@
       voiceMinutes: grouped(voiceMinutes),
       voiceDays: voiceDays,
       serverDays: grouped(serverDays),
-      moodFirst: grouped(total) + " матчей, " + grouped(messages) + " сообщения",
-      moodSecond: "и " + voiceDays + " суток в голосе — наш 2026"
+      tiktokDays: grouped(tiktokDays),
+      moodFirst: "Почти год были на расстоянии,",
+      moodSecond: "а теперь уже рядом."
     };
   }
 
@@ -1499,6 +1528,8 @@
       colors.telegramBadgeBg, colors.telegramBadgeBorder, "T", colors.ink);
     summaryDrawBadge(ctx, images.discord, 204, 1058, 52,
       colors.discordBadgeBg, colors.discordBadgeBorder, "D", colors.ink);
+    summaryDrawBadge(ctx, images.tiktok, 268, 1058, 52,
+      "#231b2d", "#4b3f59", "T", "#ffffff");
 
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
@@ -1519,27 +1550,41 @@
 
     ctx.fillStyle = colors.ink;
     ctx.font = summaryFont("600", 52, serif);
-    ctx.fillText(data.voiceMinutes, 140, 1404);
+    ctx.fillText(data.voiceMinutes, 140, 1408);
     ctx.fillStyle = colors.commAccentLabel;
-    ctx.font = summaryFont("400", 25, sans);
+    ctx.font = summaryFont("400", 22, sans);
     ctx.fillText("минут в голосе", 140, 1448);
     ctx.fillStyle = colors.ink;
-    ctx.font = summaryFont("700", 28, sans);
-    ctx.fillText("≈ " + data.voiceDays + " суток", 140, 1496);
+    ctx.font = summaryFont("700", 22, sans);
+    ctx.fillText("≈ " + data.voiceDays + " суток", 140, 1490);
 
     ctx.strokeStyle = colors.commLine;
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(548, 1334);
-    ctx.lineTo(548, 1500);
+    ctx.moveTo(404, 1332);
+    ctx.lineTo(404, 1504);
+    ctx.moveTo(674, 1332);
+    ctx.lineTo(674, 1504);
     ctx.stroke();
 
     ctx.fillStyle = colors.ink;
     ctx.font = summaryFont("600", 52, serif);
-    ctx.fillText(data.serverDays, 592, 1404);
+    ctx.fillText(data.serverDays, 428, 1408);
     ctx.fillStyle = colors.commAccentLabel;
-    ctx.font = summaryFont("400", 25, sans);
-    ctx.fillText("дней на", 592, 1448);
-    ctx.fillText("любимом сервере", 592, 1496);
+    ctx.font = summaryFont("400", 22, sans);
+    ctx.fillText("дней на", 428, 1448);
+    ctx.fillText("любимом сервере", 428, 1490);
+
+    if (images.flame && images.flame.width) {
+      ctx.drawImage(images.flame, 700, 1364, 44, 44);
+    }
+    ctx.fillStyle = colors.ink;
+    ctx.font = summaryFont("600", 52, serif);
+    ctx.fillText(data.tiktokDays, 756, 1408);
+    ctx.fillStyle = colors.commAccentLabel;
+    ctx.font = summaryFont("400", 22, sans);
+    ctx.fillText("дня подряд", 700, 1448);
+    ctx.fillText("в TikTok", 700, 1490);
 
     // Closing lime strip
     summaryRoundRect(ctx, 96, 1612, 888, 156, 30);
@@ -1551,7 +1596,7 @@
     ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
     ctx.fillStyle = colors.closingText;
-    ctx.font = summaryFont("600", 33, serif);
+    ctx.font = summaryFont("600", 32, serif);
     ctx.fillText(data.moodFirst, 540, 1678);
     ctx.fillText(data.moodSecond, 540, 1728);
 
@@ -1595,6 +1640,8 @@
       valorant: images[0],
       telegram: images[1],
       discord: images[2],
+      tiktok: images[4],
+      flame: images[5],
       duo: duoImg,
       duoIsPhoto: duoIsPhoto
     });
@@ -1619,7 +1666,9 @@
         loadSummaryImage("assets/icons/valorant.svg"),
         loadSummaryImage("assets/icons/telegram.svg"),
         loadSummaryImage("assets/icons/discord.svg"),
-        loadSummaryImage(photoUrl)
+        loadSummaryImage(photoUrl),
+        loadSummaryImage("assets/icons/tiktok.svg"),
+        loadSummaryImage("assets/icons/flame.svg")
       ]).then(function (images) {
         var isMeetingPhoto = photoUrl !== "assets/agents-duo.jpg";
         if (isMeetingPhoto && (!images[3] || !images[3].width)) {
