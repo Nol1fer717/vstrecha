@@ -438,7 +438,7 @@ def test_final_results_plan_and_photo_open(page, live_server):
     results.wait_for(state="visible")
     assert page.url.endswith("#results/communication")
     dot_count = results.locator("[data-results-dot]").count()
-    assert dot_count == 9
+    assert dot_count == 10
     assert f"1 / {dot_count}" in results.locator("[data-results-counter]").inner_text()
     results_text = results.text_content().replace("\u00a0", " ")
     assert "Наш словарь года" in results_text
@@ -536,6 +536,11 @@ def test_valorant_slides_copy_updates(page, live_server):
     assert "матчей в одной команде" not in totals_text.lower()
     assert "Юра + Карина" not in totals_text
     assert totals.locator(".yr-sub").count() == 0
+    hero_img = totals.locator(".yr-matches-hero img")
+    assert hero_img.count() == 1
+    hero_img.evaluate("i => i.decode()")
+    assert hero_img.get_attribute("src").endswith("assets/valorant-625.jpg")
+    assert hero_img.evaluate("i => [i.naturalWidth, i.naturalHeight]") == [736, 992]
 
     acts = slides.nth(4)
     acts_text = acts.text_content().replace("\u00a0", " ")
@@ -679,7 +684,7 @@ def test_results_summary_unlock_and_navigation(page, live_server):
     assert summary.is_hidden()
 
 
-def test_results_summary_uses_valorant_palette_and_agents_illustration(page, live_server):
+def test_results_summary_poster_palette_and_illustration(page, live_server):
     page.add_init_script(
         """{
             window.__summaryText = [];
@@ -704,7 +709,11 @@ def test_results_summary_uses_valorant_palette_and_agents_illustration(page, liv
     drawn_text = page.evaluate("window.__summaryText")
     assert "у меня Jett · у тебя Sage" in {item["text"] for item in drawn_text}
     winrate = next(item for item in drawn_text if item["text"] == "56%")
-    assert winrate["color"] == "#705384"
+    assert winrate["color"] == "#c2a4d8"
+    matches = next(item for item in drawn_text if item["text"] == "625")
+    assert matches["color"] == "#fffaf7"
+    year = next(item for item in drawn_text if item["text"] == "2026")
+    assert year["color"] == "#705384"
     assert all(item["color"] != "#386c50" for item in drawn_text)
     assert any(src.endswith("assets/agents-duo.jpg") for src in page.evaluate("window.__summaryImages"))
 
@@ -774,7 +783,9 @@ def test_summary_regenerates_when_theme_changes(page, live_server):
         arg=first_url,
     )
     assert preview.get_attribute("src") != first_url
-    assert page.evaluate("window.__summaryRects.at(-1).color") == "#17131d"
+    assert page.evaluate(
+        "window.__summaryRects.filter(op => op.args[0] === 0 && op.args[1] === 0 && op.args[2] === 1080 && op.args[3] === 1920).at(-1).color"
+    ) == "#17131d"
 
 
 def test_results_summary_download_only(page, live_server):
@@ -1396,16 +1407,18 @@ def test_communication_dictionary_slide(page, live_server):
     page.goto(live_server + "/?preview=results-communication")
     results = page.locator("[data-results]")
     results.wait_for(state="visible")
-    assert results.locator("[data-results-dot]").count() == 9
+    assert results.locator("[data-results-dot]").count() == 10
 
     results.locator("[data-results-dot]").last.click()
     page.wait_for_function(
-        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('9 /')"
+        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('10 /')"
     )
     slides = results.locator(".yr-slide")
-    assert slides.count() == 9
-    discord_slide = slides.nth(6)
+    assert slides.count() == 10
+    discord_slide = slides.nth(8)
     assert "минут в голосовом чате" in discord_slide.text_content()
+    assert slides.nth(6).get_attribute("aria-label") == "93 дня подряд"
+    assert slides.nth(7).get_attribute("aria-label") == "Самая длинная пауза"
     dictionary = slides.last
 
     kicker = dictionary.locator(".yr-kicker").text_content()
@@ -1628,7 +1641,7 @@ def test_results_mobile_layout(page, live_server, width, height):
         "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('2 /')"
     )
     dot_count = results.locator("[data-results-dot]").count()
-    assert dot_count == 9
+    assert dot_count == 10
     results.locator("[data-results-dot]").last.click()
     page.wait_for_function(
         "(total) => document.querySelector('[data-results-counter]').textContent.trim().startsWith(total + ' /')",
@@ -1995,21 +2008,35 @@ def test_spb_custom_plan_add_delete_undo_and_reload(page, live_server):
 
 
 def test_spb_builtin_delete_undo_and_persist(page, live_server):
-    page.set_default_timeout(3000)
+    page.set_default_timeout(8000)
     page.goto(live_server + "/#plan")
     item = page.locator('[data-spb-item="spb-console"]')
+    item.locator("[data-spb-delete]").wait_for(state="visible")
+    page.wait_for_function("() => document.querySelector('[data-plan-sync]')?.dataset.state !== 'saving'")
+
+    def wait_saved():
+        page.wait_for_function("() => document.querySelector('[data-plan-sync]')?.dataset.state === 'saved'")
+        page.wait_for_timeout(60)
+
     item.locator("[data-spb-delete]").click()
     assert item.is_hidden()
     assert page.evaluate("JSON.parse(localStorage.getItem('countdownSpbDeleted'))") == ["spb-console"]
+    wait_saved()
+
     page.locator("[data-plan-undo]").click()
     assert item.is_visible()
+    wait_saved()
 
     item.locator("[data-spb-delete]").click()
+    item.wait_for(state="hidden")
+    assert page.evaluate("JSON.parse(localStorage.getItem('countdownSpbDeleted'))") == ["spb-console"]
+    wait_saved()
+
     page.reload()
-    snowboard = page.locator('[data-spb-item="spb-snowboard"]')
-    snowboard.wait_for(state="visible", timeout=10000)
+    page.locator('[data-spb-item="spb-snowboard"]').wait_for(state="visible", timeout=10000)
+    page.wait_for_function("() => document.querySelector('[data-plan-sync]')?.dataset.state !== 'saving'")
     assert page.locator('[data-spb-item="spb-console"]').is_hidden()
-    assert snowboard.is_visible()
+    assert page.locator('[data-spb-item="spb-snowboard"]').is_visible()
 
 
 def test_spb_plan_rejects_duplicate_name(page, live_server):
