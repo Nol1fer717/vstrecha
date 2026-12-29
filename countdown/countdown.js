@@ -632,7 +632,10 @@
     }
 
     valorantSlides.push(
-      '<article class="yr-slide" aria-label="' + resultsMatchesLabel(total) + ' вместе">' +
+      '<article class="yr-slide yr-slide--matches" aria-label="' + resultsMatchesLabel(total) + ' вместе">' +
+        '<figure class="yr-matches-hero">' +
+          '<img src="assets/valorant-625.jpg" alt="Наши персонажи в Valorant" width="736" height="992">' +
+        '</figure>' +
         '<div class="yr-big">' + total + '</div>' +
         '<p class="yr-label">матчей вместе за ' + escapeHtml(year) + ' год</p>' +
       '</article>'
@@ -847,6 +850,33 @@
         }
       }
 
+      var streak = communication.streak;
+      if (streak) {
+        communicationSlides.push(
+          '<article class="yr-slide yr-slide--streak" aria-label="' + escapeHtml(streak.ariaLabel || "93 дня подряд") + '">' +
+            resultsKickerHtml(streak.kicker || "Глава 02 · Общение · Telegram", ["telegram"], false) +
+            '<div class="yr-big">' + (Number(streak.days) || 0) + '</div>' +
+            '<p class="yr-label">' + escapeHtml(streak.label || "дня подряд") + '</p>' +
+            (streak.caption ? '<p class="yr-caption">' + escapeHtml(streak.caption) + '</p>' : '') +
+            resultsCardsHtml(streak.cards || []) +
+          '</article>'
+        );
+      }
+
+      var pause = communication.pause;
+      if (pause) {
+        communicationSlides.push(
+          '<article class="yr-slide yr-slide--streak yr-slide--pause" aria-label="' + escapeHtml(pause.ariaLabel || "Самая длинная пауза") + '">' +
+            resultsKickerHtml(pause.kicker || "Глава 02 · Общение · Telegram", ["telegram"], false) +
+            '<div class="yr-big">' + (Number(pause.days) || 0) + '</div>' +
+            '<p class="yr-label">' + escapeHtml(pause.label || "дней без сообщений") + '</p>' +
+            (pause.caption ? '<p class="yr-caption">' + escapeHtml(pause.caption) + '</p>' : '') +
+            resultsCardsHtml(pause.cards || []) +
+            (pause.note ? '<p class="yr-humor">' + escapeHtml(pause.note) + '</p>' : '') +
+          '</article>'
+        );
+      }
+
       var discord = communication.discord;
       if (discord) {
         communicationSlides.push(
@@ -859,19 +889,6 @@
               { value: "≈ " + resultsGroupedNumber(discord.voiceDays), label: "суток в голосовом чате" },
               { value: resultsGroupedNumber(discord.serverDays), label: "дней на любимом сервере" }
             ]) +
-          '</article>'
-        );
-      }
-
-      var streak = communication.streak;
-      if (streak) {
-        communicationSlides.push(
-          '<article class="yr-slide yr-slide--streak" aria-label="' + escapeHtml(streak.ariaLabel || "93 дня подряд") + '">' +
-            resultsKickerHtml(streak.kicker || "Глава 02 · Общение · Telegram", ["telegram"], false) +
-            '<div class="yr-big">' + (Number(streak.days) || 0) + '</div>' +
-            '<p class="yr-label">' + escapeHtml(streak.label || "дня подряд") + '</p>' +
-            (streak.caption ? '<p class="yr-caption">' + escapeHtml(streak.caption) + '</p>' : '') +
-            resultsCardsHtml(streak.cards || []) +
           '</article>'
         );
       }
@@ -1094,11 +1111,10 @@
     var grouped = function (value) {
       return String(Math.round(Number(value) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0");
     };
-    var invites = chapter.invites || {};
-    var invYura = Number(invites.yura) || 0;
-    var invKarina = Number(invites.karina) || 0;
     return {
-      inviteScore: invYura + " : " + invKarina,
+      winsNum: wins,
+      drawsNum: draws,
+      lossesNum: losses,
       totalMatches: grouped(total),
       wins: grouped(wins),
       losses: grouped(losses),
@@ -1157,23 +1173,23 @@
     ctx.closePath();
   }
 
-  function summaryFont(weight, size, family, italic) {
-    return (italic ? "italic " : "") + weight + " " + size + "px " + family;
+  function summarySparkle(ctx, cx, cy, r, color) {
+    var k = 0.14;
+    ctx.save();
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - r);
+    ctx.quadraticCurveTo(cx + r * k, cy - r * k, cx + r, cy);
+    ctx.quadraticCurveTo(cx + r * k, cy + r * k, cx, cy + r);
+    ctx.quadraticCurveTo(cx - r * k, cy + r * k, cx - r, cy);
+    ctx.quadraticCurveTo(cx - r * k, cy - r * k, cx, cy - r);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
   }
 
-  function summaryTrackedText(ctx, text, x, y, spacing, align) {
-    var chars = String(text || "").split("");
-    var widths = chars.map(function (ch) { return ctx.measureText(ch).width; });
-    var total = widths.reduce(function (acc, width) { return acc + width; }, 0) +
-      spacing * Math.max(0, chars.length - 1);
-    var cursor = align === "center" ? x - total / 2 : x;
-    var previousAlign = ctx.textAlign;
-    ctx.textAlign = "left";
-    chars.forEach(function (ch, index) {
-      ctx.fillText(ch, cursor, y);
-      cursor += widths[index] + spacing;
-    });
-    ctx.textAlign = previousAlign;
+  function summaryFont(weight, size, family, italic) {
+    return (italic ? "italic " : "") + weight + " " + size + "px " + family;
   }
 
   function summaryDrawBadge(ctx, image, x, y, size, bg, border, fallback, fallbackColor) {
@@ -1210,29 +1226,6 @@
     ctx.restore();
   }
 
-  function summaryDrawPill(ctx, x, y, w, h, number, word, color, bg, border, muted) {
-    summaryRoundRect(ctx, x, y, w, h, h / 2);
-    ctx.fillStyle = bg;
-    ctx.fill();
-    ctx.strokeStyle = border;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.textBaseline = "middle";
-    ctx.textAlign = "left";
-    ctx.font = summaryFont("700", 25, '"Segoe UI", system-ui, sans-serif');
-    var numberWidth = ctx.measureText(number).width;
-    ctx.font = summaryFont("400", 21, '"Segoe UI", system-ui, sans-serif');
-    var wordWidth = ctx.measureText(" " + word).width;
-    var start = x + (w - numberWidth - wordWidth) / 2;
-    ctx.font = summaryFont("700", 25, '"Segoe UI", system-ui, sans-serif');
-    ctx.fillStyle = color;
-    ctx.fillText(number, start, y + h / 2 + 1);
-    ctx.font = summaryFont("400", 21, '"Segoe UI", system-ui, sans-serif');
-    ctx.fillStyle = muted;
-    ctx.fillText(" " + word, start + numberWidth, y + h / 2 + 1);
-    ctx.textBaseline = "alphabetic";
-  }
-
   function summaryPalette() {
     if (document.documentElement.getAttribute("data-theme") === "dark") {
       return {
@@ -1258,7 +1251,18 @@
         telegramBadgeBg: "#263b4a",
         telegramBadgeBorder: "#4b8ca8",
         discordBadgeBg: "#32324f",
-        discordBadgeBorder: "#777bc2"
+        discordBadgeBorder: "#777bc2",
+        heroBg: "#15101b",
+        heroText: "#f2eaf4",
+        heroSub: "#d9cae3",
+        heroWinrate: "#c2a4d8",
+        heroLine: "#3d3148",
+        heroBadgeBg: "#2d2438",
+        heroBadgeBorder: "#6d5a7d",
+        commLine: "#4c3f59",
+        commAccentLabel: "#c2a4d8",
+        closingBg: "#2e362b",
+        closingText: "#f2eaf4"
       };
     }
     return {
@@ -1284,8 +1288,110 @@
       telegramBadgeBg: "rgba(38, 165, 228, 0.12)",
       telegramBadgeBorder: "rgba(38, 165, 228, 0.42)",
       discordBadgeBg: "rgba(88, 101, 242, 0.14)",
-      discordBadgeBorder: "rgba(88, 101, 242, 0.45)"
+      discordBadgeBorder: "rgba(88, 101, 242, 0.45)",
+      heroBg: "#352a3a",
+      heroText: "#fffaf7",
+      heroSub: "#e8dcf1",
+      heroWinrate: "#c2a4d8",
+      heroLine: "#5b4b62",
+      heroBadgeBg: "#4a3b4f",
+      heroBadgeBorder: "#8b7396",
+      commLine: "#b9a3cc",
+      commAccentLabel: "#705384",
+      closingBg: "#edf4d9",
+      closingText: "#352a3a"
     };
+  }
+
+  function summaryDrawPolaroid(ctx, img, isPhoto, cx, cy, w, h, angleDeg, radius) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angleDeg * Math.PI / 180);
+    ctx.shadowColor = "rgba(40, 25, 60, 0.16)";
+    ctx.shadowBlur = 22;
+    ctx.shadowOffsetY = 10;
+    summaryRoundRect(ctx, -w / 2, -h / 2, w, h, radius || 20);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+    ctx.restore();
+
+    var pad = w * 0.055;
+    var ix = -w / 2 + pad;
+    var iy = -h / 2 + pad;
+    var iw = w - pad * 2;
+    var ih = h - pad * 3.6;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angleDeg * Math.PI / 180);
+    summaryRoundRect(ctx, ix, iy, iw, ih, 10);
+    ctx.clip();
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(ix, iy, iw, ih);
+    if (isPhoto) {
+      var fit = Math.min(iw / img.width, ih / img.height);
+      var dw = img.width * fit;
+      var dh = img.height * fit;
+      ctx.drawImage(img, 0, 0, img.width, img.height, ix + (iw - dw) / 2, iy + (ih - dh) / 2, dw, dh);
+    } else {
+      var scale = Math.max(iw / img.width, ih / img.height);
+      var sw = iw / scale;
+      var sh = ih / scale;
+      var sx = (img.width - sw) / 2;
+      var sy = (img.height - sh) * 0.18;
+      ctx.drawImage(img, sx, sy, sw, sh, ix, iy, iw, ih);
+    }
+    ctx.restore();
+  }
+
+  function summaryDrawWld(ctx, x, y, w, h, data, colors) {
+    var total = (data.winsNum || 0) + (data.drawsNum || 0) + (data.lossesNum || 0);
+    var ratio1 = total > 0 ? data.winsNum / total : 0;
+    var ratio2 = total > 0 ? data.drawsNum / total : 0;
+    var w1 = w * ratio1;
+    var w2 = Math.max(w * ratio2, total > 0 && data.drawsNum > 0 ? 3 : 0);
+    var w3 = Math.max(0, w - w1 - w2);
+
+    ctx.save();
+    summaryRoundRect(ctx, x, y, w, h, h / 2);
+    ctx.clip();
+    ctx.fillStyle = colors.barWin;
+    ctx.fillRect(x, y, w1, h);
+    if (w2 > 0) {
+      ctx.fillStyle = colors.barDraw;
+      ctx.fillRect(x + w1, y, w2, h);
+    }
+    ctx.fillStyle = colors.barLoss;
+    ctx.fillRect(x + w1 + w2, y, w3, h);
+    ctx.restore();
+
+    var cols = [
+      { n: data.wins, word: "побед", dot: colors.barWin, cx: x + w * (1 / 6) },
+      { n: data.draws, word: "ничьих", dot: colors.barDraw, cx: x + w * (3 / 6) },
+      { n: data.losses, word: "поражений", dot: colors.barLoss, cx: x + w * (5 / 6) }
+    ];
+    cols.forEach(function (item) {
+      ctx.font = summaryFont("700", 25, '"Onest", sans-serif');
+      var nw = ctx.measureText(item.n).width;
+      ctx.font = summaryFont("400", 24, '"Onest", sans-serif');
+      var ww = ctx.measureText(" " + item.word).width;
+      var groupW = nw + ww + 22;
+      var startX = item.cx - groupW / 2;
+
+      ctx.fillStyle = item.dot;
+      ctx.beginPath();
+      ctx.arc(startX + 7, y + h + 44, 7, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.textAlign = "left";
+      ctx.textBaseline = "alphabetic";
+      ctx.font = summaryFont("700", 25, '"Onest", sans-serif');
+      ctx.fillStyle = colors.legendNum;
+      ctx.fillText(item.n, startX + 22, y + h + 53);
+      ctx.font = summaryFont("400", 24, '"Onest", sans-serif');
+      ctx.fillStyle = colors.legendWord;
+      ctx.fillText(" " + item.word, startX + 22 + nw, y + h + 53);
+    });
   }
 
   function drawSummaryCard(images) {
@@ -1296,6 +1402,7 @@
     if (!ctx) throw new Error("Canvas 2D unavailable");
     var data = summaryData();
     var colors = summaryPalette();
+    var dark = document.documentElement.getAttribute("data-theme") === "dark";
     var serif = '"Unbounded", sans-serif';
     var sans = '"Onest", sans-serif';
 
@@ -1304,225 +1411,149 @@
     summaryRoundRect(ctx, 40, 40, 1000, 1840, 48);
     ctx.fillStyle = colors.paper;
     ctx.fill();
-    ctx.fillStyle = colors.pinkBlob;
-    ctx.beginPath();
-    ctx.arc(950, 120, 150, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = colors.greenBlob;
-    ctx.beginPath();
-    ctx.arc(20, 1880, 140, 0, Math.PI * 2);
-    ctx.fill();
 
+    // Header
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
     ctx.fillStyle = colors.ink;
-    ctx.font = summaryFont("400", 72, serif);
-    ctx.fillText("Наши итоги", 120, 205);
-    ctx.fillStyle = colors.accent;
-    ctx.font = summaryFont("400", 116, serif, true);
-    ctx.fillText("2026", 120, 330);
+    ctx.font = summaryFont("500", 50, serif);
+    ctx.fillText("Наши итоги", 112, 158);
+    ctx.fillStyle = dark ? colors.accent : "#705384";
+    ctx.font = summaryFont("700", 150, serif);
+    ctx.fillText("2026", 112, 324);
 
     if (images.duo && images.duo.width) {
-      if (images.duoIsPhoto) {
-        var fitScale = Math.min(210 / images.duo.width, 280 / images.duo.height);
-        var fitW = images.duo.width * fitScale;
-        var fitH = images.duo.height * fitScale;
-        var fitX = 835 - fitW / 2;
-        var fitY = 213 - fitH / 2;
-        ctx.save();
-        ctx.shadowColor = "rgba(40, 25, 60, 0.18)";
-        ctx.shadowBlur = 18;
-        ctx.shadowOffsetY = 8;
-        summaryRoundRect(ctx, fitX, fitY, fitW, fitH, 22);
-        ctx.fillStyle = "#ffffff";
-        ctx.fill();
-        ctx.restore();
-        ctx.save();
-        summaryRoundRect(ctx, fitX, fitY, fitW, fitH, 22);
-        ctx.clip();
-        ctx.drawImage(images.duo, fitX, fitY, fitW, fitH);
-        ctx.restore();
-        summaryRoundRect(ctx, fitX, fitY, fitW, fitH, 22);
-        ctx.strokeStyle = colors.line;
-        ctx.lineWidth = 2;
-        ctx.stroke();
-      } else {
-        var duoX = 710;
-        var duoY = 88;
-        var duoWidth = 250;
-        var duoHeight = 250;
-        ctx.save();
-        summaryRoundRect(ctx, duoX, duoY, duoWidth, duoHeight, 32);
-        ctx.clip();
-        var duoScale = Math.max(duoWidth / images.duo.width, duoHeight / images.duo.height);
-        var duoSourceWidth = duoWidth / duoScale;
-        var duoSourceHeight = duoHeight / duoScale;
-        var duoSourceX = (images.duo.width - duoSourceWidth) / 2;
-        var duoSourceY = (images.duo.height - duoSourceHeight) * 0.18;
-        ctx.drawImage(images.duo, duoSourceX, duoSourceY, duoSourceWidth, duoSourceHeight,
-          duoX, duoY, duoWidth, duoHeight);
-        ctx.restore();
-        summaryRoundRect(ctx, duoX, duoY, duoWidth, duoHeight, 32);
-        ctx.strokeStyle = colors.line;
-        ctx.lineWidth = 2;
-        ctx.stroke();
-      }
+      summaryDrawPolaroid(ctx, images.duo, !!images.duoIsPhoto, 834, 214, 212, 288, 4, 20);
     }
 
-    var left = 144;
-    var rightEdge = 936;
-
-    // Valorant
-    var vx = 96;
-    var vy = 396;
-    var vw = 888;
-    var vh = 640;
-    summaryDrawPanel(ctx, vx, vy, vw, vh, colors.valorantPanel, colors.line);
-    summaryDrawBadge(ctx, images.valorant, left, vy + 40, 64,
-      colors.valorantBadgeBg, colors.valorantBadgeBorder, "V", colors.ink);
-    ctx.textAlign = "left";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = colors.accent;
-    ctx.font = summaryFont("700", 23, sans);
-    summaryTrackedText(ctx, "VALORANT", left + 86, vy + 40 + 32, 3.5, "left");
-
-    var yBig = vy + 208;
-    ctx.textBaseline = "alphabetic";
-    ctx.textAlign = "left";
-    ctx.fillStyle = colors.accent;
-    ctx.font = summaryFont("400", 122, serif);
-    ctx.fillText(data.totalMatches, left, yBig);
-
-    ctx.fillStyle = colors.ink;
-    ctx.font = summaryFont("400", 26, sans);
-    ctx.fillText("матчей вместе", left, vy + 258);
-
-    var vRight = left + 400;
-    ctx.fillStyle = colors.ink;
-    ctx.font = summaryFont("700", 22, sans);
-    summaryTrackedText(ctx, "ВИНРЕЙТ", vRight, vy + 122, 2.2, "left");
-
-    ctx.fillStyle = colors.accent;
-    ctx.font = summaryFont("400", 82, serif);
-    var winrateText = data.winrate + "%";
-    ctx.fillText(winrateText, vRight, yBig);
-    var winrateWidth = ctx.measureText(winrateText).width;
-    ctx.fillStyle = colors.ink;
-    ctx.font = summaryFont("400", 26, serif, true);
-    ctx.fillText("побед", vRight + winrateWidth + 14, yBig);
-
-    var pillTop = vy + 312;
-    var pillHeight = 62;
-    var pillGap = 14;
-    var pillWidth = (vw - 96 - pillGap * 2) / 3;
-    summaryDrawPill(ctx, left, pillTop, pillWidth, pillHeight, data.wins, "побед",
-      colors.accent, colors.winPillBg, colors.winPillBorder, colors.muted);
-    summaryDrawPill(ctx, left + pillWidth + pillGap, pillTop, pillWidth, pillHeight, data.draws, "ничьих",
-      colors.ink, colors.drawPillBg, colors.drawPillBorder, colors.muted);
-    summaryDrawPill(ctx, left + (pillWidth + pillGap) * 2, pillTop, pillWidth, pillHeight, data.losses, "поражений",
-      colors.loss, colors.lossPillBg, colors.lossPillBorder, colors.muted);
-
-    ctx.textAlign = "left";
-    ctx.textBaseline = "alphabetic";
-    ctx.fillStyle = colors.ink;
-    ctx.font = summaryFont("400", 25, sans);
-    var agentsLabel = "Любимые персонажи: ";
-    ctx.fillText(agentsLabel, left, vy + 410);
-    var agentsLabelWidth = ctx.measureText(agentsLabel).width;
-    ctx.fillStyle = colors.ink;
-    ctx.font = summaryFont("600", 25, sans);
-    ctx.fillText(data.favoriteAgents, left + agentsLabelWidth, vy + 410);
-
-    var stripY = vy + 442;
-    var stripW = vw - 96;
-    var stripH = 154;
-    summaryRoundRect(ctx, left, stripY, stripW, stripH, 24);
-    ctx.fillStyle = colors.winPillBg;
+    // Hero Valorant block
+    summaryRoundRect(ctx, 96, 404, 888, 564, 36);
+    ctx.fillStyle = colors.heroBg;
     ctx.fill();
-    ctx.strokeStyle = colors.winPillBorder;
-    ctx.lineWidth = 2;
-    ctx.stroke();
+    if (dark) {
+      ctx.strokeStyle = colors.line;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
 
+    summaryDrawBadge(ctx, images.valorant, 140, 448, 58,
+      colors.heroBadgeBg, colors.heroBadgeBorder, "V", colors.heroText);
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
-    ctx.fillStyle = colors.ink;
-    ctx.font = summaryFont("600", 25, sans);
-    ctx.fillText("Юра зовёт играть чаще", left + 26, stripY + 64);
+    ctx.fillStyle = colors.heroText;
+    ctx.font = summaryFont("500", 30, sans);
+    ctx.fillText("Valorant", 214, 486);
 
-    ctx.font = summaryFont("400", 22, sans);
-    ctx.fillText("позывы по переписке", left + 26, stripY + 112);
+    ctx.font = summaryFont("700", 152, serif);
+    ctx.fillStyle = colors.heroText;
+    ctx.fillText(data.totalMatches, 140, 676);
+    var matchesWidth = ctx.measureText(data.totalMatches).width;
+    var winrateX = 140 + matchesWidth + 56;
 
-    ctx.textAlign = "right";
-    ctx.fillStyle = colors.ink;
-    ctx.font = summaryFont("400", 20, sans);
-    ctx.fillText("Юра : Карина", left + stripW - 24, stripY + 38);
+    ctx.font = summaryFont("400", 28, sans);
+    ctx.fillStyle = colors.heroSub;
+    ctx.fillText("матчей вместе", 140, 742);
 
-    ctx.fillStyle = colors.accent;
-    ctx.font = summaryFont("400", 52, serif);
-    ctx.fillText(data.inviteScore, left + stripW - 24, stripY + 112);
-
-    // Communication
-    var cy = 1076;
-    var ch = 530;
-    summaryDrawPanel(ctx, vx, cy, vw, ch, colors.communicationPanel, colors.line);
-    summaryDrawBadge(ctx, images.telegram, left, cy + 44, 64,
-      colors.telegramBadgeBg, colors.telegramBadgeBorder, "T", colors.ink);
-    summaryDrawBadge(ctx, images.discord, left + 78, cy + 44, 64,
-      colors.discordBadgeBg, colors.discordBadgeBorder, "D", colors.ink);
-    ctx.textAlign = "left";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = colors.accent;
-    ctx.font = summaryFont("700", 23, sans);
-    summaryTrackedText(ctx, "ОБЩЕНИЕ", left + 170, cy + 44 + 32, 3.5, "left");
-
-    ctx.textBaseline = "alphabetic";
-    ctx.fillStyle = colors.accent;
-    ctx.font = summaryFont("400", 108, serif);
-    ctx.fillText(data.totalMessages, left, cy + 235);
-
-    var cRight = left + 500;
-    ctx.fillStyle = colors.ink;
-    ctx.font = summaryFont("400", 28, serif, true);
-    ctx.fillText("сообщения", cRight, cy + 176);
-    ctx.fillText("в Telegram", cRight, cy + 222);
-
-    ctx.strokeStyle = colors.line;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(544, cy + 295);
-    ctx.lineTo(544, cy + 462);
-    ctx.stroke();
-
-    ctx.fillStyle = colors.accent;
-    ctx.font = summaryFont("400", 64, serif);
-    ctx.fillText(data.voiceMinutes, left, cy + 372);
-    ctx.fillStyle = colors.muted;
-    ctx.font = summaryFont("400", 25, sans);
-    ctx.fillText("минут в голосе", left, cy + 414);
-    ctx.fillStyle = colors.ink;
-    ctx.font = summaryFont("400", 28, serif, true);
-    ctx.fillText("≈ " + data.voiceDays + " суток", left, cy + 455);
-
-    var mRight = 588;
-    ctx.fillStyle = colors.accent;
-    ctx.font = summaryFont("400", 64, serif);
-    ctx.fillText(data.serverDays, mRight, cy + 372);
-    ctx.fillStyle = colors.muted;
+    ctx.fillStyle = colors.heroWinrate;
+    ctx.font = summaryFont("600", 92, serif);
+    var winrateText = data.winrate + "%";
+    ctx.fillText(winrateText, winrateX, 676);
+    var winrateWidth = ctx.measureText(winrateText).width;
+    ctx.fillStyle = colors.heroText;
+    ctx.font = summaryFont("400", 28, sans);
+    ctx.fillText("побед", winrateX + winrateWidth + 16, 676);
+    ctx.fillStyle = colors.heroSub;
     ctx.font = summaryFont("400", 24, sans);
-    ctx.fillText("дней на любимом сервере", mRight, cy + 414);
+    ctx.fillText("общий винрейт", winrateX, 742);
 
-    // Footer phrase
-    ctx.strokeStyle = colors.line;
+    summaryDrawWld(ctx, 140, 778, 804, 24, data, {
+      barWin: dark ? "#c2a4d8" : "#c2a4d8",
+      barDraw: "#f1d788",
+      barLoss: "#efadc2",
+      legendNum: colors.heroText,
+      legendWord: colors.heroSub
+    });
+
+    ctx.strokeStyle = colors.heroLine;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(492, 1648);
-    ctx.lineTo(588, 1648);
+    ctx.moveTo(140, 876);
+    ctx.lineTo(940, 876);
     ctx.stroke();
-    ctx.textAlign = "center";
+
+    ctx.font = summaryFont("400", 25, sans);
+    ctx.fillStyle = colors.heroSub;
+    var agentsLabel = "Любимые персонажи: ";
+    var agentsLabelWidth = ctx.measureText(agentsLabel).width;
+    ctx.fillText(agentsLabel, 140, 926);
+    ctx.font = summaryFont("700", 25, sans);
+    ctx.fillStyle = colors.heroText;
+    ctx.fillText(data.favoriteAgents, 140 + agentsLabelWidth, 926);
+
+    // Communication block
+    summaryRoundRect(ctx, 96, 1016, 888, 544, 36);
+    ctx.fillStyle = colors.communicationPanel;
+    ctx.fill();
+
+    summaryDrawBadge(ctx, images.telegram, 140, 1058, 52,
+      colors.telegramBadgeBg, colors.telegramBadgeBorder, "T", colors.ink);
+    summaryDrawBadge(ctx, images.discord, 204, 1058, 52,
+      colors.discordBadgeBg, colors.discordBadgeBorder, "D", colors.ink);
+
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
     ctx.fillStyle = colors.ink;
-    ctx.font = summaryFont("400", 42, serif, true);
-    ctx.fillText(data.moodFirst, 540, 1724);
-    ctx.fillText(data.moodSecond, 540, 1788);
+    ctx.font = summaryFont("600", 104, serif);
+    ctx.fillText(data.totalMessages, 140, 1254);
+    var messagesWidth = ctx.measureText(data.totalMessages).width;
+    ctx.font = summaryFont("400", 28, sans);
+    ctx.fillText("сообщения", 140 + messagesWidth + 36, 1218);
+    ctx.fillText("в Telegram", 140 + messagesWidth + 36, 1258);
+
+    ctx.strokeStyle = colors.commLine;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(140, 1298);
+    ctx.lineTo(940, 1298);
+    ctx.stroke();
+
+    ctx.fillStyle = colors.ink;
+    ctx.font = summaryFont("600", 52, serif);
+    ctx.fillText(data.voiceMinutes, 140, 1404);
+    ctx.fillStyle = colors.commAccentLabel;
+    ctx.font = summaryFont("400", 25, sans);
+    ctx.fillText("минут в голосе", 140, 1448);
+    ctx.fillStyle = colors.ink;
+    ctx.font = summaryFont("700", 28, sans);
+    ctx.fillText("≈ " + data.voiceDays + " суток", 140, 1496);
+
+    ctx.strokeStyle = colors.commLine;
+    ctx.beginPath();
+    ctx.moveTo(548, 1334);
+    ctx.lineTo(548, 1500);
+    ctx.stroke();
+
+    ctx.fillStyle = colors.ink;
+    ctx.font = summaryFont("600", 52, serif);
+    ctx.fillText(data.serverDays, 592, 1404);
+    ctx.fillStyle = colors.commAccentLabel;
+    ctx.font = summaryFont("400", 25, sans);
+    ctx.fillText("дней на", 592, 1448);
+    ctx.fillText("любимом сервере", 592, 1496);
+
+    // Closing lime strip
+    summaryRoundRect(ctx, 96, 1612, 888, 156, 30);
+    ctx.fillStyle = colors.closingBg;
+    ctx.fill();
+    summarySparkle(ctx, 148, 1690, 14, colors.commAccentLabel);
+    summarySparkle(ctx, 932, 1690, 14, colors.commAccentLabel);
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillStyle = colors.closingText;
+    ctx.font = summaryFont("600", 33, serif);
+    ctx.fillText(data.moodFirst, 540, 1678);
+    ctx.fillText(data.moodSecond, 540, 1728);
 
     return canvas;
   }

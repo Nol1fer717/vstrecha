@@ -96,11 +96,11 @@ def test_communication_streak_slide_content_and_order(page, live_server):
     results.wait_for(state="visible")
 
     slides = results.locator(".yr-slide")
-    assert slides.count() == 9
-    assert results.locator("[data-results-dot]").count() == 9
-    assert "минут в голосовом чате" in slides.nth(6).text_content()
+    assert slides.count() == 10
+    assert results.locator("[data-results-dot]").count() == 10
+    assert slides.nth(5).get_attribute("aria-label") == "Рекорды и привычки"
 
-    slide = slides.nth(7)
+    slide = slides.nth(6)
     assert slide.get_attribute("aria-label") == "93 дня подряд"
     assert slide.locator(".yr-big").inner_text().strip() == "93"
     assert slide.locator(".yr-label").inner_text().strip() == "дня подряд"
@@ -110,12 +110,15 @@ def test_communication_streak_slide_content_and_order(page, live_server):
     assert "11 марта" in text and "11 июня" in text
     assert "274 из 314" in text
 
+    assert slides.nth(7).get_attribute("aria-label") == "Самая длинная пауза"
+    assert "минут в голосовом чате" in slides.nth(8).text_content()
+    assert slides.nth(8).get_attribute("aria-label") == "Discord"
     assert slides.last.locator(".yr-dict").count() == 1
-    assert slides.nth(8).get_attribute("aria-label") == "Наш словарь года"
+    assert slides.nth(9).get_attribute("aria-label") == "Наш словарь года"
 
-    results.locator('[data-results-dot="7"]').click()
+    results.locator('[data-results-dot="6"]').click()
     page.wait_for_function(
-        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('8 / 9')"
+        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('7 / 10')"
     )
 
 
@@ -153,14 +156,14 @@ def test_new_results_slides_fit_without_inner_scroll_and_contrast(page, live_ser
     page.goto(live_server + "/?preview=results-communication")
     results = page.locator("[data-results]")
     results.wait_for(state="visible")
-    results.locator('[data-results-dot="7"]').click()
+    results.locator('[data-results-dot="6"]').click()
     page.wait_for_function(
-        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('8 / 9')"
+        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('7 / 10')"
     )
     page.wait_for_timeout(350)
     fit_comm = page.evaluate(
         """() => {
-            const s = document.querySelectorAll('.yr-slide')[7];
+            const s = document.querySelectorAll('.yr-slide')[6];
             return { sh: s.scrollHeight, ch: s.clientHeight, sw: document.documentElement.scrollWidth, iw: window.innerWidth };
         }"""
     )
@@ -232,7 +235,7 @@ def test_thanks_card_poem_four_lines_fit(page, live_server, width, theme):
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
-def test_summary_png_winrate_clear_invites_added_and_no_text_overlap(page, live_server, theme):
+def test_summary_png_winrate_clear_no_invites_and_no_text_overlap(page, live_server, theme):
     import re
 
     script = (
@@ -296,16 +299,12 @@ def test_summary_png_winrate_clear_invites_added_and_no_text_overlap(page, live_
 
     comm_big = next(b for b in boxes if b["text"].replace(" ", " ") == "20 482")
     inv_score = next((b for b in boxes if b["text"] == "63 : 48"), None)
-    assert inv_score is not None, "Нет цифр позывов на сводке"
-    assert inv_score["size"] >= 40
-    inv_text = next((b for b in boxes if "Юра зовёт играть чаще" in b["text"]), None)
-    assert inv_text is not None, "Нет подписи Юра зовёт играть чаще"
-    for item in (inv_score, inv_text):
-        assert num625["y"] < item["y"] < comm_big["top"] - 30
-        assert 96 <= item["left"] and item["right"] <= 984
+    assert inv_score is None, "Плашка позывов должна быть убрана"
+    inv_text = next((b for b in boxes if "Юра зовёт играть чаще" in b["text"] or "позывы" in b["text"]), None)
+    assert inv_text is None, "Подписи позывов не должно быть на сводке"
 
     alt = preview.get_attribute("alt") or ""
-    assert "63" in alt and "48" in alt
+    assert "позывы" not in alt and "Юра зовёт" not in alt
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
@@ -375,7 +374,7 @@ def test_top_animated_stickers_play_and_cleanup_on_exit(page, live_server):
         track.dispatchEvent(new Event('scroll'));
     }""")
     page.wait_for_function(
-        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('5 / 9')"
+        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('5 / 10')"
     )
 
     videos = page.locator(".yr-sticker__video")
@@ -508,8 +507,8 @@ def test_summary_draws_first_meeting_photo_from_gallery(page, live_server, tmp_p
     assert not any(s.endswith(f"/api/photos/{id2}") for s in srcs), srcs
     assert not any("agents-duo.jpg" in s for s in srcs), srcs
     args = photo_draws[-1]["args"]
-    assert len(args) == 4, args
-    assert all(abs(a - b) < 0.5 for a, b in zip(args, [730.0, 73.0, 210.0, 280.0])), args
+    assert len(args) == 8, args
+    assert abs(args[6] - 184.52) < 1.5 and abs(args[7] - 246.02) < 1.5, args
 
     with page.expect_download() as download_info:
         page.locator("[data-summary-download]").click()
@@ -531,6 +530,110 @@ def test_summary_draws_first_meeting_photo_from_gallery(page, live_server, tmp_p
         b64,
     )
     assert pixels["size"] == [1080, 1920]
+    frame_px = page.evaluate(
+        """async (b64) => {
+            const img = new Image();
+            img.src = 'data:image/png;base64,' + b64;
+            await img.decode();
+            const c = document.createElement('canvas');
+            c.width = img.naturalWidth; c.height = img.naturalHeight;
+            const ctx = c.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+            return Array.from(ctx.getImageData(834, 336, 1, 1).data).slice(0, 3);
+        }""",
+        b64,
+    )
+    assert all(v >= 245 for v in frame_px), frame_px
     for key in ("center", "top"):
         for got, exp in zip(pixels[key], first_color):
             assert abs(got - exp) <= 3, (key, pixels[key], first_color)
+
+
+@pytest.mark.parametrize("width,height,theme", [(387, 846, "light"), (390, 844, "dark"), (1440, 900, "light")])
+def test_matches_slide_photo_fits_without_inner_scroll(page, live_server, width, height, theme):
+    page.set_viewport_size({"width": width, "height": height})
+    page.add_init_script(
+        "try { window.localStorage.setItem('countdownTheme', '" + theme + "'); } catch (e) {}"
+    )
+    page.goto(live_server + "/?preview=results-valorant")
+    results = page.locator("[data-results]")
+    results.wait_for(state="visible")
+    results.locator('[data-results-dot="2"]').click()
+    page.wait_for_function(
+        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('3 / 8')"
+    )
+    page.locator(".yr-matches-hero img").evaluate("i => i.decode()")
+    page.wait_for_timeout(300)
+    m = page.evaluate("""() => {
+        const s = document.querySelectorAll('.yr-slide')[2];
+        const fig = s.querySelector('.yr-matches-hero').getBoundingClientRect();
+        const big = s.querySelector('.yr-big').getBoundingClientRect();
+        const label = s.querySelector('.yr-label').getBoundingClientRect();
+        const nav = document.querySelector('.yr-nav').getBoundingClientRect();
+        return {
+            sh: s.scrollHeight, ch: s.clientHeight,
+            sw: document.documentElement.scrollWidth, iw: window.innerWidth,
+            figB: fig.bottom, bigT: big.top, bigB: big.bottom, labelT: label.top,
+            labelB: label.bottom, navT: nav.top, figT: fig.top, srTop: s.getBoundingClientRect().top
+        };
+    }""")
+    assert m["sh"] <= m["ch"] + 2, m
+    assert m["sw"] <= m["iw"] + 1, m
+    assert m["figB"] <= m["bigT"] + 1, m
+    assert m["bigB"] <= m["labelT"] + 1, m
+    assert m["labelB"] <= m["navT"] - 4, m
+    assert m["figT"] >= m["srTop"], m
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_communication_pause_slide_after_streak_before_discord(page, live_server, theme):
+    page.add_init_script(
+        "try { window.localStorage.setItem('countdownTheme', '" + theme + "'); } catch (e) {}"
+    )
+    for width, height in [(387, 846), (390, 844), (1440, 900)]:
+        page.set_viewport_size({"width": width, "height": height})
+        page.goto(live_server + "/?preview=results-communication")
+        results = page.locator("[data-results]")
+        results.wait_for(state="visible")
+        slides = results.locator(".yr-slide")
+        assert slides.count() == 10
+        assert slides.nth(6).get_attribute("aria-label") == "93 дня подряд"
+
+        slide = slides.nth(7)
+        assert slide.get_attribute("aria-label") == "Самая длинная пауза"
+        assert slide.locator(".yr-big").inner_text().strip() == "5"
+        assert slide.locator(".yr-label").inner_text().strip() == "дней без сообщений подряд"
+        text = slide.inner_text().replace("\u00a0", " ")
+        assert "19 по 23 февраля" in text
+        assert "122 часа" in text and "5 суток и 2 часа" in text
+        assert "40 из 314" in text
+        assert "Прервала паузу" not in text and "Карина" not in text
+        assert slide.locator(".yr-humor").count() == 0
+        assert slide.locator(".yr-badge--telegram").count() == 1
+        assert slide.locator(".yr-badge--discord").count() == 0
+
+        assert slides.nth(8).get_attribute("aria-label") == "Discord"
+        assert slides.nth(9).get_attribute("aria-label") == "Наш словарь года"
+
+        results.locator('[data-results-dot="7"]').click()
+        page.wait_for_function(
+            "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('8 / 10')"
+        )
+        page.wait_for_timeout(300)
+
+        fit = page.evaluate("""() => {
+            const s = document.querySelectorAll('.yr-slide')[7];
+            const cards = s.querySelector('.yr-cards').getBoundingClientRect();
+            const nav = document.querySelector('.yr-nav').getBoundingClientRect();
+            return {
+                sh: s.scrollHeight, ch: s.clientHeight,
+                sw: document.documentElement.scrollWidth, iw: window.innerWidth,
+                cardsB: cards.bottom, navT: nav.top
+            };
+        }""")
+        assert fit["sh"] <= fit["ch"] + 2, fit
+        assert fit["sw"] <= fit["iw"] + 1, fit
+        assert fit["cardsB"] <= fit["navT"] - 4, fit
+
+        assert _contrast_to_surface(page, ".yr-slide--pause .yr-caption") >= 4.5
+        assert _contrast_to_surface(page, ".yr-slide--pause .yr-card span") >= 4.5
