@@ -1,3 +1,4 @@
+import base64
 import re
 import struct
 
@@ -173,6 +174,78 @@ def test_polaroid_download_png_1080x1350_and_save_copy_without_code(page, live_s
     raw = page.context.request.get(live_server + photos[0]["url"])
     assert raw.status == 200
     assert raw.body()[:3] == b"\xff\xd8\xff"
+
+
+def test_polaroid_tape_straddles_photo_top_in_preview_and_png(page, live_server, test_png):
+    _open_booth_with_photo(page, live_server, test_png)
+    page.locator("[data-pe-open-booth]").click()
+    editor = page.locator("[data-pe-overlay]")
+    editor.wait_for(state="visible")
+    page.evaluate("() => document.fonts.ready")
+    page.wait_for_timeout(300)
+
+    dom = editor.evaluate(
+        """(root) => {
+            const card = root.querySelector('[data-pe-polaroid]');
+            const tape = card.querySelector('[data-pe-tape]');
+            const wrap = card.querySelector('.pe-photo-wrap');
+            const layer = card.querySelector('[data-pe-sticker-layer]');
+            const csTape = getComputedStyle(tape);
+            const tapeTop = parseFloat(csTape.top);
+            const tapeH = parseFloat(csTape.height);
+            const photoTop = parseFloat(getComputedStyle(wrap).top);
+            return {
+                tapeCenter: tapeTop, tapeH, photoTop,
+                tapeVisualTop: tapeTop - tapeH / 2,
+                tapeVisualBottom: tapeTop + tapeH / 2,
+                visible: csTape.display !== 'none' && !tape.classList.contains('is-hidden'),
+                tapeZ: parseFloat(csTape.zIndex) || 0,
+                wrapZ: parseFloat(getComputedStyle(wrap).zIndex) || 0,
+                layerZ: parseFloat(getComputedStyle(layer).zIndex) || 0
+            };
+        }"""
+    )
+    assert dom["visible"]
+    assert abs(dom["tapeCenter"] - dom["photoTop"]) <= 1.5, dom
+    assert dom["tapeH"] >= 8, dom
+    assert dom["tapeVisualTop"] < dom["photoTop"] - dom["tapeH"] * 0.35, dom
+    assert dom["tapeVisualBottom"] > dom["photoTop"] + dom["tapeH"] * 0.35, dom
+    assert dom["wrapZ"] < dom["tapeZ"] < dom["layerZ"], dom
+
+    with page.expect_download(timeout=20000) as download_info:
+        editor.locator("[data-pe-download]").click()
+    with open(download_info.value.path(), "rb") as fh:
+        b64 = base64.b64encode(fh.read()).decode("ascii")
+
+    samples = page.evaluate(
+        """async (b64png) => {
+            const img = new Image();
+            img.src = 'data:image/png;base64,' + b64png;
+            await img.decode();
+            const c = document.createElement('canvas');
+            c.width = img.naturalWidth;
+            c.height = img.naturalHeight;
+            const ctx = c.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+            function px(x, y) {
+                return Array.from(ctx.getImageData(x, y, 1, 1).data.slice(0, 3));
+            }
+            function dist(a, b) {
+                return Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
+            }
+            return {
+                size: [c.width, c.height],
+                paperTape: px(540, 76), paperBare: px(100, 76),
+                photoTape: px(540, 104), photoBare: px(100, 104),
+                paperDist: dist(px(540, 76), px(100, 76)),
+                photoDist: dist(px(540, 104), px(100, 104))
+            };
+        }""",
+        b64,
+    )
+    assert samples["size"] == [1080, 1350]
+    assert samples["paperDist"] > 40, samples
+    assert samples["photoDist"] > 40, samples
 
 
 def test_polaroid_from_gallery_preserves_original_and_refreshes_grid(page, live_server):
