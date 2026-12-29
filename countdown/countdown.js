@@ -150,7 +150,64 @@
     }).format(new Date(epoch * 1000));
   }
 
+  function addPathMonthsMsk(baseMs, count) {
+    var mskOffsetMs = 3 * 60 * 60 * 1000;
+    var wall = new Date(baseMs + mskOffsetMs);
+    var totalMonth = wall.getUTCFullYear() * 12 + wall.getUTCMonth() + count;
+    var year = Math.floor(totalMonth / 12);
+    var month = totalMonth % 12;
+    var maxDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+    var day = Math.min(wall.getUTCDate(), maxDay);
+    return Date.UTC(
+      year, month, day,
+      wall.getUTCHours(), wall.getUTCMinutes(), wall.getUTCSeconds(), wall.getUTCMilliseconds()
+    ) - mskOffsetMs;
+  }
+
+  function formatPathDuration(endMs) {
+    if (!start || isNaN(start.getTime())) return "";
+    var startMs = start.getTime();
+    var months = 0;
+    if (endMs > startMs) {
+      while (addPathMonthsMsk(startMs, months + 1) <= endMs) {
+        months++;
+      }
+    }
+    var rem = Math.max(0, endMs - addPathMonthsMsk(startMs, months));
+    var days = Math.floor(rem / 86400000);
+    rem -= days * 86400000;
+    var hours = Math.floor(rem / 3600000);
+    rem -= hours * 3600000;
+    var minutes = Math.floor(rem / 60000);
+    rem -= minutes * 60000;
+    var seconds = Math.floor(rem / 1000);
+    return (
+      months + "\u00a0\u043c\u0435\u0441 " +
+      days + "\u00a0\u0434\u043d " +
+      hours + "\u00a0\u0447 " +
+      minutes + "\u00a0\u043c\u0438\u043d " +
+      seconds + "\u00a0\u0441"
+    );
+  }
+
+  function renderPathDuration() {
+    var valueNode = document.querySelector("[data-path-duration]");
+    if (!valueNode) return;
+    var root = valueNode.closest ? valueNode.closest(".final__path") : null;
+    var labelNode = root ? root.querySelector("[data-path-label]") : null;
+    if (labelNode) labelNode.textContent = "\u0412\u0435\u0441\u044c \u043f\u0443\u0442\u044c \u0437\u0430\u043d\u044f\u043b";
+    var endMs = meetingEpoch !== null && isFinite(meetingEpoch)
+      ? meetingEpoch * 1000
+      : nowDate().getTime();
+    var text = formatPathDuration(endMs);
+    valueNode.textContent = text;
+    if (root) {
+      root.setAttribute("aria-label", ("\u0412\u0435\u0441\u044c \u043f\u0443\u0442\u044c \u0437\u0430\u043d\u044f\u043b " + text + ", 100%").replace(/\u00a0/g, " "));
+    }
+  }
+
   function renderMeetingTime() {
+    renderPathDuration();
     var node = document.querySelector("[data-meeting-actual]");
     if (!node) return;
     if (meetingEpoch === null || !isFinite(meetingEpoch)) {

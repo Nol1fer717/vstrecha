@@ -685,7 +685,7 @@
 
         if (state.template !== "clean") {
           ctx.save();
-          ctx.translate(0.5 * EXPORT_W, 0.037 * EXPORT_H);
+          ctx.translate(0.5 * EXPORT_W, 0.065 * EXPORT_H);
           ctx.rotate(-3.4 * Math.PI / 180);
           ctx.fillStyle = "rgba(239, 173, 194, 0.9)";
           ctx.fillRect(-0.175 * EXPORT_W, -0.0195 * EXPORT_H, 0.35 * EXPORT_W, 0.039 * EXPORT_H);

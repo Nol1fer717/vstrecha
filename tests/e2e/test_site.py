@@ -915,6 +915,51 @@ def test_photo_retake(page, live_server, test_png):
     assert page.locator("[data-photo-capture]").is_visible()
 
 
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_photo_booth_tape_straddles_frame_top(page, live_server, test_png, theme):
+    page.set_viewport_size({"width": 373, "height": 846})
+    page.add_init_script(
+        "try { window.localStorage.setItem('countdownTheme', '" + theme + "'); } catch (e) {}"
+    )
+    page.goto(live_server + "/?preview=photo")
+    overlay = page.locator("[data-photo-overlay]")
+    overlay.wait_for(state="visible")
+    page.set_input_files("[data-photo-file]", str(test_png))
+    page.locator("[data-photo-preview]").wait_for(state="visible")
+    page.evaluate("() => document.fonts.ready")
+
+    m = overlay.locator(".polaroid").evaluate(
+        """(card) => {
+            const tape = card.querySelector('.tape');
+            const frame = card.querySelector('.polaroid__frame');
+            const tapeH = tape.offsetHeight;
+            const center = tape.offsetTop;
+            const tr = tape.getBoundingClientRect();
+            const fr = frame.getBoundingClientRect();
+            return {
+                tapeOffsetTop: tape.offsetTop,
+                frameOffsetTop: frame.offsetTop,
+                sameParent: tape.offsetParent === card && frame.offsetParent === card,
+                center, tapeH,
+                visualTop: center - tapeH / 2,
+                visualBottom: center + tapeH / 2,
+                zTape: parseFloat(getComputedStyle(tape).zIndex) || 0,
+                zFrame: parseFloat(getComputedStyle(frame).zIndex) || 0,
+                transform: getComputedStyle(tape).transform,
+                visible: getComputedStyle(tape).display !== 'none'
+            };
+        }"""
+    )
+    assert m["visible"] and m["sameParent"], m
+    assert m["frameOffsetTop"] == pytest.approx(11, abs=0.5), m
+    assert abs(m["center"] - m["frameOffsetTop"]) <= 1, m
+    assert m["visualTop"] >= 0, m
+    assert m["visualTop"] < m["frameOffsetTop"] - 8, m
+    assert m["visualBottom"] > m["frameOffsetTop"] + 8, m
+    assert m["zTape"] > m["zFrame"], m
+    assert "matrix" in m["transform"]
+
+
 def test_photo_save_meeting_time_and_gallery(page, live_server, test_png):
     _, expected_time = create_meeting(page, live_server)
     page.goto(live_server + "/?preview=photo")
@@ -1228,6 +1273,86 @@ def test_meeting_final_persists_on_reload_and_root(page, live_server):
     page.locator("[data-arrived]").wait_for(state="visible")
     page.locator("[data-countdown]").wait_for(state="hidden")
     assert page.url.endswith("#final")
+
+
+@pytest.mark.parametrize("width", [360, 373, 390, 1440])
+def test_final_path_duration_until_meeting_click(page, live_server, width):
+    meeting_iso = "2027-01-01T06:05:42+03:00"
+    meeting_epoch = datetime.fromisoformat(meeting_iso).timestamp()
+
+    saved = {"epoch": None}
+
+    def meeting_handler(route):
+        if route.request.method == "POST":
+            saved["epoch"] = meeting_epoch
+        route.fulfill(
+            status=200,
+            content_type="application/json",
+            body=json.dumps({"epoch": saved["epoch"]}),
+        )
+
+    route_time(page, meeting_iso)
+    page.route("**/api/meeting", meeting_handler)
+    page.set_viewport_size({"width": width, "height": 900 if width == 1440 else 846})
+    page.goto(live_server + "/")
+    page.wait_for_selector('html[data-time-source="server"]')
+    page.wait_for_function(
+        "() => { const b = document.querySelector('[data-meeting-button]'); return !!b && !b.disabled; }"
+    )
+    page.locator("[data-meeting-button]").click()
+    page.locator("[data-arrived]").wait_for(state="visible")
+    page.wait_for_timeout(120)
+
+    path = page.locator(".final__path")
+    expected = "10 мес 15 дн 6 ч 10 мин 42 с"
+    assert path.locator("[data-path-label]").inner_text().strip() == "Весь путь занял"
+    got = path.locator("[data-path-duration]").inner_text().replace("\u00a0", " ").strip()
+    assert got == expected, got
+    assert "100%" not in path.locator(".expectation__top").inner_text()
+    pct = path.locator("[data-path-percent]")
+    assert pct.inner_text().strip() == "100%"
+    assert pct.is_visible()
+    assert "Весь путь занял" in (path.get_attribute("aria-label") or "")
+    assert path.locator(".expectation__fill").is_visible()
+
+    center_check = path.evaluate(
+        """(el) => {
+            const tr = el.querySelector('.expectation__track').getBoundingClientRect();
+            const pr = el.querySelector('[data-path-percent]').getBoundingClientRect();
+            return { pctCenter: (pr.left + pr.right) / 2, barCenter: (tr.left + tr.right) / 2, pctTop: pr.top, barBottom: tr.bottom };
+        }"""
+    )
+    assert abs(center_check["pctCenter"] - center_check["barCenter"]) <= 1.5, center_check
+    assert center_check["pctTop"] >= center_check["barBottom"] + 2, center_check
+
+    page.wait_for_timeout(1200)
+    assert path.locator("[data-path-duration]").inner_text().replace("\u00a0", " ").strip() == expected
+
+    fit = path.evaluate(
+        """(el) => {
+            const er = el.getBoundingClientRect();
+            const label = el.querySelector('[data-path-label]').getBoundingClientRect();
+            const val = el.querySelector('[data-path-duration]').getBoundingClientRect();
+            const overlapX = Math.min(label.right, val.right) - Math.max(label.left, val.left);
+            const overlapY = Math.min(label.bottom, val.bottom) - Math.max(label.top, val.top);
+            return {
+                elL: er.left, elR: er.right, valL: val.left, valR: val.right,
+                overlap: overlapX > 1 && overlapY > 1,
+                docOverflow: document.documentElement.scrollWidth - window.innerWidth
+            };
+        }"""
+    )
+    assert fit["valL"] >= fit["elL"] - 2 and fit["valR"] <= fit["elR"] + 2, fit
+    assert not fit["overlap"], fit
+    assert fit["docOverflow"] <= 1, fit
+
+    page.reload()
+    page.locator("[data-arrived]").wait_for(state="visible")
+    page.wait_for_function(
+        "() => document.querySelector('[data-path-duration]').textContent.includes('10')"
+    )
+    reloaded = page.locator("[data-path-duration]").inner_text().replace("\u00a0", " ").strip()
+    assert reloaded == expected, reloaded
 
 
 def test_plan_route_persists_on_reload(page, live_server):
