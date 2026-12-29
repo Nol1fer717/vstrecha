@@ -408,25 +408,24 @@ def test_calendar_completion_and_midnight_unlock(page, live_server):
     final = overlay.locator("[data-calendar-final]")
 
     assert overlay.locator("[data-calendar-constellation]").count() == 0
-    assert final.is_hidden()
+    assert final.count() == 0
 
     for index in range(12):
         cards.nth(index).click()
         page.wait_for_timeout(40)
 
-    final.wait_for(state="visible")
-    assert final.text_content().strip() == (
-        "Все 12 окошек открыты. Самое главное уже совсем рядом. Я очень жду нашей встречи 🥰"
-    )
     last_card = overlay.locator('[data-calendar-card][data-date="2027-01-01"]')
     assert "is-finale" in (last_card.get_attribute("class") or "")
     assert page.locator("[data-calendar-dots] i.is-lit").count() == 12
+    assert overlay.locator("[data-calendar-final]").count() == 0
+    assert "Все 12 окошек открыты" not in overlay.inner_text()
 
     page.reload()
     overlay = page.locator("[data-calendar-overlay]")
     overlay.wait_for(state="visible")
     assert overlay.locator("[data-calendar-constellation]").count() == 0
-    assert overlay.locator("[data-calendar-final]").is_visible()
+    assert overlay.locator("[data-calendar-final]").count() == 0
+    assert "Все 12 окошек открыты" not in overlay.inner_text()
     assert "is-finale" in (
         overlay.locator('[data-calendar-card][data-date="2027-01-01"]').get_attribute("class") or ""
     )

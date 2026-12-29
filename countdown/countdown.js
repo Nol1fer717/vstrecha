@@ -2271,24 +2271,6 @@
 
   function updateCalendarProgressUi() {
     var allOpened = allCalendarOpened();
-    document.querySelectorAll("[data-calendar-final]").forEach(function (node) {
-      if (allOpened) {
-        var wasHidden = node.hidden;
-        node.removeAttribute("hidden");
-        if (wasHidden && typeof node.scrollIntoView === "function") {
-          window.setTimeout(function () {
-            try {
-              node.scrollIntoView({
-                block: "nearest",
-                behavior: prefersReducedMotion() ? "auto" : "smooth"
-              });
-            } catch (error) {}
-          }, 450);
-        }
-      } else {
-        node.setAttribute("hidden", "");
-      }
-    });
     document.querySelectorAll('[data-calendar-card][data-date="2027-01-01"]').forEach(function (card) {
       card.classList.toggle("is-finale", allOpened);
     });
