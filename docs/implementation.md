@@ -124,8 +124,9 @@ updated: 2026-12-13
   - случайный выбор использует `crypto.getRandomValues` с fallback на `Math.random`;
   - сегодняшняя карточка на главной получает подходящий текст из `config.calendar`;
   - блок «В списке желаний» показывает по два из 20 мест и каждые 4 секунды переходит к следующей паре; ротация останавливается при наведении, фокусе, скрытой вкладке, выходе блока за viewport и `prefers-reduced-motion`.
-- `showResultsPicker()` / `showResultsChapter()` / `showResultsThanks()` / `showResultsSummary()` / `hideResults()`:
+- `showResultsChance()` / `showResultsPicker()` / `showResultsChapter()` / `showResultsThanks()` / `showResultsSummary()` / `hideResults()`:
   - `body.has-results`
+  - кнопка «Итоги года» на финале вызывает `showResultsChance()` и ведёт на `#results/chance` (`[data-results-chance]`); «К итогам года» (`[data-chance-open-results]`) вызывает `showResultsPicker()` и ведёт на `#results`, «на финал» (`[data-chance-back]`) и `Esc` вызывают `hideResults()` и возвращают на финал
   - строит слайды из `window.YEAR_RESULTS` (`countdown/year-results.js`) по главам: Valorant и «Общение» (Telegram, Discord)
   - выбор главы показывает свайп-историю только этой главы
   - `goResultsSlide()` / `syncResultsIndexFromScroll()` — навигация стрелками, точками и свайпом
@@ -167,6 +168,7 @@ v2-midnight.html?preview=final
 v2-midnight.html?preview=results
 v2-midnight.html?preview=results-valorant
 v2-midnight.html?preview=results-communication
+v2-midnight.html?preview=results-chance
 v2-midnight.html?preview=results-thanks
 v2-midnight.html?preview=results-summary
 v2-midnight.html?preview=plan
@@ -183,6 +185,7 @@ v2-midnight.html?preview=plan
 - `.live` — отсчёт, действия и боковые записки.
 - `.final` — финал с полароидным кадром.
 - `.story-results` — полноэкранная свайп-история «Итогов года».
+- `.results-chance` — экран-карточка с вероятностью нашего общения перед выбором глав (`#results/chance`).
 - `.results-summary` — экран «Сводка года» с предпросмотром PNG и единственной кнопкой «Скачать PNG».
 - `.plan` — интерактивные планы на Москву.
 - `[data-pe-overlay]` (`.pe-overlay`, без класса `.overlay`) — полароидная мастерская; управляется только `polaroid-editor.js`, поэтому `countdown.js` не закрывает её вместе с нижележащими листами.

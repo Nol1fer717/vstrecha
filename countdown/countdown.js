@@ -68,6 +68,7 @@
   var resultsSeenChapters = {};
   var resultsSummaryOpen = false;
   var resultsThanksOpen = false;
+  var resultsChanceOpen = false;
   var activeHighlightRoot = null;
   var summaryCardCache = null;
   var summaryCardPromise = null;
@@ -269,9 +270,10 @@
     resultsChapter = null;
     resultsSummaryOpen = false;
     resultsThanksOpen = false;
+    resultsChanceOpen = false;
     planReturnToResults = false;
     document.body.classList.remove("has-results");
-    document.querySelectorAll("[data-results], [data-results-picker], [data-results-summary], [data-results-thanks]").forEach(function (node) {
+    document.querySelectorAll("[data-results], [data-results-picker], [data-results-summary], [data-results-thanks], [data-results-chance]").forEach(function (node) {
       node.setAttribute("hidden", "");
     });
     document.querySelectorAll("[data-plan]").forEach(function (node) {
@@ -301,9 +303,10 @@
       resultsOpen = false;
       resultsChapter = null;
       resultsSummaryOpen = false;
-    resultsThanksOpen = false;
+      resultsThanksOpen = false;
+      resultsChanceOpen = false;
       document.body.classList.remove("has-results");
-      document.querySelectorAll("[data-results], [data-results-picker], [data-results-summary], [data-results-thanks]").forEach(function (node) {
+      document.querySelectorAll("[data-results], [data-results-picker], [data-results-summary], [data-results-thanks], [data-results-chance]").forEach(function (node) {
         node.setAttribute("hidden", "");
       });
     }
@@ -1845,6 +1848,7 @@
     resultsChapter = null;
     resultsSummaryOpen = false;
     resultsThanksOpen = false;
+    resultsChanceOpen = false;
     planReturnToResults = false;
     updateResultsPickerPlan();
     document.body.classList.remove("is-plan");
@@ -1858,7 +1862,7 @@
     document.querySelectorAll("[data-arrived]").forEach(function (node) {
       node.setAttribute("hidden", "");
     });
-    document.querySelectorAll("[data-results], [data-results-summary], [data-results-thanks]").forEach(function (node) {
+    document.querySelectorAll("[data-results], [data-results-summary], [data-results-thanks], [data-results-chance]").forEach(function (node) {
       node.setAttribute("hidden", "");
     });
     document.querySelectorAll("[data-results-picker]").forEach(function (node) {
@@ -1875,6 +1879,7 @@
     resultsOpen = true;
     resultsSummaryOpen = false;
     resultsThanksOpen = false;
+    resultsChanceOpen = false;
     planReturnToResults = false;
     document.body.classList.remove("is-plan");
     document.body.classList.add("has-results");
@@ -1887,7 +1892,7 @@
     document.querySelectorAll("[data-arrived]").forEach(function (node) {
       node.setAttribute("hidden", "");
     });
-    document.querySelectorAll("[data-results-picker], [data-results-summary], [data-results-thanks]").forEach(function (node) {
+    document.querySelectorAll("[data-results-picker], [data-results-summary], [data-results-thanks], [data-results-chance]").forEach(function (node) {
       node.setAttribute("hidden", "");
     });
     document.querySelectorAll("[data-results]").forEach(function (node) {
@@ -1909,6 +1914,7 @@
     resultsChapter = null;
     resultsSummaryOpen = false;
     resultsThanksOpen = true;
+    resultsChanceOpen = false;
     planReturnToResults = false;
     document.body.classList.remove("is-plan");
     document.body.classList.add("has-results");
@@ -1921,7 +1927,7 @@
     document.querySelectorAll("[data-arrived]").forEach(function (node) {
       node.setAttribute("hidden", "");
     });
-    document.querySelectorAll("[data-results], [data-results-picker], [data-results-summary]").forEach(function (node) {
+    document.querySelectorAll("[data-results], [data-results-picker], [data-results-summary], [data-results-chance]").forEach(function (node) {
       node.setAttribute("hidden", "");
     });
     document.querySelectorAll("[data-results-thanks]").forEach(function (node) {
@@ -1929,6 +1935,37 @@
     });
     setText("[data-sr-status]", "Спасибо за этот год.");
     focusResultsHeading("#thanks-title");
+    return true;
+  }
+
+  function showResultsChance() {
+    if (!arrived) return false;
+    pauseActiveHighlight();
+    resultsOpen = true;
+    resultsChapter = null;
+    resultsSummaryOpen = false;
+    resultsThanksOpen = false;
+    resultsChanceOpen = true;
+    planReturnToResults = false;
+    document.body.classList.remove("is-plan");
+    document.body.classList.add("has-results");
+    document.querySelectorAll("[data-countdown]").forEach(function (node) {
+      node.setAttribute("hidden", "");
+    });
+    document.querySelectorAll("[data-plan]").forEach(function (node) {
+      node.setAttribute("hidden", "");
+    });
+    document.querySelectorAll("[data-arrived]").forEach(function (node) {
+      node.setAttribute("hidden", "");
+    });
+    document.querySelectorAll("[data-results], [data-results-picker], [data-results-summary], [data-results-thanks]").forEach(function (node) {
+      node.setAttribute("hidden", "");
+    });
+    document.querySelectorAll("[data-results-chance]").forEach(function (node) {
+      node.removeAttribute("hidden");
+    });
+    setText("[data-sr-status]", "Вероятность начала нашего общения.");
+    focusResultsHeading("#chance-title");
     return true;
   }
 
@@ -1940,6 +1977,7 @@
     resultsChapter = null;
     resultsSummaryOpen = true;
     resultsThanksOpen = false;
+    resultsChanceOpen = false;
     planReturnToResults = false;
     document.body.classList.remove("is-plan");
     document.body.classList.add("has-results");
@@ -1952,7 +1990,7 @@
     document.querySelectorAll("[data-arrived]").forEach(function (node) {
       node.setAttribute("hidden", "");
     });
-    document.querySelectorAll("[data-results], [data-results-picker], [data-results-thanks]").forEach(function (node) {
+    document.querySelectorAll("[data-results], [data-results-picker], [data-results-thanks], [data-results-chance]").forEach(function (node) {
       node.setAttribute("hidden", "");
     });
     document.querySelectorAll("[data-results-summary]").forEach(function (node) {
@@ -1971,9 +2009,10 @@
     resultsChapter = null;
     resultsSummaryOpen = false;
     resultsThanksOpen = false;
+    resultsChanceOpen = false;
     planReturnToResults = false;
     document.body.classList.remove("has-results");
-    document.querySelectorAll("[data-results], [data-results-summary], [data-results-thanks]").forEach(function (node) {
+    document.querySelectorAll("[data-results], [data-results-summary], [data-results-thanks], [data-results-chance]").forEach(function (node) {
       node.setAttribute("hidden", "");
     });
     document.querySelectorAll("[data-results-picker]").forEach(function (node) {
@@ -2518,6 +2557,7 @@
       raw === "final" ||
       raw === "plan" ||
       raw === "results" ||
+      raw === "results/chance" ||
       raw === "results/valorant" ||
       raw === "results/communication" ||
       raw === "results/summary" ||
@@ -2543,6 +2583,7 @@
     }
     if (document.body.classList.contains("is-plan")) return "plan";
     if (arrived) {
+      if (resultsChanceOpen) return "results/chance";
       if (resultsThanksOpen) return "results/thanks";
       if (resultsSummaryOpen) return "results/summary";
       if (resultsOpen) return resultsChapter ? "results/" + resultsChapter : "results";
@@ -2595,7 +2636,7 @@
     }
     if (route === "plan") return "plan";
     if (route === "results" || route === "photo" || route === "gallery" ||
-        route === "results/valorant" || route === "results/communication") {
+        route === "results/chance" || route === "results/valorant" || route === "results/communication") {
       return arrived ? route : "";
     }
     if (route === "final") {
@@ -2627,9 +2668,15 @@
     if (target === "results") {
       if (activeOverlay) hideOverlay(activeOverlay);
       if (document.body.classList.contains("is-plan")) hidePlan();
-      if (!resultsOpen || resultsChapter !== null || resultsSummaryOpen) {
+      if (!resultsOpen || resultsChapter !== null || resultsSummaryOpen || resultsChanceOpen) {
         showResultsPicker();
       }
+      return;
+    }
+    if (target === "results/chance") {
+      if (activeOverlay) hideOverlay(activeOverlay);
+      if (document.body.classList.contains("is-plan")) hidePlan();
+      if (!resultsChanceOpen) showResultsChance();
       return;
     }
     if (target === "results/thanks") {
@@ -3506,8 +3553,7 @@
     var resultsOpenBtn = document.querySelector("[data-results-open]");
     if (resultsOpenBtn) {
       resultsOpenBtn.addEventListener("click", function () {
-        showResultsPicker();
-        setRoute("results");
+        if (showResultsChance()) setRoute("results/chance");
       });
     }
     document.querySelectorAll("[data-results-chapter]").forEach(function (node) {
@@ -3548,6 +3594,18 @@
         if (showResultsSummary()) setRoute("results/summary");
       });
     }
+    document.querySelectorAll("[data-chance-back]").forEach(function (node) {
+      node.addEventListener("click", function () {
+        hideResults();
+        setRoute("final", true);
+      });
+    });
+    document.querySelectorAll("[data-chance-open-results]").forEach(function (node) {
+      node.addEventListener("click", function () {
+        showResultsPicker();
+        setRoute("results");
+      });
+    });
     var summaryBack = document.querySelector("[data-summary-back]");
     if (summaryBack) {
       summaryBack.addEventListener("click", function () {
@@ -3742,6 +3800,11 @@
           setRoute(backToResults ? "results" : (arrived ? "final" : ""), true);
           return;
         }
+        if (resultsChanceOpen) {
+          hideResults();
+          setRoute("final", true);
+          return;
+        }
         if (resultsThanksOpen) {
           showResultsPicker();
           setRoute("results", true);
@@ -3831,6 +3894,10 @@
         unlockMeeting();
         showFinal();
         showResultsChapter("communication");
+      } else if (preview === "results-chance") {
+        unlockMeeting();
+        showFinal();
+        showResultsChance();
       } else if (preview === "results-thanks") {
         unlockMeeting();
         showFinal();

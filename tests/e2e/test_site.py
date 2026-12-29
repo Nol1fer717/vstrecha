@@ -386,9 +386,17 @@ def test_final_results_plan_and_photo_open(page, live_server):
     assert final.locator("[data-plan-open]").count() == 0
 
     final.locator("[data-results-open]").click()
+    chance = page.locator("[data-results-chance]")
+    chance.wait_for(state="visible")
+    assert page.url.endswith("#results/chance")
+    assert "вероятность начала такого нашего общения" in chance.inner_text().replace("\u00a0", " ")
+    assert chance.locator(".chance-card__exact").count() == 0
+    assert chance.locator(".chance-card__number").inner_text().replace("\u00a0", " ").strip() == "1 к 175 млн"
+    chance.locator("[data-chance-open-results]").click()
     picker = page.locator("[data-results-picker]")
     picker.wait_for(state="visible")
     assert page.url.endswith("#results")
+    assert chance.is_hidden()
     assert picker.locator('[data-results-chapter="valorant"]').is_visible()
     assert picker.locator('[data-results-chapter="communication"]').is_visible()
     assert picker.locator(".yr-picker-choice__desc").count() == 0
@@ -1192,6 +1200,17 @@ def test_results_route_persists_on_reload(page, live_server):
     final.wait_for(state="visible")
 
     final.locator("[data-results-open]").click()
+    chance = page.locator("[data-results-chance]")
+    chance.wait_for(state="visible")
+    assert page.url.endswith("#results/chance")
+
+    page.reload()
+    chance = page.locator("[data-results-chance]")
+    chance.wait_for(state="visible")
+    assert page.locator("[data-arrived]").is_hidden()
+    assert page.url.endswith("#results/chance")
+
+    chance.locator("[data-chance-open-results]").click()
     picker = page.locator("[data-results-picker]")
     picker.wait_for(state="visible")
     assert page.url.endswith("#results")
@@ -1299,12 +1318,13 @@ def test_photo_route_before_meeting_is_ignored(page, live_server):
 
 def test_results_route_before_meeting_is_ignored(page, live_server):
     route_time(page, "2026-12-22T12:00:00+03:00")
-    for hash_value in ("#results", "#results/valorant", "#results/communication", "#results/thanks", "#results/summary"):
+    for hash_value in ("#results", "#results/chance", "#results/valorant", "#results/communication", "#results/thanks", "#results/summary"):
         page.goto(live_server + "/" + hash_value)
         page.wait_for_selector('html[data-time-source="server"]')
         page.locator(".calendar-banner").wait_for(state="visible")
         page.locator("[data-meeting-button]").wait_for(state="hidden")
         assert page.locator("[data-results]").is_hidden()
+        assert page.locator("[data-results-chance]").is_hidden()
         assert page.locator("[data-results-picker]").is_hidden()
         page.wait_for_function("() => window.location.hash === ''")
 
