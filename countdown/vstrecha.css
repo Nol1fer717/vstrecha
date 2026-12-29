@@ -1601,6 +1601,7 @@ body.has-overlay {
 .results-picker,
 .results-summary,
 .results-thanks,
+.results-chance,
 .story-results {
   position: fixed;
   inset: 0;
@@ -1617,7 +1618,8 @@ body.has-overlay {
   grid-template-rows: auto minmax(0, 1fr);
 }
 
-.results-thanks {
+.results-thanks,
+.results-chance {
   grid-template-rows: auto minmax(0, 1fr);
 }
 
@@ -1680,6 +1682,37 @@ body.has-overlay {
 .thanks-card__line {
   display: block;
   white-space: nowrap;
+}
+
+.chance-card h2 {
+  max-width: 34ch;
+  margin-bottom: 20px;
+  font-size: clamp(15.5px, 2.2vw, 21px);
+  line-height: 1.42;
+}
+
+.thanks-card p.chance-card__number {
+  max-width: 100%;
+  margin: 0 auto 24px;
+  font-family: var(--display);
+  font-size: clamp(27px, 8.6vw, 52px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  color: var(--purple-dark);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.thanks-card p.chance-card__note {
+  max-width: 29ch;
+  margin: 0 auto 28px;
+  font-family: var(--body);
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.55;
+  letter-spacing: -0.01em;
+  color: var(--ink);
 }
 
 .final__title:focus,

@@ -235,6 +235,119 @@ def test_thanks_card_poem_four_lines_fit(page, live_server, width, theme):
         assert lc["l"] >= metrics["left"] - 2 and lc["r"] <= metrics["right"] + 2, (lc, metrics["left"], metrics["right"])
 
 
+CHANCE_HEADING = "Самое главное, подсчитав шансы, выяснилось, что вероятность начала такого нашего общения примерно"
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("width", [360, 390, 1440])
+def test_chance_card_fit_and_contrast(page, live_server, width, theme):
+    height = 900 if width == 1440 else (844 if width == 390 else 740)
+    page.set_viewport_size({"width": width, "height": height})
+    page.add_init_script(
+        "try { window.localStorage.setItem('countdownTheme', '" + theme + "'); } catch (e) {}"
+    )
+    page.goto(live_server + "/?preview=results-chance")
+    chance = page.locator("[data-results-chance]")
+    chance.wait_for(state="visible")
+    page.evaluate("() => document.fonts.ready")
+    page.wait_for_timeout(250)
+
+    card = chance.locator(".chance-card")
+    assert card.locator("#chance-title").inner_text().strip() == CHANCE_HEADING
+    assert card.locator(".chance-card__number").inner_text().replace("\u00a0", " ").strip() == "1 к 175 млн"
+    assert card.locator(".chance-card__exact").count() == 0
+    assert card.locator(".chance-card__note").inner_text().strip() == (
+        "Как угадать наугад одну нужную секунду из пяти с половиной лет. И мы всё равно встретились. Судьба?"
+    )
+    assert "—" not in card.inner_text()
+    assert card.locator("[data-chance-open-results]").inner_text().strip() == "К итогам года"
+
+    expected_bg = "rgb(36, 31, 43)" if theme == "dark" else "rgb(255, 250, 247)"
+    assert card.evaluate("el => getComputedStyle(el).backgroundColor") == expected_bg
+
+    metrics = card.evaluate(
+        """(el) => {
+            const cs = getComputedStyle(el);
+            const cr = el.getBoundingClientRect();
+            const left = cr.left + parseFloat(cs.paddingLeft);
+            const right = cr.right - parseFloat(cs.paddingRight);
+            const num = el.querySelector('.chance-card__number');
+            const range = document.createRange();
+            range.selectNodeContents(num);
+            const lineRects = Array.from(range.getClientRects()).filter((r) => r.width > 1);
+            const h2b = el.querySelector('h2').getBoundingClientRect().bottom;
+            const nr = num.getBoundingClientRect();
+            const noteB = el.querySelector('.chance-card__note').getBoundingClientRect().bottom;
+            const btn = el.querySelector('button').getBoundingClientRect();
+            return {
+                cr: { t: cr.top, b: cr.bottom, l: cr.left, r: cr.right },
+                left, right, h2b,
+                num: { t: nr.top, b: nr.bottom, l: nr.left, r: nr.right },
+                lineCount: lineRects.length,
+                noteB, btnT: btn.top, btnB: btn.bottom,
+                innerH: window.innerHeight, innerW: window.innerWidth
+            };
+        }"""
+    )
+    assert metrics["cr"]["t"] >= 0 and metrics["cr"]["b"] <= metrics["innerH"] + 1, metrics
+    assert metrics["cr"]["l"] >= 0 and metrics["cr"]["r"] <= metrics["innerW"] + 1, metrics
+    assert metrics["lineCount"] == 1, metrics
+    assert metrics["num"]["l"] >= metrics["left"] - 1 and metrics["num"]["r"] <= metrics["right"] + 1, metrics
+    assert metrics["num"]["t"] >= metrics["h2b"] + 4, metrics
+    assert metrics["btnT"] >= metrics["noteB"] + 8, metrics
+    assert metrics["btnB"] <= metrics["cr"]["b"] - 10, metrics
+
+    for selector in (
+        "[data-results-chance] .chance-card h2",
+        "[data-results-chance] .chance-card__number",
+        "[data-results-chance] .chance-card__note",
+    ):
+        ratio = _contrast_to_surface(page, selector)
+        assert ratio >= 4.5, f"{selector} contrast {ratio:.2f} in {theme}"
+
+
+def test_chance_card_navigation_and_browser_history(page, live_server):
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.goto(live_server + "/?preview=final")
+    final = page.locator("[data-arrived]")
+    final.wait_for(state="visible")
+
+    final.locator("[data-results-open]").click()
+    chance = page.locator("[data-results-chance]")
+    chance.wait_for(state="visible")
+    assert page.url.endswith("#results/chance")
+    assert page.locator("#chance-title").evaluate("el => document.activeElement === el")
+
+    chance.locator("[data-chance-back]").click()
+    final.wait_for(state="visible")
+    assert page.url.endswith("#final")
+    assert chance.is_hidden()
+
+    final.locator("[data-results-open]").click()
+    chance.wait_for(state="visible")
+    page.keyboard.press("Escape")
+    final.wait_for(state="visible")
+    assert page.url.endswith("#final")
+
+    final.locator("[data-results-open]").click()
+    chance.wait_for(state="visible")
+    chance.locator("[data-chance-open-results]").click()
+    picker = page.locator("[data-results-picker]")
+    picker.wait_for(state="visible")
+    assert page.url.endswith("#results")
+    assert chance.is_hidden()
+
+    page.go_back()
+    chance.wait_for(state="visible")
+    assert page.url.endswith("#results/chance")
+    assert picker.is_hidden()
+
+    page.go_forward()
+    picker.wait_for(state="visible")
+    assert page.url.endswith("#results")
+    assert chance.is_hidden()
+
+
 @pytest.mark.parametrize("theme", ["light", "dark"])
 def test_summary_png_winrate_clear_no_invites_and_no_text_overlap(page, live_server, theme):
     import re
