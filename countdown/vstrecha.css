@@ -3067,6 +3067,7 @@ body.has-overlay {
   font-size: 12px;
   font-weight: 600;
   line-height: 1.35;
+  white-space: pre-line;
 }
 
 .calendar-options {
@@ -3124,15 +3125,6 @@ body.has-overlay {
 .calendar-card.is-finale .calendar-card__front,
 .calendar-card.is-finale .calendar-card__back {
   border: 2px solid var(--purple-dark);
-}
-
-.calendar__final {
-  margin: 18px auto 4px;
-  max-width: 37ch;
-  color: var(--purple-dark);
-  font-size: 14px;
-  line-height: 1.5;
-  text-align: center;
 }
 
 .calendar__hint {
