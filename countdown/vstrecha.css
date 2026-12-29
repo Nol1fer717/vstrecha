@@ -3067,6 +3067,7 @@ body.has-overlay {
   font-size: 12px;
   font-weight: 600;
   line-height: 1.35;
+  white-space: pre-line;
 }
 
 .calendar-options {

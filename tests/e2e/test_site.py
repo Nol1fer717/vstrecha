@@ -180,8 +180,8 @@ def test_calendar_preview_all(page, live_server):
     cards.nth(11).click()
     page.wait_for_timeout(650)
     assert "is-open" in (cards.nth(11).get_attribute("class") or "")
-    assert cards.nth(11).locator(".calendar-card__text").inner_text() == (
-        "С Новым Годом, надеюсь этот год будет ярче предыдущего"
+    assert cards.nth(11).locator(".calendar-card__text").inner_text().strip() == (
+        "С Новым Годом!!!\nНадеюсь этот год будет ещё ярче предыдущего"
     )
 
 
@@ -291,6 +291,63 @@ def test_calendar_quiz_questions_and_answers(page, live_server):
     assert "is-correct" in (card25.locator('[data-calendar-option="500–700"]').get_attribute("class") or "")
     assert "is-wrong" in (card23.locator('[data-calendar-option="Юра"]').get_attribute("class") or "")
     assert "is-correct" in (card23.locator('[data-calendar-option="Карина"]').get_attribute("class") or "")
+
+
+@pytest.mark.parametrize("width", [360, 373, 412])
+def test_calendar_dec29_dec31_and_jan01_cards(page, live_server, width):
+    page.set_viewport_size({"width": width, "height": 846})
+    page.goto(live_server + "/?preview=calendar&calendar=all")
+    overlay = page.locator("[data-calendar-overlay]")
+    overlay.wait_for(state="visible")
+
+    card29 = overlay.locator('[data-calendar-card][data-date="2026-12-29"]')
+    card31 = overlay.locator('[data-calendar-card][data-date="2026-12-31"]')
+    cardJan1 = overlay.locator('[data-calendar-card][data-date="2027-01-01"]')
+
+    assert card29.locator(".calendar-card__text").text_content() == "Кто чаще звал играть?"
+    assert card29.locator("[data-calendar-option]").all_text_contents() == ["Юра", "Карина"]
+    assert card31.locator(".calendar-card__text").text_content() == (
+        "Последний день года. Завтра встретимся. Сильно ждешь?"
+    )
+    assert card31.locator("[data-calendar-option]").all_text_contents() == ["Да", "Да"]
+    assert cardJan1.locator(".calendar-card__text").inner_text().strip() == (
+        "С Новым Годом!!!\nНадеюсь этот год будет ещё ярче предыдущего"
+    )
+
+    card29.locator("[data-calendar-flip]").click()
+    page.wait_for_timeout(650)
+    card29.locator('[data-calendar-option="Карина"]').click()
+    assert card29.locator('[data-calendar-option="Карина"]').get_attribute("class").endswith("is-wrong")
+    assert card29.locator('[data-calendar-option="Юра"]').get_attribute("class").endswith("is-correct")
+
+    card31.locator("[data-calendar-flip]").click()
+    cardJan1.locator("[data-calendar-flip]").click()
+    page.wait_for_timeout(650)
+    yes_buttons = card31.locator("[data-calendar-option]")
+    yes_buttons.nth(1).click()
+    assert card31.locator(".calendar-option.is-correct").count() == 2
+    assert card31.locator(".calendar-option.is-wrong").count() == 0
+    assert yes_buttons.nth(0).is_disabled() and yes_buttons.nth(1).is_disabled()
+
+    for card in (card29, card31, cardJan1):
+        fit = card.evaluate(
+            """(el) => {
+                const back = el.querySelector('.calendar-card__back').getBoundingClientRect();
+                const opts = el.querySelector('.calendar-options');
+                const target = opts || el.querySelector('.calendar-card__text');
+                const r = target.getBoundingClientRect();
+                return { bottom: r.bottom, backBottom: back.bottom, top: r.top, backTop: back.top };
+            }"""
+        )
+        assert fit["top"] >= fit["backTop"] - 1 and fit["bottom"] <= fit["backBottom"] - 6, (width, fit)
+
+    page.reload()
+    overlay = page.locator("[data-calendar-overlay]")
+    overlay.wait_for(state="visible")
+    card31 = overlay.locator('[data-calendar-card][data-date="2026-12-31"]')
+    assert "is-open" in (card31.get_attribute("class") or "")
+    assert card31.locator(".calendar-option.is-correct").count() == 2
+    assert card31.locator(".calendar-option.is-wrong").count() == 0
 
 
 def test_calendar_ignores_old_answers_but_keeps_progress(page, live_server):
