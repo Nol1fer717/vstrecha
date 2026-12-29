@@ -96,8 +96,8 @@ def test_communication_streak_slide_content_and_order(page, live_server):
     results.wait_for(state="visible")
 
     slides = results.locator(".yr-slide")
-    assert slides.count() == 10
-    assert results.locator("[data-results-dot]").count() == 10
+    assert slides.count() == 11
+    assert results.locator("[data-results-dot]").count() == 11
     assert slides.nth(5).get_attribute("aria-label") == "Рекорды и привычки"
 
     slide = slides.nth(6)
@@ -111,14 +111,15 @@ def test_communication_streak_slide_content_and_order(page, live_server):
     assert "274 из 314" in text
 
     assert slides.nth(7).get_attribute("aria-label") == "Самая длинная пауза"
-    assert "минут в голосовом чате" in slides.nth(8).text_content()
-    assert slides.nth(8).get_attribute("aria-label") == "Discord"
+    assert slides.nth(8).get_attribute("aria-label") == "Огонёк TikTok — 303 дня"
+    assert "минут в голосовом чате" in slides.nth(9).text_content()
+    assert slides.nth(9).get_attribute("aria-label") == "Discord"
     assert slides.last.locator(".yr-dict").count() == 1
-    assert slides.nth(9).get_attribute("aria-label") == "Наш словарь года"
+    assert slides.nth(10).get_attribute("aria-label") == "Наш словарь года"
 
     results.locator('[data-results-dot="6"]').click()
     page.wait_for_function(
-        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('7 / 10')"
+        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('7 / 11')"
     )
 
 
@@ -158,7 +159,7 @@ def test_new_results_slides_fit_without_inner_scroll_and_contrast(page, live_ser
     results.wait_for(state="visible")
     results.locator('[data-results-dot="6"]').click()
     page.wait_for_function(
-        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('7 / 10')"
+        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('7 / 11')"
     )
     page.wait_for_timeout(350)
     fit_comm = page.evaluate(
@@ -374,7 +375,7 @@ def test_top_animated_stickers_play_and_cleanup_on_exit(page, live_server):
         track.dispatchEvent(new Event('scroll'));
     }""")
     page.wait_for_function(
-        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('5 / 10')"
+        "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('5 / 11')"
     )
 
     videos = page.locator(".yr-sticker__video")
@@ -586,7 +587,7 @@ def test_matches_slide_photo_fits_without_inner_scroll(page, live_server, width,
 
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
-def test_communication_pause_slide_after_streak_before_discord(page, live_server, theme):
+def test_communication_pause_slide_after_streak_and_fit(page, live_server, theme):
     page.add_init_script(
         "try { window.localStorage.setItem('countdownTheme', '" + theme + "'); } catch (e) {}"
     )
@@ -596,7 +597,7 @@ def test_communication_pause_slide_after_streak_before_discord(page, live_server
         results = page.locator("[data-results]")
         results.wait_for(state="visible")
         slides = results.locator(".yr-slide")
-        assert slides.count() == 10
+        assert slides.count() == 11
         assert slides.nth(6).get_attribute("aria-label") == "93 дня подряд"
 
         slide = slides.nth(7)
@@ -612,12 +613,13 @@ def test_communication_pause_slide_after_streak_before_discord(page, live_server
         assert slide.locator(".yr-badge--telegram").count() == 1
         assert slide.locator(".yr-badge--discord").count() == 0
 
-        assert slides.nth(8).get_attribute("aria-label") == "Discord"
-        assert slides.nth(9).get_attribute("aria-label") == "Наш словарь года"
+        assert slides.nth(8).get_attribute("aria-label") == "Огонёк TikTok — 303 дня"
+        assert slides.nth(9).get_attribute("aria-label") == "Discord"
+        assert slides.nth(10).get_attribute("aria-label") == "Наш словарь года"
 
         results.locator('[data-results-dot="7"]').click()
         page.wait_for_function(
-            "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('8 / 10')"
+            "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('8 / 11')"
         )
         page.wait_for_timeout(300)
 
@@ -637,3 +639,184 @@ def test_communication_pause_slide_after_streak_before_discord(page, live_server
 
         assert _contrast_to_surface(page, ".yr-slide--pause .yr-caption") >= 4.5
         assert _contrast_to_surface(page, ".yr-slide--pause .yr-card span") >= 4.5
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_tiktok_streak_slide_content_order_and_fit(page, live_server, theme):
+    page.add_init_script(
+        "try { window.localStorage.setItem('countdownTheme', '" + theme + "'); } catch (e) {}"
+    )
+    for width, height in [(373, 846), (387, 846), (390, 844), (1440, 900)]:
+        page.set_viewport_size({"width": width, "height": height})
+        page.goto(live_server + "/?preview=results-communication")
+        results = page.locator("[data-results]")
+        results.wait_for(state="visible")
+        slides = results.locator(".yr-slide")
+        assert slides.count() == 11
+        assert results.locator("[data-results-dot]").count() == 11
+        assert slides.nth(6).get_attribute("aria-label") == "93 дня подряд"
+        assert slides.nth(7).get_attribute("aria-label") == "Самая длинная пауза"
+
+        slide = slides.nth(8)
+        assert slide.get_attribute("aria-label") == "Огонёк TikTok — 303 дня"
+        assert slide.locator(".yr-big").inner_text().strip() == "303"
+        assert slide.locator(".yr-label").inner_text().strip() == "дня подряд горит наш огонёк"
+        assert "дней подряд" not in slide.inner_text()
+        text = slide.inner_text().replace(" ", " ")
+        assert slide.locator(".yr-card").count() == 1
+        assert slide.locator(".yr-card strong").inner_text().strip() == "1 раз"
+        assert "потеряли мы его за всё время" in text
+        assert "вот это — рекорд среди всех остальных" in text
+        assert "среди всех остальных — это рекорд" not in text
+        assert "1 раз скинули один и тот же тикток одновременно" in text
+        assert "один видос попался в разные рекомендации" not in text
+        assert slide.locator(".yr-tiktok__match-note").count() == 0
+        assert "шанс на такое событие — около 0,03%" in text and "3 200" in text
+        assert "шанс за день" not in text
+        assert "1 к 310" not in text
+        assert "ниже, чем выбить нож из одного кейса в CS" in text
+        assert "в лотерее" not in text
+        assert slide.locator(".yr-humor").count() == 0
+        assert slide.locator(".yr-badge--tiktok").count() == 1
+        assert slide.locator(".yr-badge--discord").count() == 0
+        assert slide.locator(".yr-badge--telegram").count() == 0
+
+        tt_img = slide.locator(".yr-badge--tiktok img")
+        fl_img = slide.locator(".yr-flame img")
+        assert tt_img.get_attribute("src") == "assets/icons/tiktok.svg"
+        assert fl_img.get_attribute("src") == "assets/icons/flame.svg"
+        tt_img.evaluate("i => i.decode()")
+        fl_img.evaluate("i => i.decode()")
+        assert tt_img.evaluate("i => i.naturalWidth") > 0
+        assert fl_img.evaluate("i => i.naturalWidth") > 0
+
+        assert slides.nth(9).get_attribute("aria-label") == "Discord"
+        assert slides.nth(10).get_attribute("aria-label") == "Наш словарь года"
+
+        results.locator('[data-results-dot="8"]').click()
+        page.wait_for_function(
+            "() => document.querySelector('[data-results-counter]').textContent.trim().startsWith('9 / 11')"
+        )
+        page.wait_for_timeout(300)
+
+        fit = page.evaluate("""() => {
+            const s = document.querySelectorAll('.yr-slide')[8];
+            const cards = s.querySelector('.yr-cards').getBoundingClientRect();
+            const cardW = s.querySelector('.yr-card').getBoundingClientRect().width;
+            const matchRect = s.querySelector('.yr-tiktok__match').getBoundingClientRect();
+            const chanceB = s.querySelector('.yr-tiktok__match-chance').getBoundingClientRect().bottom;
+            const compareT = s.querySelector('.yr-tiktok__match-compare').getBoundingClientRect().top;
+            const row = s.querySelector('.yr-tiktok__row').getBoundingClientRect();
+            const kicker = s.querySelector('.yr-kicker').getBoundingClientRect();
+            const nav = document.querySelector('.yr-nav').getBoundingClientRect();
+            return {
+                sh: s.scrollHeight, ch: s.clientHeight,
+                sw: document.documentElement.scrollWidth, iw: window.innerWidth,
+                cardsB: cards.bottom, cardW, gridW: cards.width, matchT: matchRect.top, matchB: matchRect.bottom, chanceB, compareT, rowB: row.bottom, kickerB: kicker.bottom, navT: nav.top
+            };
+        }""")
+        assert fit["sh"] <= fit["ch"] + 2, fit
+        assert fit["sw"] <= fit["iw"] + 1, fit
+        assert fit["kickerB"] <= fit["rowB"], fit
+        assert fit["cardsB"] <= fit["navT"] - 4, fit
+        assert abs(fit["cardW"] - fit["gridW"]) < 2, fit
+        assert fit["matchT"] >= fit["cardsB"] - 1, fit
+        assert fit["matchB"] <= fit["navT"] - 6, fit
+        assert fit["compareT"] >= fit["chanceB"] - 1, fit
+        chance_lines = page.evaluate("""() => {
+            const el = document.querySelector('.yr-tiktok__match-chance');
+            const r = document.createRange();
+            r.selectNodeContents(el);
+            return Array.from(r.getClientRects()).filter(x => x.width > 1).length;
+        }""")
+        assert 1 <= chance_lines <= 2, f"Chance text wrapped into {chance_lines} lines at {width}x{height} {theme}"
+
+        assert _contrast_to_surface(page, ".yr-tiktok .yr-label") >= 4.5
+        assert _contrast_to_surface(page, ".yr-tiktok .yr-card span") >= 4.5
+        assert _contrast_to_surface(page, ".yr-tiktok .yr-kicker") >= 4.5
+        assert _contrast_to_surface(page, ".yr-tiktok__match-fact") >= 4.5
+        assert _contrast_to_surface(page, ".yr-tiktok__match-chance") >= 4.5
+        assert _contrast_to_surface(page, ".yr-tiktok__match-compare") >= 4.5
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_summary_includes_tiktok_streak_and_badges(page, live_server, theme):
+    page.add_init_script(
+        "window.localStorage.setItem('countdownTheme', '" + theme + "');"
+        "window.__sumTexts = [];"
+        "window.__sumImgs = [];"
+        "window.__sumImgsFull = [];"
+        "window.__sumTextsFull = [];"
+        "const ft = CanvasRenderingContext2D.prototype.fillText;"
+        "const di = CanvasRenderingContext2D.prototype.drawImage;"
+        "CanvasRenderingContext2D.prototype.fillText = function (text, ...args) {"
+        "  if (this.canvas.width === 1080 && this.canvas.height === 1920) { window.__sumTexts.push(String(text)); window.__sumTextsFull.push({text: String(text), args: args}); }"
+        "  return ft.call(this, text, ...args);"
+        "};"
+        "CanvasRenderingContext2D.prototype.drawImage = function (img, ...args) {"
+        "  if (this.canvas.width === 1080 && this.canvas.height === 1920) { window.__sumImgs.push(img.currentSrc || img.src || ''); window.__sumImgsFull.push({src: img.currentSrc || img.src || '', args: args}); }"
+        "  return di.call(this, img, ...args);"
+        "};"
+    )
+    page.goto(live_server + "/?preview=results-summary")
+    preview = page.locator("[data-summary-preview]")
+    preview.wait_for(state="visible")
+    page.wait_for_function("() => document.querySelector('[data-summary-preview]').naturalWidth === 1080")
+
+    texts = page.evaluate("window.__sumTexts")
+    imgs = page.evaluate("window.__sumImgs")
+    assert "303" in texts, texts
+    assert "93 880" in [t.replace("\u00a0", " ") for t in texts]
+    assert "305" in texts
+    assert "в TikTok" in texts
+    assert "дня подряд" in texts
+    assert "дней подряд" not in texts
+    assert "огонёк в TikTok" not in texts
+    assert any(s.endswith("assets/icons/tiktok.svg") for s in imgs), imgs
+    assert any(s.endswith("assets/icons/flame.svg") for s in imgs), imgs
+    assert "63 : 48" not in texts
+    assert "Почти год были на расстоянии," in texts and "а теперь уже рядом." in texts
+    assert all("наш 2026" not in t for t in texts)
+
+    alt = preview.get_attribute("alt") or ""
+    assert "303" in alt and "TikTok" in alt
+
+    texts_full = page.evaluate("window.__sumTextsFull")
+    imgs_full = page.evaluate("window.__sumImgsFull")
+    num303_x = [op["args"][0] for op in texts_full if op["text"] == "303"][0]
+    flame_draws = [op for op in imgs_full if op["src"].endswith("assets/icons/flame.svg")]
+    assert flame_draws, imgs_full
+    flame_x = flame_draws[0]["args"][0]
+    assert flame_x < num303_x, (flame_x, num303_x)
+
+
+def test_communication_picker_and_cover_include_tiktok_icon(page, live_server):
+    page.set_viewport_size({"width": 373, "height": 846})
+    page.goto(live_server + "/?preview=results")
+    picker = page.locator("[data-results-picker]")
+    picker.wait_for(state="visible")
+    card = picker.locator('[data-results-chapter="communication"]')
+    badges = card.locator(".yr-picker-choice__icons .yr-badge")
+    assert badges.count() == 3
+    assert card.locator(".yr-badge--telegram").count() == 1
+    assert card.locator(".yr-badge--discord").count() == 1
+    assert card.locator(".yr-badge--tiktok").count() == 1
+    tt_img = card.locator(".yr-badge--tiktok img")
+    assert tt_img.get_attribute("src") == "assets/icons/tiktok.svg"
+    tt_img.evaluate("i => i.decode()")
+    assert tt_img.evaluate("i => i.naturalWidth") > 0
+
+    fit = card.evaluate("""(el) => {
+        const icons = el.querySelector('.yr-picker-choice__icons').getBoundingClientRect();
+        const arrow = el.querySelector('.yr-picker-choice__arrow').getBoundingClientRect();
+        return { sw: el.scrollWidth, cw: el.clientWidth, iconsR: icons.right, arrowL: arrow.left, iconsL: icons.left, cardL: el.getBoundingClientRect().left };
+    }""")
+    assert fit["sw"] <= fit["cw"] + 1, fit
+    assert fit["iconsR"] <= fit["arrowL"], fit
+
+    page.goto(live_server + "/?preview=results-communication")
+    page.locator("[data-results]").wait_for(state="visible")
+    cover = page.locator(".yr-slide").first
+    assert cover.locator(".yr-kicker .yr-badge--telegram").count() == 1
+    assert cover.locator(".yr-kicker .yr-badge--discord").count() == 1
+    assert cover.locator(".yr-kicker .yr-badge--tiktok").count() == 1
